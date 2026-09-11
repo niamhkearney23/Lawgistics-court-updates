@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Legal roles for students, Lawgistics</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23f4f1ea'/%3E%3Ctext x='27' y='44' font-family='Georgia,serif' font-weight='700' font-size='38' fill='%231a1f28' text-anchor='middle'%3EL%3C/text%3E%3Ccircle cx='47' cy='41' r='5' fill='%232d4a75'/%3E%3C/svg%3E">
+<meta name="theme-color" content="#f4f1ea">
+<meta name="description" content="Pupillage and internship openings at Malaysian firms, scored against your own profile so you can see what each one wants and what you are missing.">
+<meta property="og:title" content="Legal roles for students, Lawgistics">
+<meta property="og:image" content="https://lawgistics.my/assets/img/og.png">
+<meta property="og:description" content="Pupillage and internships in Malaysia, with the gaps named and somewhere to close them.">
+<link rel="canonical" href="https://lawgistics.my/jobs.html">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400..700;1,400..600&family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="assets/css/site.css">
+</head>
+<body>
+
+<header data-header></header>
+
+<main>
+  <section class="page-head">
+    <div class="wrap">
+      <p class="eyebrow" data-reveal="0">Roles for students</p>
+      <h1 data-reveal="0">See why you fit, not just whether you applied.</h1>
+      <p class="lede" data-reveal="60">Pupillage and internships at Malaysian firms. Every role is scored against your own profile, and every point you are missing comes with somewhere to go and close it.</p>
+    </div>
+  </section>
+
+  <section class="section section--tight" data-jobs>
+    <div class="wrap" style="max-width:900px">
+
+      <div class="form-card" data-reveal="0">
+        <h2 style="font-size:1.25rem;margin:0 0 4px">Your profile</h2>
+        <p class="form-note" style="margin-top:0">This stays in your browser. Nothing is sent to any firm unless you apply.</p>
+        <div data-jobs-profile></div>
+      </div>
+
+      <p class="preview-note" data-jobs-count style="margin:26px 0 18px"></p>
+
+      <div data-jobs-list></div>
+
+      <p class="preview-note" style="margin-top:28px">Every firm on this board is one we have spoken to. We do not scrape listings from job boards and we never collect recruiter contact details.</p>
+    </div>
+  </section>
+
+  <section class="section section--ink">
+    <div class="wrap" style="max-width:820px">
+      <p class="eyebrow">For firms</p>
+      <h2 style="font-size:1.9rem">Post a pupillage or an internship.</h2>
+      <p>Free while we are in beta. You say what the role actually wants, students see how they measure up before they apply, and you get fewer applications from people who were never going to fit.</p>
+      <form class="form-card" data-form="job-post" novalidate style="margin-top:26px;text-align:left">
+        <div class="field-row">
+          <div class="field"><label for="jpFirm">Firm</label><input class="input" id="jpFirm" name="firm" required placeholder="Messrs Example &amp; Co"></div>
+          <div class="field"><label for="jpTitle">Role title</label><input class="input" id="jpTitle" name="title" required placeholder="Pupillage, litigation"></div>
+        </div>
+        <div class="field-row">
+          <div class="field"><label for="jpType">Type</label>
+            <select class="input" id="jpType" name="type" required>
+              <option value="">Select</option><option>Pupillage</option><option>Internship</option><option>Junior associate</option><option>Paralegal</option>
+            </select></div>
+          <div class="field"><label for="jpLocation">Location</label><input class="input" id="jpLocation" name="location" required placeholder="Kuala Lumpur"></div>
+          <div class="field"><label for="jpIntake">Intake or start</label><input class="input" id="jpIntake" name="intake" placeholder="Intake 2027"></div>
+        </div>
+        <div class="field"><label for="jpStages">Who you will consider</label><input class="input" id="jpStages" name="stages" placeholder="Final year, CLP or KPLSM, finished and looking"></div>
+        <div class="field"><label for="jpWants">What the role actually wants</label><textarea class="input" id="jpWants" name="wants" rows="3" required placeholder="Mooting, time in court, drafting, Bahasa Malaysia"></textarea></div>
+        <div class="field-row">
+          <div class="field"><label for="jpName">Your name</label><input class="input" id="jpName" name="name" required></div>
+          <div class="field"><label for="jpEmail">Email</label><input class="input" id="jpEmail" name="email" type="email" required></div>
+          <div class="field"><label for="jpPhone">Phone</label><input class="input" id="jpPhone" name="phone"></div>
+        </div>
+        <p class="form-note">We read every role before it goes on the board and come back to you within one business day. Free while we are in beta.</p>
+        <div class="btn-row"><button class="btn btn--primary" type="submit">Post this role</button>
+          <a class='btn btn--ghost' href='/for-students'>For students</a></div>
+        <div class="form-status" data-status role="status" aria-live="polite"></div>
+      </form>
+      <p style="margin-top:26px;font-size:.86rem">A match score is a guide, not a judgement of you as a candidate, and it is not legal or careers advice. Firms decide who they take on.</p>
+    </div>
+  </section>
+</main>
+
+<footer data-footer></footer>
+
+<script src="assets/js/config.js"></script>
+<script src="assets/js/data.js"></script>
+<script src="assets/js/store.js"></script>
+<script src="assets/js/site.js"></script>
+<script src="assets/data/jobs.js"></script>
+<script src="assets/js/jobs.js"></script>
+</body>
+</html>

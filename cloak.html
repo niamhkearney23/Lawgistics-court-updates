@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cloak, take the client out before you use AI, Lawgistics</title>
+<meta name="theme-color" content="#f4f1ea">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Lawgistics">
+<meta property="og:title" content="Cloak, take the client out before you use AI">
+<meta property="og:description" content="A local de-identification tool for legal documents. Runs on your own computer. Free during beta.">
+<meta property="og:url" content="https://lawgistics.my/cloak.html">
+<meta name="description" content="Cloak replaces names, addresses, NRIC and account numbers with placeholders, on your own computer, so you can use AI without exposing the client.">
+<link rel="canonical" href="https://lawgistics.my/cloak.html">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400..700;1,400..600&family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="assets/css/site.css">
+<style>
+  /* One spacing scale, so nothing sits on top of anything else. */
+  .cloak-hero { padding: 60px 0 0; }
+  .cloak-hero h1 { font-size: clamp(1.9rem, 4.4vw, 2.9rem); line-height: 1.1; margin: 20px 0 0; }
+  .cloak-hero h1 em { font-style: italic; color: var(--navy); }
+  .cloak-kicker { font-size: .72rem; letter-spacing: .14em; text-transform: uppercase; font-weight: 700; color: var(--amber); margin: 0; }
+  .cloak-lede { max-width: 42rem; margin: 26px 0 0; color: var(--ink-soft); font-size: 1.05rem; line-height: 1.75; }
+  .cloak-lede code { background: var(--navy-soft); color: var(--navy); padding: .1em .36em; border-radius: 3px; font-size: .88em; }
+
+  /* Sections are the big beats of the page. Give them room to be beats. */
+  main .wrap > section + section { margin-top: 96px; }
+  main .wrap > section > h2 { margin: 0 0 8px; }
+
+  .cloak-claim { font-family: var(--serif); font-size: clamp(1.35rem, 3vw, 1.75rem); line-height: 1.3; margin: 64px 0 0; color: var(--ink); }
+  .machine { margin-top: 30px; border: 1px solid var(--ink); border-radius: var(--r-sm); background: #fff; padding: 20px 22px 24px; max-width: 42rem; }
+  .machine-label { font-size: .64rem; letter-spacing: .16em; text-transform: uppercase; font-weight: 700; display: flex; align-items: center; gap: 12px; margin: 0 0 18px; }
+  .machine-label::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+  .chain { display: flex; gap: 11px; flex-wrap: wrap; align-items: center; font-family: ui-monospace, Menlo, monospace; font-size: .78rem; margin: 0; }
+  .chain span.node { background: var(--cream); border: 1px solid var(--line); border-radius: 3px; padding: 9px 13px; }
+  .chain span.node.out { border-color: var(--navy); color: var(--navy); }
+  .chain span.arrow { color: var(--haze); }
+  .outside { margin: 24px 0 0; padding-left: 18px; border-left: 2px dashed var(--line); color: var(--ink-soft); font-size: .9rem; max-width: 42rem; line-height: 1.7; }
+
+  .getrow { display: flex; gap: 14px; flex-wrap: wrap; align-items: center; margin-top: 44px; }
+  .getnote { margin: 18px 0 0; font-size: .84rem; color: var(--haze-text); line-height: 1.8; max-width: 42rem; }
+
+  .clip { margin: 28px 0 0; max-width: 42rem; border: 1px solid var(--line); border-radius: var(--r-sm); overflow: hidden; background: var(--cream); box-shadow: var(--shadow-lg); line-height: 0; }
+  .clip img { width: 100%; height: auto; display: block; }
+  .clip-cap { line-height: 1.65; border-top: 1px solid var(--line); background: #fff; padding: 14px 18px; font-size: .84rem; color: var(--ink-soft); }
+
+  .cloak-grid { display: grid; gap: 18px; margin-top: 30px; max-width: 42rem; }
+  @media (min-width: 700px) { .cloak-grid { grid-template-columns: 1fr 1fr; } }
+  .cloak-cell { background: #fff; border: 1px solid var(--line); border-radius: var(--r-sm); padding: 20px 22px; }
+  .cloak-cell h3 { margin: 0 0 8px; font-size: .97rem; }
+  .cloak-cell p { margin: 0; font-size: .89rem; color: var(--ink-soft); line-height: 1.65; }
+
+  .honest { background: var(--navy-soft); border-left: 3px solid var(--navy); border-radius: var(--r-sm); padding: 22px 24px; margin-top: 40px; max-width: 42rem; }
+  .honest h3 { margin: 0 0 10px; font-size: 1.02rem; }
+  .honest p { margin: 0; font-size: .92rem; color: var(--ink-soft); line-height: 1.75; }
+
+  main { padding-bottom: 96px; }
+  .install { margin-top: 30px; max-width: 42rem; }
+  .install-os { display: flex; align-items: baseline; gap: 10px; margin: 0 0 14px; }
+  .install-os h3 { margin: 0; font-size: 1.02rem; }
+  .install-os span { font-size: .74rem; color: var(--haze-text); }
+  .install ol { margin: 0; padding-left: 1.25rem; }
+  .install li { margin-bottom: 11px; font-size: .93rem; color: var(--ink-soft); line-height: 1.7; }
+  .install li::marker { color: var(--navy); font-weight: 600; }
+  .install li b { color: var(--ink); font-weight: 600; }
+  .install-note { margin-top: 16px; font-size: .87rem; color: var(--ink-soft); background: var(--cream-deep); border-radius: var(--r-sm); padding: 14px 16px; line-height: 1.7; }
+  .install-cols { display: grid; gap: 34px; }
+  @media (min-width: 760px) { .install-cols { grid-template-columns: 1fr 1fr; gap: 40px; } }
+</style>
+</head>
+<body>
+
+<header data-header></header>
+
+<main>
+  <div class="wrap">
+
+    <section class="cloak-hero">
+      <p class="cloak-kicker">For Malaysian advocates, solicitors and paralegals</p>
+      <h1>Worried about putting client files into AI?<br><em>Take the client out first.</em></h1>
+      <p class="cloak-lede">
+        Cloak is a local de-identification tool for legal documents. Drop in a
+        document. Cloak detects common personal identifiers and replaces them with
+        consistent placeholders like <code>[PERSON_1]</code>, <code>[NRIC_1]</code>
+        and <code>[ADDRESS_1]</code>, while keeping the document useful for
+        drafting, summarising and analysis.
+      </p>
+
+      <p class="cloak-claim">Your document never leaves your computer.</p>
+      <p class="cloak-lede">
+        There is no Cloak server for it to go to. Cloak is a program that runs on
+        your machine, the way Word does. It has no account, no sign-in, and no way
+        of its own to send a document anywhere.
+      </p>
+
+      <div class="machine">
+        <p class="machine-label">Your computer</p>
+        <p class="chain">
+          <span class="node">Your document</span><span class="arrow">&rarr;</span>
+          <span class="node">Cloak</span><span class="arrow">&rarr;</span>
+          <span class="node out">De-identified copy</span>
+        </p>
+      </div>
+      <p class="outside">
+        The only thing that ever goes further is the de-identified copy, and only
+        when <b>you</b> decide to paste it somewhere. Cloak does not do that step,
+        and does not know which tool you use.
+      </p>
+
+      <div class="getrow">
+        <a class="btn btn--primary" href="https://github.com/niamhkearney23/.cloak/releases/latest/download/Cloak-Windows.exe">Download for Windows</a>
+        <a class="btn btn--ghost" href="https://github.com/niamhkearney23/.cloak/releases/latest/download/Cloak-Mac.dmg">Download for Mac</a>
+      </div>
+      <p class="getnote">
+        Free during beta. No account required. Nothing to configure.<br>
+        Windows will say the publisher is unknown, because the installer is not
+        code signed yet. Choose More info, then Run anyway.
+      </p>
+    </section>
+
+    <section>
+      <h2 class="h4">See what Cloak does</h2>
+      <div class="clip">
+        <!-- The demo is the redaction itself, done in the page. No cloak
+             imagery: the point is watching the client disappear from a real
+             document while the facts you need stay put. -->
+        <div class="cloak-demo" data-cloak-demo>
+          <div class="cloak-demo__paper">
+            <p class="cloak-demo__head">LETTER OF DEMAND</p>
+            <p>Dear <span data-redact="PERSON_1">Mr Tan Wei Ming</span>,</p>
+            <p>We act for <span data-redact="ORG_1">Harbour Cafe Sdn Bhd</span> of
+              <span data-redact="ADDRESS_1">12 Jalan Bangsar, Kuala Lumpur</span>.</p>
+            <p>The sum of <b>RM 18,500.00</b> remains due from you in respect of
+              invoices INV-2201 and INV-2214, which fell due on <b>14 April 2026</b>.</p>
+            <p>Please contact <span data-redact="PERSON_2">Aina Zulkifli</span> on
+              <span data-redact="PHONE_1">+60 12 345 6789</span> within 14 days.</p>
+          </div>
+          <button class="cloak-demo__btn" type="button" data-cloak-toggle>Take the client out</button>
+        </div>
+        <p class="clip-cap">Same document, less client information. The amount and the dates stay, because that is what you need the answer about. Paste the AI answer back into Cloak and the real details return.</p>
+      </div>
+      <p class="outside">
+        The only thing that ever goes further is the de-identified copy, and only
+        when <b>you</b> decide to paste it somewhere. Cloak does not do that step,
+        and does not know which tool you use.
+      </p>
+
+      <div class="getrow">
+        <a class="btn btn--primary" href="https://github.com/niamhkearney23/.cloak/releases/latest/download/Cloak-Windows.exe">Download for Windows</a>
+        <a class="btn btn--ghost" href="https://github.com/niamhkearney23/.cloak/releases/latest/download/Cloak-Mac.dmg">Download for Mac</a>
+      </div>
+      <p class="getnote">
+        Free during beta. No account required. Nothing to configure.<br>
+        Windows will say the publisher is unknown, because the installer is not
+        code signed yet. Choose More info, then Run anyway.
+      </p>
+    </section>
+
+    <section>
+      <h2 class="h4">How you would use it</h2>
+      <div class="cloak-grid">
+        <div class="cloak-cell"><h3>1. Open the document in Cloak</h3><p>It reads the file on your machine and shows you what it found, highlighted, before anything else happens.</p></div>
+        <div class="cloak-cell"><h3>2. Read the result, then copy it</h3><p>You check the de-identified version yourself and paste it into whichever AI tool you already use.</p></div>
+        <div class="cloak-cell"><h3>3. Paste the answer back</h3><p>Cloak puts the real names, addresses and numbers back in, so the work is usable on the matter.</p></div>
+        <div class="cloak-cell"><h3>Consistent throughout</h3><p>One person keeps one placeholder everywhere they appear, so the reasoning still holds together.</p></div>
+      </div>
+    </section>
+
+    <section>
+      <h2 class="h4">Installing it</h2>
+      <p class="cloak-lede">
+        Both warn you the first time, because Cloak is not yet signed with a paid
+        certificate. Neither warning means anything is wrong with the file. You
+        click through it once and never see it again.
+      </p>
+
+      <div class="install install-cols">
+        <div>
+          <div class="install-os"><h3>On a Mac</h3><span>about a minute</span></div>
+          <ol>
+            <li>Open <b>Cloak-Mac.dmg</b> from your Downloads. A window opens showing the Cloak icon next to an Applications folder.</li>
+            <li><b>Drag Cloak onto the Applications folder.</b> That installs it.</li>
+            <li>Eject the disk image, then open Cloak from your Applications folder.</li>
+            <li>macOS will say it cannot check the app for malicious software. Click <b>Done</b>.</li>
+            <li>Open <b>System Settings</b>, then <b>Privacy &amp; Security</b>. Scroll down and click <b>Open Anyway</b> next to Cloak.</li>
+            <li>Open Cloak again. It starts normally from now on.</li>
+          </ol>
+        </div>
+
+        <div>
+          <div class="install-os"><h3>On Windows</h3><span>about a minute</span></div>
+          <ol>
+            <li>Open <b>Cloak-Windows.exe</b> from your Downloads. Your browser may first ask whether to keep the file: choose <b>Keep</b>.</li>
+            <li>A blue screen says <b>Windows protected your PC</b>. Click <b>More info</b>, then <b>Run anyway</b>.</li>
+            <li>The installer opens. Accept the suggested location, or choose your own, and click <b>Install</b>.</li>
+            <li>It installs for your account only, so it does not ask for an administrator password.</li>
+            <li>Open <b>Cloak</b> from the Start menu.</li>
+          </ol>
+        </div>
+      </div>
+
+      <p class="install-note">
+        Those warnings appear because the installers are not code signed yet, not
+        because anything scanned them and objected. Signing certificates are on
+        the list. If your firm locks down software installation, this is the point
+        to speak to whoever manages that.
+      </p>
+    </section>
+
+    <section>
+      <h2 class="h4">Why it exists</h2>
+      <p class="cloak-lede">
+        An advocate and solicitor owes a duty of confidentiality to the client.
+        Pasting a client document into a third party service is a disclosure,
+        whether or not that service is well run. Cloak is a step you take before
+        that point, so that what you paste is about the matter and not about the
+        client.
+      </p>
+
+      <div class="honest">
+        <h3>It will miss things</h3>
+        <p>
+          Cloak recognises personal information by pattern, and recognition is
+          never complete. Unusual names, unfamiliar formats and facts expressed in
+          ordinary words can survive. That is why it shows you the highlighted
+          document first: reading it is the control, and it is yours. Cloak does
+          not make a document safe to send, and it does not discharge any
+          professional obligation.
+        </p>
+      </div>
+    </section>
+
+  </div>
+</main>
+
+<footer data-footer></footer>
+
+<script src="assets/js/config.js"></script>
+<script src="assets/js/data.js"></script>
+<script src="assets/js/store.js"></script>
+<script src="assets/js/site.js"></script>
+<script>
+window.pageInit = function () {
+  // The demo runs once on its own when it scrolls into view, so the change is
+  // seen rather than described. The button then replays it both ways.
+  var demo = document.querySelector('[data-cloak-demo]');
+  if (!demo) return;
+  var btn = demo.querySelector('[data-cloak-toggle]');
+  var spans = [].slice.call(demo.querySelectorAll('[data-redact]'));
+  var real = spans.map(function (el) { return el.textContent; });
+  var cloaked = false;
+
+  function set(on) {
+    cloaked = on;
+    demo.classList.toggle('is-cloaked', on);
+    spans.forEach(function (el, i) {
+      el.textContent = on ? '[' + el.getAttribute('data-redact') + ']' : real[i];
+    });
+    btn.textContent = on ? 'Put the client back' : 'Take the client out';
+  }
+
+  btn.addEventListener('click', function () { set(!cloaked); });
+
+  // Play it once, unprompted, the first time it is on screen.
+  var played = false;
+  function play() {
+    if (played) return;
+    played = true;
+    // Stagger so the eye can follow which words changed.
+    spans.forEach(function (el, i) {
+      setTimeout(function () {
+        demo.classList.add('is-cloaked');
+        el.textContent = '[' + el.getAttribute('data-redact') + ']';
+        if (i === spans.length - 1) btn.textContent = 'Put the client back';
+        cloaked = true;
+      }, 500 + i * 260);
+    });
+  }
+  if ('IntersectionObserver' in window) {
+    var io = new IntersectionObserver(function (e) {
+      if (e[0].isIntersecting) { play(); io.disconnect(); }
+    }, { threshold: .4 });
+    io.observe(demo);
+  } else { play(); }
+};
+</script>
+</body>
+</html>

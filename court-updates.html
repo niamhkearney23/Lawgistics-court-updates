@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Malaysian Law News, Lawgistics</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23f4f1ea'/%3E%3Ctext x='27' y='44' font-family='Georgia,serif' font-weight='700' font-size='38' fill='%231a1f28' text-anchor='middle'%3EL%3C/text%3E%3Ccircle cx='47' cy='41' r='5' fill='%232d4a75'/%3E%3C/svg%3E">
+<meta name="theme-color" content="#f4f1ea">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Lawgistics">
+<meta property="og:title" content="Malaysian Law News, Lawgistics">
+<meta property="og:image" content="https://lawgistics.my/assets/img/og.png">
+<meta property="og:description" content="Daily plain-language summaries of new Malaysian court decisions, searchable by party, court, judge, subject or case number.">
+<meta property="og:url" content="https://lawgistics.my/court-updates.html">
+<meta name="description" content="Daily plain-language summaries of new Malaysian court decisions, searchable by party, court, judge, subject or case number.">
+<link rel="canonical" href="https://lawgistics.my/court-updates.html">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400..700;1,400..600&family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="assets/css/site.css">
+<style>
+  /* Court Updates, scoped to .cu so it inherits the site palette + fonts and
+     never collides with site.css. Uses the house variables throughout. */
+  .cu{ padding:38px 0 20px; }
+  .cu-title h1{ font-family:var(--serif); font-weight:700; color:var(--ink); font-size:clamp(1.8rem,3vw,2.4rem); line-height:1.1; margin:0; letter-spacing:-.01em; }
+  .cu-sub{ margin:.55rem 0 0; color:var(--ink-soft); font-size:1rem; max-width:64ch; }
+  .cu-fresh{ display:inline-flex; align-items:center; gap:.45rem; margin-top:.9rem; font-size:.85rem; font-weight:600; color:var(--green); background:#e8f3ec; border:1px solid #bfddcc; padding:.32rem .8rem; border-radius:999px; }
+  .cu-fresh .dot{ width:.5rem; height:.5rem; border-radius:50%; background:var(--green); animation:cu-pulse 2s ease-in-out infinite; }
+  @keyframes cu-pulse{ 0%,100%{ opacity:1 } 50%{ opacity:.4 } }
+
+  /* Text color is darker than --amber on purpose: --amber on this background
+     measures 2.94:1, which fails WCAG AA. #8a5f1f gives 5.08:1, same fix
+     already applied to .badge-pill--draft in site.css. */
+  .cu-note{ display:flex; gap:.6rem; align-items:flex-start; margin:1.4rem 0 0; padding:.8rem 1rem; background:#faf3e3; border:1px solid #ecd9ae; border-radius:var(--r); font-size:.86rem; color:#8a5f1f; line-height:1.55; }
+  .cu-note svg{ flex:none; width:17px; height:17px; margin-top:.12rem; }
+  .cu-note b{ color:var(--ink); }
+  .cu-roadmap{ margin:1rem 0 0; padding:.9rem 1.1rem; background:var(--navy-soft); border:1px solid #c9d6e8; border-radius:var(--r); }
+  .cu-roadmap__label{ margin:0 0 .5rem; font-size:.72rem; letter-spacing:.07em; text-transform:uppercase; color:var(--navy); font-weight:600; }
+  .cu-roadmap ul{ margin:0; padding:0; list-style:none; display:grid; gap:.5rem; }
+  .cu-roadmap li{ font-size:.86rem; color:var(--ink-soft); line-height:1.5; }
+  .cu-roadmap li strong{ color:var(--ink); display:inline; }
+  .cu-roadmap li span{ display:block; font-size:.83rem; margin-top:.1rem; }
+
+  .cu-controls{ position:sticky; top:0; z-index:20; background:var(--cream); padding:1rem 0 .9rem; border-bottom:1px solid var(--line); margin-top:1.3rem; }
+  .cu-field{ display:flex; align-items:center; background:var(--white); border:1px solid var(--line); border-radius:999px; padding:2px 6px 2px 16px; box-shadow:var(--shadow-sm); }
+  .cu-field:focus-within{ border-color:var(--navy); }
+  .cu-field svg{ flex:none; color:var(--haze); }
+  #cuq{ flex:1; min-width:0; border:0; background:none; font:inherit; font-size:1rem; color:var(--ink); padding:.7rem .6rem; outline:none; }
+  #cuq::-webkit-search-cancel-button{ display:none; }
+  .cu-toolbar{ display:flex; align-items:center; gap:.7rem; margin-top:.8rem; flex-wrap:wrap; }
+  .cu-count{ margin:0; font-size:.85rem; color:var(--ink-soft); }
+  .cu-toolright{ margin-left:auto; display:flex; align-items:center; gap:.5rem; }
+  #cusort{ border:1px solid var(--line); border-radius:var(--r-sm); background:var(--white); color:var(--ink); font:inherit; font-size:.85rem; padding:.45rem .5rem; cursor:pointer; }
+  .cu-toggle{ display:inline-flex; border:1px solid var(--line); border-radius:999px; overflow:hidden; background:var(--white); }
+  .cu-mbtn{ font:inherit; font-size:.85rem; padding:.45rem .9rem; border:0; background:none; color:var(--ink-soft); cursor:pointer; }
+  .cu-mbtn[aria-pressed="true"]{ background:var(--navy); color:var(--cream); }
+  .cu-chips{ display:flex; flex-wrap:wrap; gap:8px; margin-top:.9rem; }
+
+  .cu-list{ list-style:none; margin:1.4rem 0 0; padding:0; display:flex; flex-direction:column; gap:.85rem; }
+  .cu-case{ border:1px solid var(--line); border-radius:var(--r); overflow:hidden; background:var(--white); transition:border-color .15s, box-shadow .15s; }
+  .cu-case:hover{ border-color:#cfc8b9; }
+  .cu-case[open]{ border-color:var(--navy); box-shadow:var(--shadow-sm); }
+  .cu-case>summary{ list-style:none; cursor:pointer; padding:1.05rem 2.6rem 1.05rem 1.2rem; display:block; position:relative; }
+  .cu-case>summary::-webkit-details-marker{ display:none; }
+  .cu-case>summary:hover{ background:var(--cream); }
+  .cu-case>summary::after{ content:""; position:absolute; right:1.2rem; top:1.35rem; width:.55rem; height:.55rem; border-right:2px solid var(--haze); border-bottom:2px solid var(--haze); transform:rotate(45deg); transition:transform .2s; }
+  .cu-case[open]>summary::after{ transform:rotate(-135deg); }
+  .cu-ctop{ display:flex; justify-content:space-between; align-items:flex-start; gap:.9rem; }
+  .cu-name{ font-family:var(--serif); font-size:1.15rem; font-weight:700; color:var(--ink); line-height:1.3; }
+  .cu-case[open] .cu-name{ color:var(--navy); }
+  .cu-tags{ display:flex; align-items:center; gap:.4rem; flex:none; }
+  .cu-tag{ font-size:.66rem; font-weight:700; letter-spacing:.04em; text-transform:uppercase; color:var(--navy); background:var(--navy-soft); padding:.24rem .6rem; border-radius:3px; white-space:nowrap; }
+  .cu-new{ font-size:.62rem; font-weight:700; letter-spacing:.05em; text-transform:uppercase; color:var(--green); background:#e8f3ec; border:1px solid #bfddcc; padding:.2rem .5rem; border-radius:3px; }
+  .cu-meta{ font-size:.8rem; color:var(--ink-soft); margin-top:.45rem; line-height:1.5; }
+  .cu-out{ display:inline-block; font-size:.88rem; color:var(--ink); margin-top:.5rem; }
+  .cu-body{ padding:.2rem 1.2rem 1.2rem; }
+  .cu-lab{ font-size:.68rem; letter-spacing:.06em; text-transform:uppercase; color:var(--haze); font-weight:700; margin:1.05rem 0 .3rem; }
+  .cu-body p{ margin:0; font-size:.95rem; line-height:1.65; color:var(--ink-soft); }
+  .cu-kp{ background:var(--cream); border-left:3px solid var(--navy); padding:.6rem .8rem; border-radius:0 var(--r-sm) var(--r-sm) 0; color:var(--ink) !important; }
+  .cu-draft{ display:inline-flex; align-items:center; gap:.35rem; font-size:.72rem; font-weight:600; color:var(--amber); background:#faf3e3; border:1px solid #ecd9ae; padding:.24rem .6rem; border-radius:999px; margin-top:1rem; }
+  .cu-src{ margin-top:1rem; padding-top:.85rem; border-top:1px solid var(--line); font-size:.82rem; color:var(--ink-soft); }
+  .cu-src a{ color:var(--navy); font-weight:600; }
+  .cu mark{ background:#fbe6b8; color:inherit; padding:0 .1em; border-radius:3px; }
+  .cu-empty{ padding:3rem 0; text-align:center; color:var(--ink-soft); }
+</style>
+</head>
+<body>
+
+<header data-header></header>
+
+<main>
+  <div class="wrap cu">
+    <div class="cu-title">
+      <h1>Malaysian Law News</h1>
+      <p class="cu-sub">Daily plain-language summaries of new Malaysian court decisions, searchable by party, court, judge, subject or case number. Read the legal version or switch to plain English.</p>
+      <p class="cu-fresh" id="cufresh" role="status" hidden></p>
+      <p style="margin-top:.9rem"><a class='btn btn--ghost btn--sm' href='/leaderboard'>See the court leaderboard &rarr;</a></p>
+    </div>
+
+    <div class="cu-note">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/></svg>
+      <span><b>AI-drafted summaries, pending lawyer verification.</b> General information only, not legal advice. Always read the original judgment before relying on any summary. NRIC/identity numbers are omitted.</span>
+    </div>
+
+    <div class="cu-roadmap">
+      <p class="cu-roadmap__label">Coming to Malaysian Law News</p>
+      <ul>
+        <li><strong>New Acts and amendments</strong><span>From the Attorney General's Chambers' Laws of Malaysia portal.</span></li>
+        <li><strong>Bar Council announcements</strong><span>Press statements from the Malaysian Bar.</span></li>
+        <li><strong>Firm and industry news</strong><span>Announcements from Thomas Philip and other firms on the platform.</span></li>
+      </ul>
+    </div>
+
+    <div class="cu-controls">
+      <div class="cu-field" role="search">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="20.5" y1="20.5" x2="16.4" y2="16.4"/></svg>
+        <label class="sr-only" for="cuq" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Search court updates</label>
+        <input id="cuq" type="search" autocomplete="off" spellcheck="false" placeholder="Search party, court, judge, subject or case number" />
+      </div>
+      <div class="cu-toolbar">
+        <p class="cu-count" id="cucount" role="status" aria-live="polite"></p>
+        <div class="cu-toolright">
+          <select id="cusort" aria-label="Sort"><option value="new">Newest decision</option><option value="old">Oldest decision</option><option value="az">Case name A-Z</option></select>
+          <div class="cu-toggle" role="group" aria-label="Reading mode">
+            <button id="cuLegal" class="cu-mbtn" type="button" aria-pressed="true">Legal</button>
+            <button id="cuPlain" class="cu-mbtn" type="button" aria-pressed="false">Plain English</button>
+          </div>
+        </div>
+      </div>
+      <div class="cu-chips chip-row" id="cuchips" role="group" aria-label="Filter by subject"></div>
+    </div>
+
+    <ul class="cu-list" id="culist"></ul>
+    <div class="cu-empty" id="cuempty" hidden>No court updates match your search.</div>
+  </div>
+</main>
+
+<footer data-footer></footer>
+
+<script src="assets/js/config.js"></script>
+<script src="assets/js/data.js"></script>
+<script src="assets/js/store.js"></script>
+<script src="assets/js/site.js"></script>
+<script src="assets/data/court-updates.js"></script>
+<script>
+(function(){
+  "use strict";
+  var cases=CU_DATA.cases, activeCat="All", mode="legal";
+  var listEl=document.getElementById("culist"), emptyEl=document.getElementById("cuempty"),
+      qEl=document.getElementById("cuq"), sortEl=document.getElementById("cusort"),
+      chipsEl=document.getElementById("cuchips"), countEl=document.getElementById("cucount");
+  var MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+  function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];}); }
+  function fmt(iso){ if(!/^\d{4}-\d{2}-\d{2}$/.test(iso||"")) return ""; var p=iso.split("-"); return +p[2]+" "+MON[+p[1]-1]+" "+p[0]; }
+  function reEsc(s){ return s.replace(/[.*+?^${}()|[\]\\]/g,"\\$&"); }
+  function hl(text, terms){ var safe=esc(text); if(!terms.length) return safe; try{ return safe.replace(new RegExp("("+terms.map(function(t){return reEsc(esc(t));}).filter(Boolean).join("|")+")","ig"),"<mark>$1</mark>"); }catch(e){ return safe; } }
+
+  var maxDate=cases.reduce(function(m,c){return (c.date&&c.date>m)?c.date:m;},"");
+  function daysBefore(d,n){ var t=new Date(d+"T00:00:00"); t.setDate(t.getDate()-n); return t.toISOString().slice(0,10); }
+  var freshFrom=maxDate?daysBefore(maxDate,3):"";
+  function isFresh(c){ return !!(c.date && maxDate && c.date>=freshFrom); }
+  (function(){ var n=cases.filter(isFresh).length, f=document.getElementById("cufresh"); if(f&&n>0){ f.hidden=false; f.innerHTML='<span class="dot"></span>'+n+' new this week'; } })();
+
+  var cats=["All"].concat(Array.from(new Set(cases.map(function(c){return c.category;}).filter(Boolean))).sort());
+  cats.forEach(function(cat){
+    var b=document.createElement("button"); b.className="chip"; b.type="button"; b.textContent=cat;
+    if(cat==="All") b.classList.add("is-active");
+    b.addEventListener("click",function(){ activeCat=cat; chipsEl.querySelectorAll(".chip").forEach(function(o){o.classList.toggle("is-active",o.textContent===cat);}); render(); });
+    chipsEl.appendChild(b);
+  });
+
+  function ej(){ return "https://ejudgment.kehakiman.gov.my/ejudgmentweb/searchpage.aspx?JurisdictionType=ALL"; }
+
+  function card(c, terms){
+    var plain=(mode==="plain" && c.plain)?c.plain:"";
+    var meta=[esc(c.suit), c.court?hl(c.court,terms):"", c.coram?esc(c.coram):"", c.date?fmt(c.date):esc(c.dateRaw||"")].filter(Boolean).join(" &middot; ");
+    var body=plain||c.summary, lab=plain?"In plain English":"Summary";
+    return '<li><details class="cu-case">'+
+      '<summary>'+
+        '<div class="cu-ctop"><span class="cu-name">'+hl(c.title,terms)+'</span><span class="cu-tags">'+(isFresh(c)?'<span class="cu-new">New</span>':'')+'<span class="cu-tag">'+esc(c.category)+'</span></span></div>'+
+        '<div class="cu-meta">'+meta+'</div>'+
+        (!plain && c.outcome?'<span class="cu-out">'+hl(c.outcome,terms)+'</span>':'')+
+      '</summary>'+
+      '<div class="cu-body">'+
+        '<div class="cu-lab">'+lab+'</div><p>'+hl(body,terms)+'</p>'+
+        (!plain && c.keyPoint?'<div class="cu-lab">Key point</div><p class="cu-kp">'+hl(c.keyPoint,terms)+'</p>':'')+
+        '<div class="cu-draft">AI-drafted &middot; pending lawyer verification</div>'+
+        '<div class="cu-src">Case no. <b>'+esc(c.suit)+'</b> &middot; look up the full judgment on <a href="'+ej()+'" target="_blank" rel="noopener">eJudgment</a> (paste the case number).</div>'+
+      '</div>'+
+    '</details></li>';
+  }
+
+  function render(){
+    var raw=qEl.value.trim().toLowerCase(), terms=raw?raw.split(/\s+/):[];
+    var rows=cases.filter(function(c){
+      if(activeCat!=="All" && c.category!==activeCat) return false;
+      if(!terms.length) return true;
+      var hay=(c.title+" "+c.court+" "+c.coram+" "+c.suit+" "+c.category+" "+c.summary+" "+(c.plain||"")+" "+c.keyPoint+" "+c.outcome).toLowerCase();
+      return terms.every(function(t){ return hay.indexOf(t)!==-1; });
+    });
+    var mode2=sortEl.value;
+    rows.sort(function(a,b){ if(mode2==="az") return a.title.localeCompare(b.title); var av=a.date||"0",bv=b.date||"0"; return mode2==="old"?av.localeCompare(bv):bv.localeCompare(av); });
+    listEl.innerHTML=rows.map(function(c){return card(c,terms);}).join("");
+    emptyEl.hidden=rows.length!==0; listEl.hidden=rows.length===0;
+    countEl.textContent=rows.length+" of "+cases.length+" updates"+(activeCat!=="All"?" · "+activeCat:"")+(CU_DATA.scanCount?" · "+CU_DATA.scanCount+" scans awaiting OCR":"");
+  }
+  var mL=document.getElementById("cuLegal"), mP=document.getElementById("cuPlain");
+  function setMode(m){ mode=m; mL.setAttribute("aria-pressed",String(m==="legal")); mP.setAttribute("aria-pressed",String(m==="plain")); render(); }
+  mL.addEventListener("click",function(){setMode("legal");});
+  mP.addEventListener("click",function(){setMode("plain");});
+  qEl.addEventListener("input",render); sortEl.addEventListener("change",render);
+  render();
+})();
+</script>
+</body>
+</html>

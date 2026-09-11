@@ -1,0 +1,44 @@
+# Netlify redirects
+#
+# serve.py proxies /api/* to the live Payload instance during local development.
+# Netlify needs the same proxy or every form submission 404s in production.
+# This keeps the browser making same-origin requests, so no CORS setup is needed.
+
+/api/*   https://lawgistics.my/api/:splat   200
+
+# Pretty URLs for the audience pages, so /for-lawyers works as well as
+# /for-lawyers.html and existing links keep resolving.
+/for-businesses /for-businesses.html 200
+/for-lawyers    /for-lawyers.html    200
+/for-students   /for-students.html   200
+/recover-debt   /recover-debt.html   200
+/terms          /terms.html          200
+/privacy        /privacy-policy.html 200
+/quiz           /quiz.html           200
+/jobs           /jobs.html           200
+/training       /litigation-programme.html  200
+
+# Hard block. Two Netlify rules matter here and both were being got wrong:
+#   1. A redirect only wins over a real file if it is FORCED with "!". A plain
+#      "404" is silently ignored whenever the file exists, which is exactly the
+#      case we are guarding against. So every block below is "404!".
+#   2. "*" is only a splat at the END of a path. "/*.py" matches nothing, so
+#      root-level files are listed one by one.
+# The CLI deploy uploads the whole folder, so tooling and secrets are present
+# in the deploy and must be unreachable rather than merely absent.
+/.env*                   /404.html   404!
+/.anthropic-key          /404.html   404!
+/.git/*                  /404.html   404!
+/.vercel/*               /404.html   404!
+/tools/*                 /404.html   404!
+/netlify/*               /404.html   404!
+/api/claude              /404.html   404!
+/serve.py                /404.html   404!
+/DAILY.md                /404.html   404!
+/README.md               /404.html   404!
+/DEPLOY.md               /404.html   404!
+/netlify.toml             /404.html   404!
+/vercel.json             /404.html   404!
+
+# Anything genuinely missing gets the branded 404 rather than Netlify's.
+/*   /404.html   404

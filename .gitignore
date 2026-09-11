@@ -1,0 +1,5 @@
+.netlify/
+.DS_Store
+tools/drafts/pending.json
+tools/.last-run-date
+*.bak

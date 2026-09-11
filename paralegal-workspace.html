@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Paralegal workspace, Lawgistics</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23f4f1ea'/%3E%3Ctext x='27' y='44' font-family='Georgia,serif' font-weight='700' font-size='38' fill='%231a1f28' text-anchor='middle'%3EL%3C/text%3E%3Ccircle cx='47' cy='41' r='5' fill='%232d4a75'/%3E%3C/svg%3E">
+<meta name="theme-color" content="#f4f1ea">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Lawgistics">
+<meta property="og:title" content="Paralegal workspace, Lawgistics">
+<meta property="og:image" content="https://lawgistics.my/assets/img/og.png">
+<meta property="og:description" content="Live matters, time tracking and deliverables for Lawgistics.">
+<meta property="og:url" content="https://lawgistics.my/paralegal-workspace.html">
+<meta name="twitter:card" content="summary">
+<meta name="description" content="Live matters, time tracking and deliverables for Lawgistics.">
+<link rel="canonical" href="https://lawgistics.my/paralegal-workspace.html">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400..700;1,400..600&family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="assets/css/site.css">
+
+<style>
+/* ==== WORKSPACE, inherits Lawgistics's design system ==== */
+
+.ws-signout{
+  font-size:.78rem;color:var(--ink-soft);cursor:pointer;
+  text-transform:uppercase;letter-spacing:.14em;font-weight:600;
+}
+.ws-signout:hover{color:var(--navy)}
+
+/* Stats strip */
+.ws-stats{
+  display:grid;grid-template-columns:repeat(4,1fr);gap:32px;
+  padding:36px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);
+  margin-bottom:48px;
+}
+.ws-stat-label{
+  font-size:.72rem;color:var(--ink-soft);text-transform:uppercase;letter-spacing:.16em;
+  font-weight:600;margin-bottom:14px;
+}
+.ws-stat-value{
+  font-family:var(--serif);font-weight:600;font-size:3rem;line-height:1;
+  color:var(--ink);font-variant-numeric:tabular-nums;letter-spacing:-.02em;
+}
+.ws-stat-value small{font-family:var(--sans);font-weight:400;font-size:.95rem;color:var(--ink-soft);margin-left:6px}
+.ws-stat-trend{font-size:.85rem;color:var(--ink-soft);margin-top:10px}
+
+/* Weekly bar chart */
+.ws-week{margin-bottom:64px}
+.ws-week h3{margin-bottom:20px}
+.ws-week-bars{display:flex;flex-direction:column;gap:12px}
+.ws-week-bar{display:grid;grid-template-columns:56px 1fr 60px;gap:20px;align-items:center}
+.ws-week-bar .day{font-size:.72rem;color:var(--ink-soft);text-transform:uppercase;letter-spacing:.14em;font-weight:600}
+.ws-week-bar .track{height:2px;background:var(--line);border-radius:2px;position:relative;overflow:hidden}
+.ws-week-bar .fill{height:2px;background:var(--navy);border-radius:2px;transition:width .5s var(--ease)}
+.ws-week-bar .fill.today{background:var(--navy);height:4px;margin-top:-1px;border-radius:4px}
+.ws-week-bar .hrs{
+  font-family:var(--serif);font-weight:600;font-size:1rem;color:var(--ink);
+  font-variant-numeric:tabular-nums;text-align:right;
+}
+.ws-week-bar.empty .hrs,.ws-week-bar.future .hrs{color:var(--haze);font-style:italic}
+
+/* Two-column: matters left, working panel right */
+.ws-grid{display:grid;grid-template-columns:1.1fr 1fr;gap:48px;align-items:start}
+
+/* Matter cards */
+.ws-matters{border-top:1px solid var(--line)}
+.ws-matter{
+  padding:22px 0;border-bottom:1px solid var(--line);cursor:pointer;
+  transition:background .15s var(--ease);position:relative;
+}
+.ws-matter:hover{background:rgba(45,74,117,.03)}
+.ws-matter.selected{background:rgba(45,74,117,.05)}
+.ws-matter.selected::before{
+  content:"";position:absolute;left:-16px;top:0;bottom:0;width:3px;background:var(--navy);
+}
+.ws-matter .title{
+  font-family:var(--serif);font-weight:600;font-size:1.1rem;color:var(--ink);
+  letter-spacing:-.012em;line-height:1.3;
+}
+.ws-matter .meta{
+  margin-top:8px;font-size:.78rem;color:var(--ink-soft);
+  display:flex;gap:14px;flex-wrap:wrap;align-items:center;
+}
+.ws-matter .status{
+  text-transform:uppercase;letter-spacing:.14em;font-weight:700;font-size:.68rem;color:var(--navy);
+  display:inline-flex;align-items:center;gap:6px;
+}
+.ws-matter .status::before{content:"";width:5px;height:5px;border-radius:50%;background:currentColor}
+.ws-matter .status.in-progress{color:var(--navy)}
+.ws-matter .status.in-review{color:var(--navy)}
+.ws-matter .status.delivered{color:var(--green)}
+.ws-matter .status.on-hold,.ws-matter .status.closed{color:var(--haze)}
+
+.ws-matter .deadline{text-transform:uppercase;letter-spacing:.14em;font-weight:600;font-size:.68rem}
+.ws-matter .deadline.overdue{color:var(--navy);font-weight:700}
+.ws-matter .deadline.urgent{color:var(--navy)}
+.ws-matter .deadline.soon{color:var(--navy)}
+.ws-matter .deadline.calm{color:var(--haze)}
+
+.ws-progress{margin-top:12px;display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center}
+.ws-progress-track{height:3px;background:var(--line);border-radius:3px;overflow:hidden}
+.ws-progress-fill{height:3px;background:var(--navy);border-radius:3px;transition:width .5s var(--ease)}
+.ws-progress-fill.over{background:var(--navy)}
+.ws-progress-num{font-family:var(--serif);font-weight:600;font-size:.9rem;color:var(--ink-soft);font-variant-numeric:tabular-nums}
+
+/* Right-side working panel */
+.ws-panel{
+  background:var(--white);border:1px solid var(--line);border-radius:var(--r-lg);
+  padding:32px;box-shadow:var(--shadow-sm);
+}
+.ws-panel .picked{
+  font-family:var(--serif);font-weight:600;font-size:1.25rem;color:var(--ink);
+  letter-spacing:-.015em;margin-bottom:10px;
+}
+.ws-panel .picked-desc{
+  font-size:.9rem;color:var(--ink-soft);line-height:1.6;
+  margin-bottom:24px;padding-bottom:24px;border-bottom:1px solid var(--line);
+}
+.ws-panel .picked-desc.hidden{display:none}
+
+.ws-label{
+  font-size:.72rem;color:var(--ink-soft);text-transform:uppercase;letter-spacing:.14em;
+  font-weight:600;margin-bottom:12px;display:block;
+}
+
+/* Live timer */
+.ws-timer-display{
+  font-family:var(--serif);font-weight:600;font-size:3.2rem;line-height:1;
+  color:var(--ink);letter-spacing:-.02em;font-variant-numeric:tabular-nums;
+  margin-bottom:16px;
+}
+.ws-timer-display.running{color:var(--navy)}
+.ws-timer-controls{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+.ws-timer-hint{font-size:.85rem;color:var(--ink-soft);margin-left:2px}
+
+/* Status buttons */
+.ws-status-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:28px}
+.ws-status-btn{
+  font-size:.72rem;text-transform:uppercase;letter-spacing:.16em;font-weight:700;
+  padding:8px 14px;border:1px solid var(--line);background:transparent;color:var(--ink-soft);
+  border-radius:var(--r-sm);transition:all .15s var(--ease);cursor:pointer;
+}
+.ws-status-btn:hover:not(:disabled){border-color:var(--navy);color:var(--navy)}
+.ws-status-btn.current{border-color:var(--navy);background:var(--navy);color:var(--white);cursor:default}
+.ws-status-btn:disabled{opacity:.4;cursor:not-allowed}
+
+.ws-divider{
+  margin:28px 0 20px;padding-top:24px;border-top:1px solid var(--line);
+  font-size:.72rem;color:var(--ink-soft);text-transform:uppercase;letter-spacing:.14em;font-weight:600;
+}
+
+/* Recent entries */
+.ws-entries{border-top:1px solid var(--line)}
+.ws-entry{
+  display:grid;grid-template-columns:60px 1fr 50px;gap:14px;align-items:baseline;
+  padding:12px 0;border-bottom:1px solid var(--line);
+}
+.ws-entry .d{font-family:var(--serif);font-style:italic;font-size:.85rem;color:var(--ink-soft)}
+.ws-entry .desc{font-size:.9rem;color:var(--ink);line-height:1.5}
+.ws-entry .h{font-family:var(--serif);font-weight:600;font-size:1rem;color:var(--ink);font-variant-numeric:tabular-nums;text-align:right}
+
+/* File rows */
+.ws-file-input{
+  display:flex;align-items:center;gap:12px;padding:12px 14px;
+  background:var(--navy-soft);border-radius:var(--r);margin-bottom:14px;
+}
+.ws-file-input input[type=file]{display:none}
+.ws-file-input label{
+  font-size:.72rem;text-transform:uppercase;letter-spacing:.14em;font-weight:700;
+  color:var(--navy);cursor:pointer;padding:6px 12px;border:1px solid var(--navy);
+  border-radius:var(--r-sm);transition:all .15s var(--ease);
+}
+.ws-file-input label:hover{background:var(--navy);color:var(--white)}
+.ws-file-input .fname{font-size:.85rem;color:var(--ink-soft);flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+.ws-file{
+  display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:center;
+  padding:12px 0;border-bottom:1px solid var(--line);
+}
+.ws-file-badge{
+  min-width:44px;padding:5px 8px;text-align:center;
+  font-size:.68rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;
+  border:1px solid var(--line);border-radius:var(--r-sm);color:var(--ink-soft);
+}
+.ws-file-badge.pdf{color:var(--navy);border-color:rgba(166,61,61,.35)}
+.ws-file-badge.doc{color:var(--navy);border-color:rgba(45,74,117,.35)}
+.ws-file-badge.img{color:var(--green);border-color:rgba(47,107,79,.3)}
+.ws-file a{font-family:var(--serif);font-weight:600;font-size:.95rem;color:var(--navy)}
+.ws-file a:hover{color:var(--navy-deep)}
+.ws-file .fmeta{font-size:.72rem;color:var(--ink-soft);text-transform:uppercase;letter-spacing:.12em}
+
+.ws-flash{
+  margin-top:14px;padding:10px 14px;border-radius:var(--r);
+  font-size:.85rem;display:none;
+}
+.ws-flash.show{display:block}
+.ws-flash.err{background:rgba(166,61,61,.08);border-left:3px solid var(--navy);color:var(--navy)}
+.ws-flash.ok{background:rgba(47,107,79,.08);border-left:3px solid var(--green);color:var(--green)}
+
+.ws-empty{color:var(--ink-soft);font-style:italic;padding:16px 0}
+
+@media (max-width:1000px){
+  .ws-stats{grid-template-columns:repeat(2,1fr);gap:24px}
+  .ws-grid{grid-template-columns:1fr;gap:32px}
+  .ws-stat-value{font-size:2.2rem}
+}
+</style>
+</head>
+<body>
+
+<header data-header></header>
+
+<main>
+
+  <section class="page-head">
+    <div class="wrap">
+      <p class="eyebrow" data-reveal="0">Paralegal workspace</p>
+      <h1 data-reveal="0" id="wsGreet">Your week</h1>
+      <p class="lede" data-reveal="60">Real matters, real hours. Start the timer to log time as you work, or type it in. All changes persist to the live database.</p>
+      <p class="lede" style="margin-top:8px;font-size:.85rem" data-reveal="60">Signed in as <span id="wsUserName" style="font-weight:600;color:var(--ink)">…</span> · <span class="ws-signout" id="signOut">Sign out</span></p>
+    </div>
+  </section>
+
+  <section class="section section--tight">
+    <div class="wrap">
+
+      <!-- Live stats strip -->
+      <div class="ws-stats">
+        <div>
+          <div class="ws-stat-label">Hours this week</div>
+          <div class="ws-stat-value" id="statHours">, <small>/40h</small></div>
+          <div class="ws-stat-trend" id="statHoursTrend">, </div>
+        </div>
+        <div>
+          <div class="ws-stat-label">Active matters</div>
+          <div class="ws-stat-value" id="statActive">, </div>
+          <div class="ws-stat-trend" id="statActiveTrend">, </div>
+        </div>
+        <div>
+          <div class="ws-stat-label">Due this week</div>
+          <div class="ws-stat-value" id="statDue">, </div>
+          <div class="ws-stat-trend" id="statDueTrend">, </div>
+        </div>
+        <div>
+          <div class="ws-stat-label">In senior review</div>
+          <div class="ws-stat-value" id="statReview">, </div>
+          <div class="ws-stat-trend" id="statReviewTrend">, </div>
+        </div>
+      </div>
+
+      <!-- Weekly bar chart from real time entries -->
+      <div class="ws-week">
+        <h3>Hours by day · this week</h3>
+        <div class="ws-week-bars" id="wsWeekBars">
+          <div class="ws-empty">Loading…</div>
+        </div>
+      </div>
+
+      <div class="ws-grid">
+
+        <!-- LEFT: matters -->
+        <div>
+          <h3>Your matters</h3>
+          <div class="ws-matters" id="wsMatters" style="margin-top:20px">
+            <div class="ws-empty">Loading…</div>
+          </div>
+        </div>
+
+        <!-- RIGHT: working panel -->
+        <aside class="ws-panel">
+          <span class="ws-label">Selected matter</span>
+          <div class="picked" id="wsSelectedTitle">, pick one on the left, </div>
+          <div class="picked-desc hidden" id="wsSelectedDesc"></div>
+
+          <!-- Status buttons -->
+          <span class="ws-label">Status</span>
+          <div class="ws-status-row" id="wsStatusRow">
+            <button class="ws-status-btn" data-status="in-progress" disabled>In progress</button>
+            <button class="ws-status-btn" data-status="in-review" disabled>In review</button>
+            <button class="ws-status-btn" data-status="delivered" disabled>Delivered</button>
+          </div>
+
+          <!-- LIVE TIMER -->
+          <span class="ws-label">Live timer</span>
+          <div class="ws-timer-display" id="wsTimerDisplay">00:00:00</div>
+          <div class="ws-timer-controls">
+            <button type="button" class="btn btn--primary btn--sm" id="wsTimerStart" disabled>Start</button>
+            <button type="button" class="btn btn--ghost btn--sm" id="wsTimerStop" disabled>Stop &amp; log</button>
+            <span class="ws-timer-hint" id="wsTimerHint">Pick a matter to start.</span>
+          </div>
+
+          <div class="ws-divider">, or, log time manually</div>
+
+          <form id="wsTimeForm" autocomplete="off">
+            <div class="field-row">
+              <div class="field">
+                <label for="wsHours">Hours</label>
+                <input class="input" type="number" id="wsHours" step="0.25" min="0.25" max="24" placeholder="1.5" required>
+              </div>
+              <div class="field">
+                <label for="wsDate">Date</label>
+                <input class="input" type="date" id="wsDate" required>
+              </div>
+            </div>
+            <div class="field">
+              <label for="wsDesc">What did you work on?</label>
+              <textarea class="textarea" id="wsDesc" required style="min-height:70px"></textarea>
+            </div>
+            <button class="btn btn--primary btn--block" type="submit" id="wsTimeBtn">Log time</button>
+            <div class="ws-flash err" id="wsTimeFlash"></div>
+          </form>
+
+          <div class="ws-divider">Recent time on this matter</div>
+          <div class="ws-entries" id="wsEntriesList">
+            <div class="ws-empty">Pick a matter to see recent entries.</div>
+          </div>
+
+          <div class="ws-divider">Upload deliverable · max 25 MB</div>
+          <form id="wsFileForm" autocomplete="off">
+            <div class="ws-file-input">
+              <input type="file" id="wsFile" required>
+              <label for="wsFile">Choose file</label>
+              <span class="fname" id="wsFileName">No file selected.</span>
+            </div>
+            <button class="btn btn--primary btn--block" type="submit" id="wsFileBtn">Upload</button>
+            <div class="ws-flash err" id="wsFileFlash"></div>
+          </form>
+
+          <div class="ws-divider">Files on this matter</div>
+          <div id="wsFilesList">
+            <div class="ws-empty">Pick a matter to see its files.</div>
+          </div>
+        </aside>
+
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer data-footer></footer>
+
+<script src="assets/js/config.js"></script>
+<script src="assets/js/data.js"></script>
+<script src="assets/js/store.js"></script>
+<script src="assets/js/site.js"></script>
+<script>
+const API_BASE = (location.hostname === 'localhost' || location.hostname === '127.0.0.1') ? 'http://localhost:4040' : 'https://legal-champions-production.up.railway.app';
+const OPTS = { credentials: 'include' };
+
+function apiFetch(path, opts = {}){
+  return fetch(API_BASE + path, { ...opts, credentials: 'include' });
+}
+
+// ===== AUTH BOOTSTRAP =====
+let CURRENT_USER = null;
+(async () => {
+  try {
+    const r = await apiFetch('/api/auth/me');
+    if (!r.ok) { window.location.href = '/paralegal-signin.html?next=/paralegal-workspace.html'; return; }
+    const { user } = await r.json();
+    if (user.role !== 'paralegal') { window.location.href = '/firm-workspace.html'; return; }
+    CURRENT_USER = user;
+    document.getElementById('wsUserName').textContent = user.name;
+    document.getElementById('wsGreet').textContent = 'Good day, ' + user.name.split(' ')[0] + '.';
+    boot();
+  } catch {
+    window.location.href = '/paralegal-signin.html';
+  }
+})();
+
+document.getElementById('signOut').addEventListener('click', async () => {
+  await apiFetch('/api/auth/logout', { method: 'POST' });
+  window.location.href = '/paralegal-signin.html';
+});
+
+// ===== HELPERS =====
+const today = () => new Date().toISOString().slice(0, 10);
+function fmtBytes(n){ if (n<1024) return n+' B'; if (n<1048576) return (n/1024).toFixed(1)+' KB'; return (n/1048576).toFixed(1)+' MB'; }
+function escapeHtml(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function flash(el, msg, ok = false){
+  el.textContent = msg;
+  el.classList.add('show');
+  el.classList.toggle('ok', ok);
+  el.classList.toggle('err', !ok);
+  setTimeout(() => el.classList.remove('show'), 5000);
+}
+function daysUntil(iso){
+  if (!iso) return null;
+  const d = new Date(iso + 'T00:00:00');
+  const now = new Date(); now.setHours(0,0,0,0);
+  return Math.round((d - now) / 86400000);
+}
+function deadlineLabel(iso){
+  const n = daysUntil(iso);
+  if (n === null) return { text: '', cls: '' };
+  if (n < 0)   return { text: 'OVERDUE · ' + (-n) + 'D', cls: 'overdue' };
+  if (n === 0) return { text: 'DUE TODAY', cls: 'urgent' };
+  if (n === 1) return { text: 'DUE TOMORROW', cls: 'urgent' };
+  if (n <= 3)  return { text: 'DUE IN ' + n + ' DAYS', cls: 'urgent' };
+  if (n <= 7)  return { text: n + ' DAYS', cls: 'soon' };
+  return { text: n + ' DAYS', cls: 'calm' };
+}
+function fileBadge(name, mime){
+  const m = (mime || '').toLowerCase();
+  const ext = (name.split('.').pop() || '').toLowerCase();
+  if (m.startsWith('image/') || ['png','jpg','jpeg','gif','webp','svg'].includes(ext)) return { txt: 'IMG', cls: 'img' };
+  if (m === 'application/pdf' || ext === 'pdf') return { txt: 'PDF', cls: 'pdf' };
+  if (['doc','docx'].includes(ext) || m.includes('word')) return { txt: 'DOC', cls: 'doc' };
+  if (['xls','xlsx','csv'].includes(ext) || m.includes('excel') || m === 'text/csv') return { txt: 'XLS', cls: 'doc' };
+  if (['ppt','pptx'].includes(ext) || m.includes('presentation')) return { txt: 'PPT', cls: 'doc' };
+  return { txt: (ext || 'FILE').toUpperCase().slice(0, 4), cls: '' };
+}
+
+// ===== BOOT =====
+let SELECTED = null;
+function boot(){ wsLoadMatters(); }
+
+async function wsLoadStats(){
+  try {
+    const r = await apiFetch('/api/me/stats');
+    if (!r.ok) return;
+    const s = await r.json();
+    if (s.role !== 'paralegal') return;
+    document.getElementById('statHours').innerHTML = s.totals.hours_week + '<small>/' + s.totals.target_week + 'h</small>';
+    document.getElementById('statActive').textContent = s.totals.active_matters;
+    document.getElementById('statDue').textContent = s.totals.due_this_week;
+    document.getElementById('statReview').textContent = s.totals.in_review;
+
+    const remaining = Math.max(0, s.totals.target_week - s.totals.hours_week);
+    document.getElementById('statHoursTrend').textContent =
+      s.totals.hours_week >= s.totals.target_week
+        ? 'Target met · +' + (s.totals.hours_week - s.totals.target_week).toFixed(1) + 'h'
+        : remaining.toFixed(1) + 'h to target';
+    document.getElementById('statActiveTrend').textContent = s.totals.active_matters === 0 ? 'None assigned yet' : 'Across firms';
+    document.getElementById('statDueTrend').textContent   = s.totals.due_this_week === 0 ? 'Nothing due' : 'Deadlines ahead';
+    document.getElementById('statReviewTrend').textContent = s.totals.in_review === 0 ? 'None pending' : 'With supervising counsel';
+
+    const max = Math.max(...s.week.map(d => d.hours), 8);
+    document.getElementById('wsWeekBars').innerHTML = s.week.map(d => `
+      <div class="ws-week-bar ${d.hours === 0 && !d.is_future ? 'empty' : ''} ${d.is_future ? 'future' : ''}">
+        <span class="day">${d.day}</span>
+        <div class="track"><div class="fill ${d.is_today ? 'today' : ''}" style="width:${Math.min(100, (d.hours / max) * 100)}%"></div></div>
+        <span class="hrs">${d.hours > 0 ? d.hours.toFixed(1) + 'h' : ', '}</span>
+      </div>
+    `).join('');
+  } catch {}
+}
+
+async function wsLoadMatters(){
+  const box = document.getElementById('wsMatters');
+  wsLoadStats();
+  try {
+    const r = await apiFetch('/api/matters');
+    if (!r.ok) throw new Error('Failed to load matters.');
+    const { matters } = await r.json();
+    if (!matters.length) { box.innerHTML = '<div class="ws-empty">No matters assigned yet.</div>'; return; }
+    box.innerHTML = matters.map(m => {
+      const logged = m.hours_logged || 0;
+      const est = m.estimated_hours || 0;
+      const pct = est > 0 ? Math.min(100, (logged / est) * 100) : 0;
+      const over = est > 0 && logged > est;
+      const dl = deadlineLabel(m.deadline);
+      const statusCls = (m.status || '').replace(/_/g, '-');
+      return `
+        <div class="ws-matter" data-id="${m.id}" data-title="${escapeHtml(m.title)}">
+          <div class="title">${escapeHtml(m.title)}</div>
+          <div class="meta">
+            <span class="status ${statusCls}">${(m.status || '').toUpperCase()}</span>
+            <span>${escapeHtml(m.firm_name || ', ')}</span>
+            ${m.deadline ? `<span class="deadline ${dl.cls}">${dl.text}</span>` : ''}
+          </div>
+          <div class="ws-progress">
+            <div class="ws-progress-track"><div class="ws-progress-fill ${over ? 'over' : ''}" style="width:${pct}%"></div></div>
+            <div class="ws-progress-num">${logged.toFixed(1)}h ${est ? '/ ' + est + 'h' : ''}</div>
+          </div>
+        </div>
+      `;
+    }).join('');
+    box.querySelectorAll('.ws-matter').forEach(el => el.addEventListener('click', () => wsSelect(el)));
+    const preferId = SELECTED?.id;
+    const preserve = preferId ? box.querySelector(`.ws-matter[data-id="${preferId}"]`) : null;
+    if (preserve) wsSelect(preserve);
+    else { const first = box.querySelector('.ws-matter'); if (first) wsSelect(first); }
+  } catch (e) {
+    box.innerHTML = `<div class="ws-empty">${e.message}</div>`;
+  }
+}
+
+async function wsSelect(el){
+  document.querySelectorAll('.ws-matter').forEach(e => e.classList.toggle('selected', e === el));
+  SELECTED = { id: parseInt(el.dataset.id, 10), title: el.dataset.title };
+  document.getElementById('wsSelectedTitle').textContent = SELECTED.title;
+  document.getElementById('wsDate').value = today();
+  document.getElementById('wsTimerStart').disabled = timerRunning;
+  document.getElementById('wsTimerStop').disabled = !timerRunning;
+  document.getElementById('wsTimerHint').textContent = timerRunning ? 'Timer running…' : 'Ready to start.';
+
+  const [dRes, tRes, fRes] = await Promise.all([
+    apiFetch('/api/matters/' + SELECTED.id),
+    apiFetch('/api/matters/' + SELECTED.id + '/time'),
+    apiFetch('/api/matters/' + SELECTED.id + '/files')
+  ]);
+
+  if (dRes.ok) {
+    const { matter } = await dRes.json();
+    const desc = document.getElementById('wsSelectedDesc');
+    if (matter.description) { desc.textContent = matter.description; desc.classList.remove('hidden'); }
+    else desc.classList.add('hidden');
+    document.querySelectorAll('.ws-status-btn').forEach(b => {
+      b.disabled = false;
+      b.classList.toggle('current', b.dataset.status === matter.status);
+    });
+  }
+
+  if (tRes.ok) {
+    const { entries } = await tRes.json();
+    const box = document.getElementById('wsEntriesList');
+    if (!entries.length) box.innerHTML = '<div class="ws-empty">No time logged yet on this matter.</div>';
+    else box.innerHTML = entries.slice(0, 6).map(e => `
+      <div class="ws-entry">
+        <span class="d">${(e.entry_date || '').slice(5)}</span>
+        <span class="desc">${escapeHtml(e.description)}</span>
+        <span class="h">${(e.hours).toFixed(1)}h</span>
+      </div>
+    `).join('');
+  }
+
+  if (fRes.ok) {
+    const { files } = await fRes.json();
+    const box = document.getElementById('wsFilesList');
+    if (!files.length) box.innerHTML = '<div class="ws-empty">No deliverables uploaded yet.</div>';
+    else box.innerHTML = files.map(f => {
+      const b = fileBadge(f.original_name, f.mime_type);
+      return `
+        <div class="ws-file">
+          <span class="ws-file-badge ${b.cls}">${b.txt}</span>
+          <a href="${API_BASE}/api/files/${f.id}" target="_blank">${escapeHtml(f.original_name)}</a>
+          <span class="fmeta">${fmtBytes(f.size_bytes)} · ${(f.created_at || '').slice(0,10)}</span>
+        </div>
+      `;
+    }).join('');
+  }
+}
+
+// ===== LIVE TIMER =====
+let timerRunning = false, timerStartMs = 0, timerInterval = null;
+function fmtElapsed(ms){
+  const s = Math.floor(ms / 1000);
+  return String(Math.floor(s/3600)).padStart(2,'0') + ':' + String(Math.floor((s%3600)/60)).padStart(2,'0') + ':' + String(s%60).padStart(2,'0');
+}
+function tickTimer(){ document.getElementById('wsTimerDisplay').textContent = fmtElapsed(Date.now() - timerStartMs); }
+
+document.getElementById('wsTimerStart').addEventListener('click', () => {
+  if (!SELECTED || timerRunning) return;
+  timerRunning = true;
+  timerStartMs = Date.now();
+  document.getElementById('wsTimerStart').disabled = true;
+  document.getElementById('wsTimerStop').disabled = false;
+  document.getElementById('wsTimerDisplay').classList.add('running');
+  document.getElementById('wsTimerHint').textContent = 'Tracking "' + SELECTED.title + '"…';
+  tickTimer();
+  timerInterval = setInterval(tickTimer, 1000);
+});
+
+document.getElementById('wsTimerStop').addEventListener('click', async () => {
+  if (!timerRunning) return;
+  clearInterval(timerInterval);
+  const hours = Math.max(0.05, Math.round(((Date.now() - timerStartMs) / 3600000) * 100) / 100);
+  timerRunning = false;
+  document.getElementById('wsTimerDisplay').classList.remove('running');
+  document.getElementById('wsTimerStart').disabled = false;
+  document.getElementById('wsTimerStop').disabled = true;
+
+  const desc = prompt('Logging ' + hours.toFixed(2) + 'h to "' + SELECTED.title + '".\n\nWhat did you work on?');
+  if (!desc || !desc.trim()) {
+    document.getElementById('wsTimerHint').textContent = 'Timer cleared, nothing logged.';
+    document.getElementById('wsTimerDisplay').textContent = '00:00:00';
+    return;
+  }
+  try {
+    const r = await apiFetch('/api/matters/' + SELECTED.id + '/time', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ hours, description: desc.trim() })
+    });
+    const data = await r.json();
+    if (!r.ok) throw new Error(data.error || 'Failed to log.');
+    document.getElementById('wsTimerHint').textContent = 'Logged ' + hours.toFixed(2) + 'h. Matter now at ' + data.hours_logged.toFixed(1) + 'h.';
+    document.getElementById('wsTimerDisplay').textContent = '00:00:00';
+    wsLoadMatters();
+  } catch (err) {
+    document.getElementById('wsTimerHint').textContent = 'Error: ' + err.message;
+  }
+});
+
+// ===== STATUS BUTTONS =====
+document.querySelectorAll('.ws-status-btn').forEach(btn => {
+  btn.addEventListener('click', async () => {
+    if (!SELECTED || btn.disabled || btn.classList.contains('current')) return;
+    btn.disabled = true;
+    try {
+      const r = await apiFetch('/api/matters/' + SELECTED.id, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: btn.dataset.status })
+      });
+      if (!r.ok) { const d = await r.json(); throw new Error(d.error || 'Failed.'); }
+      wsLoadMatters();
+    } catch (err) {
+      alert('Failed to update status: ' + err.message);
+      btn.disabled = false;
+    }
+  });
+});
+
+// ===== MANUAL LOG TIME =====
+document.getElementById('wsTimeForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  if (!SELECTED) { flash(document.getElementById('wsTimeFlash'), 'Pick a matter first.'); return; }
+  const btn = document.getElementById('wsTimeBtn');
+  btn.disabled = true; btn.textContent = 'Logging…';
+  try {
+    const r = await apiFetch('/api/matters/' + SELECTED.id + '/time', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        hours: parseFloat(document.getElementById('wsHours').value),
+        entry_date: document.getElementById('wsDate').value,
+        description: document.getElementById('wsDesc').value
+      })
+    });
+    const data = await r.json();
+    if (!r.ok) throw new Error(data.error || 'Failed to log.');
+    flash(document.getElementById('wsTimeFlash'), 'Logged. Matter now at ' + data.hours_logged.toFixed(1) + 'h.', true);
+    document.getElementById('wsHours').value = '';
+    document.getElementById('wsDesc').value = '';
+    wsLoadMatters();
+  } catch (err) {
+    flash(document.getElementById('wsTimeFlash'), err.message);
+  } finally {
+    btn.disabled = false; btn.textContent = 'Log time';
+  }
+});
+
+// ===== FILE UPLOAD =====
+document.getElementById('wsFile').addEventListener('change', (e) => {
+  const f = e.target.files[0];
+  document.getElementById('wsFileName').textContent = f ? f.name + ' (' + fmtBytes(f.size) + ')' : 'No file selected.';
+});
+
+document.getElementById('wsFileForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  if (!SELECTED) { flash(document.getElementById('wsFileFlash'), 'Pick a matter first.'); return; }
+  const file = document.getElementById('wsFile').files[0];
+  if (!file) { flash(document.getElementById('wsFileFlash'), 'Choose a file.'); return; }
+  const btn = document.getElementById('wsFileBtn');
+  btn.disabled = true; btn.textContent = 'Uploading…';
+  try {
+    const fd = new FormData();
+    fd.append('file', file);
+    const r = await apiFetch('/api/matters/' + SELECTED.id + '/files', { method: 'POST', body: fd });
+    const data = await r.json();
+    if (!r.ok) throw new Error(data.error || 'Upload failed.');
+    flash(document.getElementById('wsFileFlash'), 'Uploaded: ' + data.file.original_name, true);
+    document.getElementById('wsFile').value = '';
+    document.getElementById('wsFileName').textContent = 'No file selected.';
+    wsLoadMatters();
+  } catch (err) {
+    flash(document.getElementById('wsFileFlash'), err.message);
+  } finally {
+    btn.disabled = false; btn.textContent = 'Upload';
+  }
+});
+</script>
+
+</body>
+</html>
