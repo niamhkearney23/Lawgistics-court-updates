@@ -1,0 +1,8 @@
+[
+  { "name": "Firm Admin", "email": "admin@example.com", "role": "admin" },
+  { "name": "Sadya", "email": "sadya@example.com", "role": "lawyer", "block_value": 1500, "weekly_cost": 5000 },
+  { "name": "Frantasia", "email": "frantasia@example.com", "role": "lawyer", "block_value": 1500, "weekly_cost": 5000 },
+  { "name": "Ferhat", "email": "ferhat@example.com", "role": "lawyer", "block_value": 1500, "weekly_cost": 5000 },
+  { "name": "Chyi", "email": "chyi@example.com", "role": "lawyer", "block_value": 1500, "weekly_cost": 5000 },
+  { "name": "Kimberley", "email": "kimberley@example.com", "role": "lawyer", "block_value": 2000, "weekly_cost": 5000 }
+]

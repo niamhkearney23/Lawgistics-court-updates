@@ -1,0 +1,83 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { computeMoney, formatRM, settingsForWeek } from "./money.ts";
+import { addDays, currentMonday, klMinutes, klToday, mondayOf, parseMonday, weekDates } from "./dates.ts";
+import { buildWeek, countStates, type BlockRow } from "./blocks.ts";
+
+const std = { block_value: 1500, weekly_cost: 5000, share_percent: null };
+const kim = { block_value: 2000, weekly_cost: 5000, share_percent: null };
+
+test("money: before break-even", () => {
+  const m = computeMoney(2, std);
+  assert.equal(m.billed, 3000);
+  assert.equal(m.breakEvenPercent, 60);
+  assert.equal(m.inProfit, false);
+  assert.equal(m.remaining, 2000);
+  assert.equal(m.share, null);
+});
+
+test("money: profit and full-week target", () => {
+  const m = computeMoney(4, std);
+  assert.equal(m.breakEvenPercent, 100);
+  assert.equal(m.inProfit, true);
+  assert.equal(m.profit, 1000);
+  assert.equal(m.fullWeekTarget, 10000);
+  assert.equal(m.targetPercent, 10);
+  assert.equal(computeMoney(10, kim).profit, 15000);
+  assert.equal(computeMoney(10, kim).targetPercent, 100);
+});
+
+test("money: exactly at cost is break-even, not profit", () => {
+  const m = computeMoney(5, { block_value: 1000, weekly_cost: 5000, share_percent: 20 });
+  assert.equal(m.breakEvenPercent, 100);
+  assert.equal(m.inProfit, false);
+  assert.equal(m.share, 0);
+});
+
+test("money: share only when set", () => {
+  assert.equal(computeMoney(6, { ...std, share_percent: 25 }).share, 1000);
+  assert.equal(formatRM(7500), "RM 7,500.00");
+});
+
+test("settings: effective dating", () => {
+  const rows = [{ effective_from: "2026-11-02" }, { effective_from: "2026-11-30" }];
+  assert.equal(settingsForWeek(rows, "2026-11-23")?.effective_from, "2026-11-02");
+  assert.equal(settingsForWeek(rows, "2026-11-30")?.effective_from, "2026-11-30");
+  assert.equal(settingsForWeek(rows, "2026-10-26"), null);
+});
+
+test("dates: Kuala Lumpur day and week boundaries", () => {
+  // 16:30 UTC on Sunday is 00:30 Monday in Kuala Lumpur.
+  const t = new Date("2026-11-29T16:30:00Z");
+  assert.equal(klToday(t), "2026-11-30");
+  assert.equal(klMinutes(t), 30);
+  assert.equal(currentMonday(t), "2026-11-30");
+  assert.equal(currentMonday(new Date("2026-11-29T15:30:00Z")), "2026-11-23");
+  assert.equal(mondayOf("2026-12-05"), "2026-11-30");
+  assert.deepEqual(weekDates("2026-11-30").at(-1), "2026-12-04");
+  assert.equal(parseMonday("2026-12-01"), null);
+  assert.equal(parseMonday("2026-13-40"), null);
+  assert.equal(addDays("2026-12-31", 1), "2027-01-01");
+});
+
+test("blocks: states, due and counts", () => {
+  const row = (date: string, slot: "AM" | "PM", over: Partial<BlockRow>): BlockRow => ({
+    id: date + slot, lawyer_id: "l", block_date: date, slot, week_start: "2026-11-30",
+    planned_matter: "M1", confirmed_matter: null, confirmed_at: null, is_late: false, ...over,
+  });
+  const rows = [
+    row("2026-11-30", "AM", { confirmed_matter: "M1", confirmed_at: "x" }),
+    row("2026-11-30", "PM", { confirmed_matter: "M1", confirmed_at: "x", is_late: true }),
+    row("2026-12-02", "AM", {}),
+    row("2026-12-02", "PM", {}),
+  ];
+  // Wednesday 2 Dec, 13:00
+  const cells = buildWeek("2026-11-30", rows, "2026-12-02", 13 * 60);
+  assert.deepEqual(cells.map((c) => c.state), [
+    "confirmed", "late", "missed", "missed", "planned", "planned", "empty", "empty", "empty", "empty",
+  ]);
+  assert.deepEqual(cells.map((c) => c.due), [false, false, true, true, true, false, false, false, false, false]);
+  assert.deepEqual(countStates(cells), { confirmed: 2, late: 1, missed: 2 });
+  assert.equal(cells[4].planEditable, true);
+  assert.equal(cells[2].planEditable, false);
+});

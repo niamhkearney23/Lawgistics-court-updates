@@ -1,0 +1,9 @@
+# If this app lives in a subfolder of the repository, set the Netlify
+# "Base directory" to that folder (for example block-tracker).
+[build]
+  command = "npm run build"
+  publish = ".next"
+
+[build.environment]
+  NODE_VERSION = "22"
+  TZ = "Asia/Kuala_Lumpur"

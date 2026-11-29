@@ -1,0 +1,75 @@
+export const BLOCKS_PER_WEEK = 10;
+
+export type Settings = {
+  lawyer_id: string;
+  effective_from: string;
+  block_value: number;
+  weekly_cost: number;
+  share_percent: number | null;
+};
+
+export type Money = {
+  billed: number;
+  cost: number;
+  /** billed / cost, capped at 100. */
+  breakEvenPercent: number;
+  /** True once billed exceeds cost. */
+  inProfit: boolean;
+  /** billed - cost. Negative before break-even. */
+  profit: number;
+  /** Amount still needed to cover cost. Zero once covered. */
+  remaining: number;
+  /** (10 x block_value) - cost. */
+  fullWeekTarget: number;
+  /** profit / fullWeekTarget, 0 to 100. */
+  targetPercent: number;
+  /** Lawyer's share of profit, or null when share_percent is not set. */
+  share: number | null;
+  sharePercent: number | null;
+};
+
+export function computeMoney(confirmedBlocks: number, s: Pick<Settings, "block_value" | "weekly_cost" | "share_percent">): Money {
+  const blockValue = Number(s.block_value);
+  const cost = Number(s.weekly_cost);
+  const billed = confirmedBlocks * blockValue;
+  const profit = billed - cost;
+  const inProfit = billed > cost;
+  const fullWeekTarget = BLOCKS_PER_WEEK * blockValue - cost;
+  const breakEvenPercent = cost <= 0 ? 100 : Math.min(100, (billed / cost) * 100);
+  const targetPercent =
+    inProfit && fullWeekTarget > 0 ? Math.min(100, (profit / fullWeekTarget) * 100) : 0;
+  const sharePercent = s.share_percent === null || s.share_percent === undefined ? null : Number(s.share_percent);
+  const share = sharePercent === null ? null : (Math.max(profit, 0) * sharePercent) / 100;
+  return {
+    billed,
+    cost,
+    breakEvenPercent,
+    inProfit,
+    profit,
+    remaining: Math.max(cost - billed, 0),
+    fullWeekTarget,
+    targetPercent,
+    share,
+    sharePercent,
+  };
+}
+
+/** The settings row in force for a week: latest effective_from on or before its Monday. */
+export function settingsForWeek<T extends { effective_from: string }>(rows: T[], monday: string): T | null {
+  let best: T | null = null;
+  for (const row of rows) {
+    if (row.effective_from <= monday && (!best || row.effective_from > best.effective_from)) best = row;
+  }
+  return best;
+}
+
+const rm = new Intl.NumberFormat("en-MY", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+export function formatRM(amount: number): string {
+  const sign = amount < 0 ? "-" : "";
+  return `${sign}RM ${rm.format(Math.abs(amount))}`;
+}
+
+export function formatPercent(value: number): string {
+  return `${Math.floor(value)}%`;
+}

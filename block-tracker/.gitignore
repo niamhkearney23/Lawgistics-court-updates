@@ -1,0 +1,8 @@
+node_modules
+.next
+.netlify
+.env
+.env.local
+next-env.d.ts
+*.tsbuildinfo
+scripts/seed-users.json
