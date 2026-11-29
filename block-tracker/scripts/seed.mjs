@@ -76,7 +76,7 @@ for (const u of users) {
       block_value: u.block_value,
       weekly_cost: u.weekly_cost,
       weekly_target: u.weekly_target ?? 10000,
-      share_percent: null,
+      share_percent: u.share_percent ?? null,
     });
     if (settingsError) {
       console.error(`failed   settings for ${u.name}: ${settingsError.message}`);

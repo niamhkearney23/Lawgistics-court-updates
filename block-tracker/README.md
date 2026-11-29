@@ -16,13 +16,14 @@ split into milestones. No single matter takes the whole week.
 | Matter | A file with an iManage matter number, a lawyer, and (optionally) its fee agreement PDF. |
 | Milestone | A stage of a matter: description, due date (from Core Matter), fee amount (from the fee agreement), completed date. A fee of 0 is a plain deadline. |
 | Fees earned | The fee of a milestone counts in the Monday to Sunday week (Kuala Lumpur) in which it is marked complete. Earned is not invoiced and not collected. |
-| Weekly target | Set per lawyer by admin in Settings, effective-dated. Seeded at RM 10,000 for four lawyers and RM 15,000 for Kimberley. Weekly cost (RM 5,000) is kept for reference. |
+| Weekly target | Set per lawyer by admin in Settings, effective-dated. The example seed uses RM 10,000 for Sadya, Frantasia and Chyi and RM 16,000 for Ferhat and Kimberley. Weekly cost (RM 5,000) is kept for reference. |
 | Pace | Day-level: if the target is reached on Tuesday, Wednesday to Friday (6 blocks) are free. Before it is reached, the same sum runs on every open milestone due this week. |
 | Plan | Each lawyer gives each block a matter number. The plan page shows which milestones due have a block. Editable until the block is confirmed or its day has passed. |
 | Check-in | AM opens at 12:00, PM at 17:00. Pre-filled from the plan: one tap to confirm, or change the matter first. |
 | States | Planned, confirmed, missed. Missed if not confirmed by the end of its day; can still be confirmed, then flagged late. |
 | Kinds of work | A deadline with a fee (do it, it earns), a deadline with no fee (the lawyer decides), and a fee with no deadline (could be pulled forward to close a gap to the target). |
 | No-fee deadline | Do it, Defer to a later date (the original date is kept) or Delegate to a named person. A delegated item leaves the lawyer's lists. Until decided it gets no block on the plan page, and admin sees how many are undecided. |
+| Share | Optional per lawyer: a percentage of fees beyond the weekly cost (15% for Sadya, Frantasia and Ferhat, 30% for Kimberley on the deferred scheme in the example seed). RM 11,000 beyond cost at 15% is RM 1,650. Shown only when set. |
 | Undo | A lawyer can reopen a milestone completed the same day. After that only admin can. |
 
 Check-in times are set in two places that must agree: `CHECK_IN_OPENS` in `src/lib/dates.ts`

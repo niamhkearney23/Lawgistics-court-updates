@@ -1,41 +1,51 @@
 [
-  { "name": "Firm Admin",
+  {
+    "name": "Firm Admin",
     "email": "admin@example.com",
     "role": "admin"
   },
-  { "name": "Sadya",
+  {
+    "name": "Sadya",
     "email": "sadya@example.com",
     "role": "lawyer",
     "block_value": 1500,
     "weekly_cost": 5000,
-    "weekly_target": 10000
+    "weekly_target": 10000,
+    "share_percent": 15
   },
-  { "name": "Frantasia",
+  {
+    "name": "Frantasia",
     "email": "frantasia@example.com",
     "role": "lawyer",
     "block_value": 1500,
     "weekly_cost": 5000,
-    "weekly_target": 10000
+    "weekly_target": 10000,
+    "share_percent": 15
   },
-  { "name": "Ferhat",
+  {
+    "name": "Ferhat",
     "email": "ferhat@example.com",
     "role": "lawyer",
     "block_value": 1500,
     "weekly_cost": 5000,
-    "weekly_target": 10000
+    "weekly_target": 16000,
+    "share_percent": 15
   },
-  { "name": "Chyi",
+  {
+    "name": "Chyi",
     "email": "chyi@example.com",
     "role": "lawyer",
     "block_value": 1500,
     "weekly_cost": 5000,
     "weekly_target": 10000
   },
-  { "name": "Kimberley",
+  {
+    "name": "Kimberley",
     "email": "kimberley@example.com",
     "role": "lawyer",
     "block_value": 2000,
     "weekly_cost": 5000,
-    "weekly_target": 15000
+    "weekly_target": 16000,
+    "share_percent": 30
   }
 ]
