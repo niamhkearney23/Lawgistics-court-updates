@@ -10,7 +10,7 @@ import styles from "./os.module.css";
 export function Screenshots({ shots }: { shots: readonly Screenshot[] }) {
   return (
     <div className={styles.shots} data-section="screenshots">
-      <h3 className={`lg-label ${styles.shotsTitle}`}>Screenshots</h3>
+      <h3 className="lg-label">Screenshots</h3>
       <p className={styles.shotsNote}>These show the software running on sample data.</p>
       <div className={styles.shotList}>
         {shots.map((shot) => (

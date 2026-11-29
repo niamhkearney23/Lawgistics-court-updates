@@ -135,11 +135,11 @@
   }
 
   .services .training {
-    grid-column: 1 / 8;
+    grid-column: 1 / 7;
   }
 
   .services .growth {
-    grid-column: 8 / 13;
+    grid-column: 7 / 13;
     margin-top: var(--s-9);
   }
 }

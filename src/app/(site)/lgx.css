@@ -403,6 +403,11 @@ body:has(.lgx) {
   border-top: 2px solid var(--ink);
 }
 
+.lgx .lg-night .lg-swatch,
+.lgx [data-night] .lg-swatch {
+  border-top-color: var(--on-night);
+}
+
 .lgx .lg-swatch--dashed {
   border-top-style: dashed;
   border-top-width: 1.5px;

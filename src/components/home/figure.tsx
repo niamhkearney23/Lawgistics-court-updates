@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from "react";
+import { Fragment, type CSSProperties, type ReactNode } from "react";
 import { cx } from "./cx";
 import styles from "./figure.module.css";
 
@@ -53,7 +53,12 @@ export function Figure({
         };
         return (
           <span key={`${label.text}-${label.x}-${label.y}`} className={cx(styles.tag, label.muted && styles.muted)} data-a={label.anchor ?? "start"} data-v={label.v} data-wrap={label.w ? "" : undefined} style={style} aria-hidden="true">
-            {label.text}
+            {label.text.split(" ").map((word, i) => (
+              <Fragment key={`${word}-${i}`}>
+                {i > 0 ? " " : null}
+                <span className={styles.word}>{word}</span>
+              </Fragment>
+            ))}
           </span>
         );
       })}

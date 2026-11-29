@@ -201,3 +201,8 @@
   stroke-dasharray: 0.1 4;
   stroke-linecap: round;
 }
+
+/* a hyphenated word stays whole: "Check-ins" never breaks as "Check-" and "ins" */
+.fig .word {
+  display: inline-block;
+}

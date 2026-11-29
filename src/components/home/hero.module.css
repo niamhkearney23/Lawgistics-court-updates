@@ -81,6 +81,10 @@
 }
 
 @media (max-width: 1099px) {
+  .hero .grid .title {
+    font-size: clamp(2rem, 11.6cqi, 9rem);
+  }
+
   .hero .kicker,
 .hero .grid .title {
     grid-column: 1 / -1;

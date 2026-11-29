@@ -577,17 +577,29 @@
 }
 
 @media (max-width: 859px) {
+  .root .planCol {
+    grid-column: 1 / 8;
+  }
+
+  .root .readout {
+    grid-column: 8 / 13;
+  }
+
+  .root .readout .noteRoom {
+    font-size: 1.5rem;
+  }
+}
+
+@media (max-width: 719px) {
   .root .planCol,
-.root .readout {
+  .root .readout {
     grid-column: 1 / -1;
   }
 
   .root .readout .noteRoom {
     font-size: 1.625rem;
   }
-}
 
-@media (max-width: 719px) {
   .root .head {
     gap: 4px 14px;
     margin-bottom: 12px;

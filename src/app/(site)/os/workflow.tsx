@@ -68,7 +68,7 @@ export function Workflow() {
               const note = sampleFor(i, sample);
               const classes = [
                 styles.step,
-                lane === "person" ? styles.stepPerson : styles.stepSoftware,
+                lane === "person" ? "" : styles.stepSoftware,
                 i === 0 ? styles.first : "",
                 i === count - 1 ? styles.last : "",
               ].join(" ");

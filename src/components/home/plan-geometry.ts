@@ -63,7 +63,7 @@ export const toPath = (corners: readonly Point[]): string =>
   corners
     .map(([x, y], i) => {
       if (i === 0) return `M${x} ${y}`;
-      const [px, py] = corners[i - 1] as Point;
+      const [px] = corners[i - 1] as Point;
       return x === px ? `V${y}` : `H${x}`;
     })
     .join("");

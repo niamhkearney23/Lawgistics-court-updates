@@ -109,7 +109,7 @@ export default function OsPage() {
       </section>
 
       {/* What does not exist yet: dotted, and quieter. */}
-      <section className={`lg-night ${styles.night} ${styles.sec} ${styles.plannedSec}`} data-night data-section="planned" aria-labelledby="os-planned-title">
+      <section className={`lg-night ${styles.night} ${styles.sec}`} data-night data-section="planned" aria-labelledby="os-planned-title">
         <div className="lg-wrap">
           <div className={`${styles.head} ${styles.headSplit}`}>
             <div>
@@ -125,7 +125,7 @@ export default function OsPage() {
       </section>
 
       {/* The page's most important passage, on the paper. */}
-      <section className={`${styles.paper} ${styles.sec} ${styles.limits}`} data-section="limits" aria-labelledby="os-limits-title">
+      <section className={`${styles.paper} ${styles.sec}`} data-section="limits" aria-labelledby="os-limits-title">
         <div className="lg-wrap">
           <div className={styles.limitsHead}>
             <p className="lg-label">Said plainly</p>
@@ -148,7 +148,7 @@ export default function OsPage() {
       </section>
 
       {/* How the software relates to the pilot: two separate routes. */}
-      <section className={`lg-night ${styles.night} ${styles.sec} ${styles.relation}`} data-night data-section="relation" aria-labelledby="os-relation-title">
+      <section className={`lg-night ${styles.night} ${styles.sec}`} data-night data-section="relation" aria-labelledby="os-relation-title">
         <div className="lg-wrap">
           <div className={styles.relationHead}>
             <p className="lg-label">The pilot and the software</p>
@@ -173,7 +173,7 @@ export default function OsPage() {
       </section>
 
       {/* The one way in. */}
-      <section className={`${styles.paper} ${styles.sec} ${styles.enquiry}`} data-section="enquiry" aria-labelledby="os-enquiry-title">
+      <section className={`${styles.paper} ${styles.sec}`} data-section="enquiry" aria-labelledby="os-enquiry-title">
         <div className="lg-wrap">
           <h2 id="os-enquiry-title" className={styles.enquiryTitle}>
             Interested in the software? Say so in the enquiry form.

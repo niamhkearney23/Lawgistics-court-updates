@@ -60,9 +60,9 @@ export function CapabilityMap({ items }: { items: readonly Capability[] }) {
           </div>
         </div>
         <div className={styles.roomInside}>
-          <Block item={documents} className={styles.inner} />
-          <Block item={drafting} className={styles.inner} />
-          <Block item={billing} className={styles.inner} />
+          <Block item={documents} />
+          <Block item={drafting} />
+          <Block item={billing} />
         </div>
       </article>
 
@@ -123,7 +123,7 @@ export function Tracks() {
   return (
     <figure className={styles.tracks}>
       <div className={styles.tracksGrid}>
-        <div className={`${styles.track} ${styles.trackPilot}`}>
+        <div className={styles.track}>
           <div className={styles.trackHead}>
             <h3 className={styles.trackName}>{pilot.name}</h3>
             <StatusTag status="now" />

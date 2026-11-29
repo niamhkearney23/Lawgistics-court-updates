@@ -130,7 +130,7 @@ export function TrainingFigure() {
   const back = seatsOn(cx, cy, 158, 11, 60, 13, 12);
   const middle = seatsOn(cx, cy, 116, 9, 58, 13, 12);
   const front = seatsOn(cx, cy, 74, 5, 40, 15, 13);
-  const seat = (s: (typeof back)[number], className: string) => (
+  const seat = (s: (typeof back)[number], className: string | undefined) => (
     <rect key={s.key} className={className} x={-s.w / 2} y={-s.h / 2} width={s.w} height={s.h} transform={`translate(${s.x.toFixed(1)} ${s.y.toFixed(1)}) rotate(${s.a.toFixed(1)})`} />
   );
   return (

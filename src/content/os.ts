@@ -20,7 +20,7 @@ export const os = {
   standing: [
     "Built, and tested on sample data.",
     "Not yet used on live client work.",
-    "Not yet available to firms. A small pilot with a few firms comes first.",
+    "Not yet available to firms. A small trial with a few firms comes first.",
   ],
   /** The pilot is sold on its own merits and must never be presented as a route into the software. */
   relationToPilot: [
