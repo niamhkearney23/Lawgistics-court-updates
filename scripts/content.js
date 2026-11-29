@@ -72,6 +72,7 @@ An objection in writing, made early and politely, protects your position without
       { source_type: 'legislation', title: 'Employment Act 1955, section 24 (lawful deductions)', url: '', note: 'Sample. Citation to be verified.' },
       { source_type: 'legislation', title: 'Industrial Relations Act 1967, section 20', url: '', note: 'Sample. Citation to be verified.' },
     ],
+    photo: { file: 'walkway-pasar-seni.jpg', alt: 'Commuters, seen from behind, crossing a covered walkway to a Kuala Lumpur train station.', credit: 'Slleong, Wikimedia Commons', licence: 'CC0', source: 'https://commons.wikimedia.org/wiki/File:KJ_Line_Pasar_Seni_Entrance_3.jpg' },
   },
   {
     article: {
