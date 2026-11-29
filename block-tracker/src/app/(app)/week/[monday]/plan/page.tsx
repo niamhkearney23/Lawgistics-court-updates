@@ -2,13 +2,15 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { savePlan } from "@/app/actions";
 import { ActionForm, SubmitButton } from "@/components/ActionForm";
+import { PlanValue } from "@/components/PlanValue";
 import { WeekNav } from "@/components/WeekNav";
 import { PageHeading } from "@/components/ui/PageHeading";
 import { StatusLabel } from "@/components/ui/primitives";
 import { requireLawyer } from "@/lib/auth";
 import { buildWeek, cellKey, type Cell } from "@/lib/blocks.ts";
-import { fetchBlocks } from "@/lib/data";
+import { fetchBlocks, fetchSettings } from "@/lib/data";
 import { formatDayMonth, formatDayMonthLong, formatWeekdayLong, isoWeekNumber, klMinutes, klToday, latestMonday, parseMonday } from "@/lib/dates.ts";
+import { settingsForWeek } from "@/lib/money.ts";
 import { createClient } from "@/lib/supabase/server";
 import { weekOptions } from "@/lib/weeks.ts";
 
@@ -20,10 +22,14 @@ export default async function PlanPage({ params }: { params: Promise<{ monday: s
   if (!monday || monday > latestMonday()) redirect("/plan");
 
   const supabase = await createClient();
-  const rows = await fetchBlocks(supabase, monday, profile.id);
+  const [rows, settingsRows] = await Promise.all([fetchBlocks(supabase, monday, profile.id), fetchSettings(supabase, profile.id)]);
   const cells = buildWeek(monday, rows, klToday(), klMinutes());
   const picker = weekOptions(monday);
   const editable = cells.some((c) => c.planEditable);
+  const settings = settingsForWeek(settingsRows, monday);
+  const done = cells.filter((c) => c.state === "confirmed" || c.state === "late").length;
+  const upcoming = cells.filter((c) => c.planEditable);
+  const plannedNow = upcoming.filter((c) => c.row?.planned_matter).length;
 
   const days: Cell[][] = [];
   for (let i = 0; i < cells.length; i += 2) days.push(cells.slice(i, i + 2));
@@ -38,8 +44,11 @@ export default async function PlanPage({ params }: { params: Promise<{ monday: s
         <WeekNav basePath="/week/" suffix="/plan" monday={monday} options={picker.options} prev={picker.prev} next={picker.next} />
       </PageHeading>
 
-      <ActionForm action={savePlan}>
+      <ActionForm action={savePlan} className="plan">
         <input type="hidden" name="monday" value={monday} />
+        {editable ? (
+          <PlanValue variant="ledger" done={done} initialPlanned={plannedNow} editable={upcoming.length} settings={settings} />
+        ) : null}
         {days.map((pair) => (
           <div key={pair[0].date} className="plan__day" role="group" aria-labelledby={`day-${pair[0].date}`}>
             <div className="plan__legend" id={`day-${pair[0].date}`}>
@@ -81,7 +90,7 @@ export default async function PlanPage({ params }: { params: Promise<{ monday: s
         ))}
         {editable ? (
           <div className="savebar">
-            <span>Changes apply when you save.</span>
+            <PlanValue variant="bar" done={done} initialPlanned={plannedNow} editable={upcoming.length} settings={settings} />
             <SubmitButton className="btn" pendingLabel="Saving">
               Save plan
             </SubmitButton>

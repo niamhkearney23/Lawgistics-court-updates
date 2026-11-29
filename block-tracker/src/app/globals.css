@@ -660,3 +660,18 @@ a.slot--due:hover { box-shadow: inset 3px 0 0 var(--lg-accent), inset 0 0 0 1px 
 .board__nudge { font-size: var(--lg-t-17); font-weight: 500; letter-spacing: -0.015em; margin-bottom: var(--lg-4); }
 .board__tag { white-space: nowrap; font-size: var(--lg-t-12); font-weight: 600; letter-spacing: 0.04em; color: var(--lg-sage); background: var(--lg-sage-wash); padding: 1px var(--lg-2); border-radius: var(--lg-radius-s); }
 .checkin__done-note { font-size: var(--lg-t-15); font-weight: 500; color: var(--lg-on-ink); margin-top: 2px; }
+
+/* Plan value: projection above the form, one line beside the save button. */
+.plan__value { padding-top: var(--lg-5); }
+.plan__value .milestone { margin-top: var(--lg-4); gap: var(--lg-1); }
+.plan__bar { font-size: var(--lg-t-14); color: var(--lg-text-2); min-width: 0; }
+.plan__bar strong { color: var(--lg-text); font-weight: 600; }
+@media (max-width: 767px) { .plan__value .figure:last-child { grid-column: 1 / -1; } .plan__bar { font-size: var(--lg-t-13); } }
+
+/* On a phone the fields come first: the summary follows the days, and the save bar carries the live line. */
+@media (max-width: 767px) {
+  .plan { display: flex; flex-direction: column; }
+  .plan > * { order: 1; }
+  .plan > .plan__value { order: 2; border-top-color: var(--lg-rule); padding-top: var(--lg-5); }
+  .plan > .savebar, .plan > .form-error, .plan > .form-ok { order: 3; }
+}

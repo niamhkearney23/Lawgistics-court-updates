@@ -73,6 +73,21 @@ and `block_opens_at` in the migration.
 Both roles get a slim ink sidebar from tablet width (collapsible, and the choice is remembered) and a bottom tab bar on phones.
 Every admin route is gated in `src/app/(app)/admin/layout.tsx`, so a non-admin receives a server redirect before anything renders.
 
+## Plan value (prioritising the week)
+
+The Plan page shows what the plan is worth as the lawyer fills it in, so the best use of the 10 blocks comes first.
+Everything is derived from the block value and weekly cost already in settings; there is no new data and no schema change.
+
+| Figure | Meaning |
+|---|---|
+| Projected revenue | (blocks done + blocks planned) x block value, if every planned block is confirmed |
+| Projected contribution / Short of break-even | Projected revenue less weekly cost; before break-even it shows the shortfall and how many more blocks are needed |
+| Still open | Upcoming blocks with no matter yet, and what they are worth if filled (open x block value) |
+
+Missed blocks are gone and count for nothing. If break-even can no longer be reached with the blocks left, the page says so.
+It is a projection, never billing, and is labelled that way. On phones the matter fields come first and a one-line version
+sits beside the Save button; the full summary follows the days. The calculation is `planProjection` in `src/lib/money.ts`.
+
 ## Standings (healthy competition)
 
 A firm leaderboard, built to be friendly rather than a podium. It is a ruled list with no medals, no red and no

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { computeMoney, formatRM, settingsForWeek } from "./money.ts";
+import { computeMoney, formatRM, planProjection, settingsForWeek } from "./money.ts";
 import { isoWeekNumber, addDays, currentMonday, klMinutes, klToday, mondayOf, parseMonday, weekDates } from "./dates.ts";
 import { buildWeek, countStates, type BlockRow } from "./blocks.ts";
 import { assignRanks, nudge, ordinal, rankStandings } from "./standings.ts";
@@ -129,4 +129,27 @@ test("standings: ordinals and the nudge line", () => {
   assert.match(nudge(shared, "A", "live")!, /^Level at the top/);
   assert.equal(nudge(rankStandings([row("A", 10), row("B", 4)]), "A", "live"), "A perfect week. Well played.");
   assert.equal(nudge(board, "Nobody", "live"), null);
+});
+
+test("plan projection: what a plan is worth if every planned block is confirmed", () => {
+  // 3 done, 1 missed, 6 upcoming of which 0 are planned: 3 x 1500 = 4500, 500 short.
+  const none = planProjection(3, 0, 6, std);
+  assert.equal(none.money.billed, 4500);
+  assert.equal(none.reached, false);
+  assert.equal(none.blocksToGo, 1);
+  assert.equal(none.breakEvenReachable, true);
+  assert.equal(none.openValue, 9000);
+  // Plan three more: 6 x 1500 = 9000, passes break-even with 4000 contribution.
+  const some = planProjection(3, 3, 3, std);
+  assert.equal(some.total, 6);
+  assert.equal(some.reached, true);
+  assert.equal(some.blocksToGo, 0);
+  assert.equal(some.money.profit, 4000);
+  assert.equal(some.openValue, 4500);
+  // Only 3 blocks left in the week and break-even needs 4: out of reach.
+  const lost = planProjection(0, 0, 3, std);
+  assert.equal(lost.breakEvenReachable, false);
+  assert.equal(lost.blocksToGo, 4);
+  // Exactly at cost counts as reached.
+  assert.equal(planProjection(0, 5, 5, { block_value: 1000, weekly_cost: 5000, share_percent: null }).reached, true);
 });

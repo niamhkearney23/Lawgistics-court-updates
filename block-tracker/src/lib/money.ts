@@ -91,3 +91,42 @@ const rmWhole = new Intl.NumberFormat("en-MY", { maximumFractionDigits: 0 });
 export function formatRMShort(amount: number): string {
   return `${amount < 0 ? "-" : ""}RM\u00a0${rmWhole.format(Math.abs(Math.round(amount)))}`;
 }
+
+export type PlanProjection = {
+  /** Blocks done plus blocks planned. */
+  total: number;
+  money: Money;
+  /** Planned revenue covers the week's costs. */
+  reached: boolean;
+  /** Additional planned blocks needed to reach break-even. 0 once reached. */
+  blocksToGo: number;
+  /** Break-even is still possible if every open block were filled and confirmed. */
+  breakEvenReachable: boolean;
+  /** What the open blocks are worth if filled: open x block value. */
+  openValue: number;
+};
+
+/**
+ * What a weekly plan is worth if every planned block is confirmed.
+ * done: blocks already confirmed. planned: upcoming blocks with a matter.
+ * open: upcoming blocks still empty. Missed blocks are gone and count for nothing.
+ * A projection, never billing.
+ */
+export function planProjection(
+  done: number,
+  planned: number,
+  open: number,
+  s: Pick<Settings, "block_value" | "weekly_cost" | "share_percent">,
+): PlanProjection {
+  const total = done + planned;
+  const money = computeMoney(total, s);
+  const reached = money.breakEvenPercent >= 100;
+  return {
+    total,
+    money,
+    reached,
+    blocksToGo: money.blocksToBreakEven ?? 0,
+    breakEvenReachable: money.breakEvenBlocks !== null && money.breakEvenBlocks <= total + open,
+    openValue: open * Number(s.block_value),
+  };
+}
