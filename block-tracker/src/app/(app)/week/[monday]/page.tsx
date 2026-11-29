@@ -5,7 +5,7 @@ import { CheckInHero, OverdueCheckIns } from "@/components/CheckIn";
 import { FinancePanel } from "@/components/FinancePanel";
 import { CalendarLegend, WeekCalendar } from "@/components/WeekCalendar";
 import { WeekNav } from "@/components/WeekNav";
-import { Ring } from "@/components/ui/primitives";
+import { WeekSegments } from "@/components/ui/primitives";
 import { requireLawyer } from "@/lib/auth";
 import { buildWeek, cellKey, countStates } from "@/lib/blocks.ts";
 import { checkInQueue } from "@/lib/checkin.ts";
@@ -44,18 +44,20 @@ export default async function WeekPage({ params }: { params: Promise<{ monday: s
   return (
     <main className="page">
       <header className="hero">
-        <div>
-          <p className="hero__date">{isThisWeek ? formatLongDate(today) : isFuture ? "Next week" : "Past week"}</p>
-          <h1 className="hero__title">
-            {isThisWeek ? `${greeting(now)}, ${profile.display_name}` : formatWeekRange(monday)}
-          </h1>
+        <div className="hero__text">
+          <p className="overline">{isThisWeek ? formatLongDate(today) : isFuture ? "Next week" : "Past week"}</p>
+          <h1>{isThisWeek ? `${greeting(now)}, ${profile.display_name}` : formatWeekRange(monday)}</h1>
         </div>
-        <div className="hero__ring">
-          <p className="hero__ring-label">
-            <strong>Blocks confirmed</strong>
-            {counts.missed ? `${counts.missed} missed` : counts.late ? `${counts.late} late` : "this week"}
+        <div className="hero__progress">
+          <p className="hero__progress-top">
+            <span>
+              <strong>{counts.confirmed}</strong> of {BLOCKS_PER_WEEK} blocks confirmed
+            </span>
+            <span>
+              {[counts.missed ? `${counts.missed} missed` : "", counts.late ? `${counts.late} late` : ""].filter(Boolean).join(", ")}
+            </span>
           </p>
-          <Ring value={counts.confirmed} max={BLOCKS_PER_WEEK} label={`${counts.confirmed} of ${BLOCKS_PER_WEEK} blocks confirmed`} />
+          <WeekSegments cells={cells} />
         </div>
       </header>
 
@@ -66,7 +68,7 @@ export default async function WeekPage({ params }: { params: Promise<{ monday: s
 
           <section className="card" aria-labelledby="blocks-heading">
             <div className="card__head">
-              <h2 id="blocks-heading">Blocks</h2>
+              <h2 id="blocks-heading">Week</h2>
               <WeekNav basePath="/week/" monday={monday} options={picker.options} prev={picker.prev} next={picker.next} />
             </div>
             <div className="card__body card__body--cal stack">

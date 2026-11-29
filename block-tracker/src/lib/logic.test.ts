@@ -34,6 +34,21 @@ test("money: exactly at cost is break-even, not profit", () => {
   assert.equal(m.share, 0);
 });
 
+test("money: blocks to break-even", () => {
+  // 5000 / 1500 = 3.33, so the fourth block passes break-even.
+  assert.equal(computeMoney(0, std).breakEvenBlocks, 4);
+  assert.equal(computeMoney(2, std).blocksToBreakEven, 2);
+  assert.equal(computeMoney(3, std).blocksToBreakEven, 1);
+  assert.equal(computeMoney(4, std).blocksToBreakEven, 0);
+  assert.equal(computeMoney(4, std).inProfit, true);
+  // 5000 / 2000 = 2.5, so the third block.
+  assert.equal(computeMoney(1, kim).blocksToBreakEven, 2);
+  // Exactly at cost: break-even reached with zero blocks to go.
+  assert.equal(computeMoney(5, { block_value: 1000, weekly_cost: 5000, share_percent: null }).blocksToBreakEven, 0);
+  assert.equal(computeMoney(0, { block_value: 0, weekly_cost: 5000, share_percent: null }).blocksToBreakEven, null);
+  assert.equal(computeMoney(0, std).fullWeekRevenue, 15000);
+});
+
 test("money: share only when set", () => {
   assert.equal(computeMoney(6, { ...std, share_percent: 25 }).share, 1000);
   assert.equal(formatRM(7500), "RM 7,500.00");

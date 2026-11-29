@@ -10,7 +10,7 @@ export function LawyerDashboardSkeleton() {
           <Bar w={140} h={14} />
           <Bar w={220} h={26} />
         </div>
-        <div className="skeleton" style={{ width: 56, height: 56, borderRadius: 999 }} />
+        <Bar w="100%" h={6} />
       </div>
       <div className="dash">
         <div className="dash__main">
@@ -35,11 +35,7 @@ export function AdminOverviewSkeleton() {
         </div>
         <Bar w={220} h={32} />
       </div>
-      <div className="kpis">
-        {[0, 1, 2, 3].map((i) => (
-          <div key={i} className="skeleton" style={{ height: 116, borderRadius: 12 }} />
-        ))}
-      </div>
+      <div className="skeleton" style={{ height: 220, borderRadius: 12 }} />
       <div className="admingrid">
         <div className="stack">
           <div className="skeleton" style={{ height: 280, borderRadius: 12 }} />

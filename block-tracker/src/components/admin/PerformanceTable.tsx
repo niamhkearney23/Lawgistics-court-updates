@@ -10,12 +10,12 @@ export function PerformanceTable({ rows, totals, monday }: { rows: LawyerSummary
       <table className="table">
         <thead>
           <tr>
-            <th scope="col">Lawyer</th>
-            <th scope="col" className="r hide-narrow">Blocks</th>
-            <th scope="col" className="r">Est. revenue</th>
-            <th scope="col" className="r hide-narrow">Costs</th>
-            <th scope="col" className="r">Contribution</th>
-            <th scope="col" className="be">Break-even</th>
+            <th scope="col"><span className="overline">Lawyer</span></th>
+            <th scope="col" className="r hide-narrow"><span className="overline">Blocks</span></th>
+            <th scope="col" className="r"><span className="overline">Est. revenue</span></th>
+            <th scope="col" className="r hide-narrow"><span className="overline">Costs</span></th>
+            <th scope="col" className="r"><span className="overline">Est. contribution</span></th>
+            <th scope="col" className="be"><span className="overline">Break-even</span></th>
           </tr>
         </thead>
         <tbody>
@@ -49,7 +49,15 @@ export function PerformanceTable({ rows, totals, monday }: { rows: LawyerSummary
                           value={m.breakEvenPercent}
                           label={`${r.lawyer.display_name} break-even`}
                         />
-                        <span>{formatPercent(m.breakEvenPercent)}</span>
+                        {m.breakEvenPercent >= 100 ? (
+                          <span className="is-positive">Reached</span>
+                        ) : m.blocksToBreakEven !== null ? (
+                          <span>
+                            {m.blocksToBreakEven} {m.blocksToBreakEven === 1 ? "block" : "blocks"} to go
+                          </span>
+                        ) : (
+                          <span>{formatPercent(m.breakEvenPercent)}</span>
+                        )}
                       </div>
                     </td>
                   </>
@@ -80,7 +88,9 @@ export function PerformanceTable({ rows, totals, monday }: { rows: LawyerSummary
                   value={totals.costs > 0 ? (totals.estimatedRevenue / totals.costs) * 100 : 0}
                   label="Firm break-even"
                 />
-                <span>{formatPercent(totals.costs > 0 ? Math.min(100, (totals.estimatedRevenue / totals.costs) * 100) : 0)}</span>
+                <span>
+                  {totals.pastBreakEven} of {totals.withSettings} reached
+                </span>
               </div>
             </td>
           </tr>

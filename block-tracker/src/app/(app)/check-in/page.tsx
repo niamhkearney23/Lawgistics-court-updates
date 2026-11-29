@@ -25,7 +25,7 @@ export default async function CheckInPage() {
   return (
     <main className="page page--narrow">
       <div className="pagehead__text">
-        <p className="pagehead__eyebrow">{formatLongDate(today)}</p>
+        <p className="overline">{formatLongDate(today)}</p>
         <h1>Check-in</h1>
       </div>
 

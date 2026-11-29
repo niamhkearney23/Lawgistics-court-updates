@@ -5,11 +5,11 @@ import { formatWeekday, formatWeekdayLong } from "@/lib/dates.ts";
 import { StatusLabel } from "@/components/ui/primitives";
 
 const ICON: Record<BlockState, React.ReactNode> = {
-  confirmed: <Check size={12} strokeWidth={2.75} />,
-  late: <Clock size={12} strokeWidth={2.5} />,
-  missed: <X size={12} strokeWidth={2.75} />,
-  planned: <Circle size={10} strokeWidth={2.5} />,
-  empty: <Plus size={12} strokeWidth={2.25} />,
+  confirmed: <Check size={11} strokeWidth={3} />,
+  late: <Clock size={11} strokeWidth={2.75} />,
+  missed: <X size={11} strokeWidth={3} />,
+  planned: <Circle size={9} strokeWidth={2.75} />,
+  empty: <Plus size={11} strokeWidth={2.5} />,
 };
 
 /**
@@ -24,10 +24,11 @@ export function WeekCalendar({ cells, hrefFor }: { cells: Cell[]; hrefFor?: (cel
   return (
     <div className="cal" role="table" aria-label="Blocks this week">
       <div role="row" style={{ display: "contents" }}>
-        <span role="columnheader" />
         {days.map((d) => (
           <div key={d.date} role="columnheader" className={d.isToday ? "cal__day cal__day--today" : "cal__day"} aria-current={d.isToday ? "date" : undefined}>
-            <span aria-hidden="true">{formatWeekday(d.date)}</span>
+            <span className="overline" aria-hidden="true">
+              {formatWeekday(d.date)}
+            </span>
             <span className="visually-hidden">{formatWeekdayLong(d.date)}</span>
             <span className="cal__date">{Number(d.date.slice(8))}</span>
           </div>
@@ -35,19 +36,20 @@ export function WeekCalendar({ cells, hrefFor }: { cells: Cell[]; hrefFor?: (cel
       </div>
       {rows.map((row) => (
         <div key={row[0].slot} role="row" style={{ display: "contents" }}>
-          <span role="rowheader" className="cal__slotlabel">
-            {row[0].slot}
-          </span>
           {row.map((cell) => {
-            const cls = `slot slot--${cell.state}${cell.due && cell.isToday ? " slot--due" : ""}`;
-            const label = cell.due && cell.isToday ? "Check-in due" : STATE_LABEL[cell.state];
+            const dueNow = cell.due && cell.isToday;
+            const cls = `slot slot--${cell.state}${dueNow ? " slot--due" : ""}`;
+            const label = dueNow ? "Check-in due" : STATE_LABEL[cell.state];
             const inner = (
               <>
-                <span className="slot__status">
-                  {ICON[cell.state]}
-                  <span>{cell.due && cell.isToday ? "Due" : cell.state === "late" ? "Late" : STATE_LABEL[cell.state]}</span>
+                <span className="slot__top">
+                  <span className="slot__status">
+                    {ICON[cell.state]}
+                    <span>{dueNow ? "Due" : cell.state === "late" ? "Late" : cell.state === "empty" ? "Open" : STATE_LABEL[cell.state]}</span>
+                  </span>
+                  <span className="slot__ampm">{cell.slot}</span>
                 </span>
-                <span className="slot__matter">{cell.matter ?? (cell.state === "missed" ? "No matter" : "Add")}</span>
+                <span className="slot__matter">{cell.matter ?? (cell.state === "missed" ? "None" : "Add")}</span>
                 <span className="visually-hidden">{label}</span>
               </>
             );

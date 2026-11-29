@@ -13,7 +13,7 @@ function SignOutButton({ compact = false }: { compact?: boolean }) {
     <form action={signOut}>
       {compact ? (
         <button type="submit" className="sidebar__link sidebar__link--button" title="Sign out">
-          <LogOut size={18} strokeWidth={1.75} />
+          <LogOut size={17} strokeWidth={1.75} />
           <span className="sidebar__hide">Sign out</span>
         </button>
       ) : (
@@ -37,7 +37,7 @@ export function LawyerShell({ profile, dueCount, children }: { profile: Profile;
       <header className="topbar">
         <div className="topbar__inner">
           <Link href="/week" aria-label="Lawgistics OS Block Tracker, home">
-            <Wordmark />
+            <Wordmark layout="inline" />
           </Link>
           <TopNav items={items} />
           <div className="topbar__end">
@@ -91,7 +91,7 @@ export function AdminShell({
       <aside className="sidebar" aria-label="Sidebar">
         <div className="sidebar__head">
           <Link href="/admin" aria-label="Lawgistics OS Block Tracker, home">
-            <Wordmark />
+            <Wordmark tone="inverse" />
           </Link>
           <SidebarToggle variant="collapse" />
         </div>

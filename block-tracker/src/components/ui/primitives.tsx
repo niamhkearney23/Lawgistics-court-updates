@@ -1,7 +1,9 @@
 import type { ReactNode } from "react";
-import { STATE_LABEL, type BlockState } from "@/lib/blocks.ts";
+import { STATE_LABEL, type BlockState, type Cell } from "@/lib/blocks.ts";
+import { formatRMShort } from "@/lib/money.ts";
 
-export function Money({ value, signed = false }: { value: number; signed?: boolean }) {
+/** compact drops ".00" on whole amounts, for headline figures. Tables keep decimals so columns align. */
+export function Money({ value, signed = false, compact = false }: { value: number; signed?: boolean; compact?: boolean }) {
   const abs = Math.abs(value);
   const [whole, dec] = abs.toFixed(2).split(".");
   const grouped = Number(whole).toLocaleString("en-MY");
@@ -11,7 +13,7 @@ export function Money({ value, signed = false }: { value: number; signed?: boole
       <span className="money__cur">RM</span>
       {sign}
       {grouped}
-      <span className="money__dec">.{dec}</span>
+      {compact && dec === "00" ? null : <span className="money__dec">.{dec}</span>}
     </span>
   );
 }
@@ -30,7 +32,8 @@ export function Progress({
   small?: boolean;
 }) {
   const pct = Math.max(0, Math.min(100, value));
-  const cls = ["progress", tone === "success" ? "progress--success" : "", small ? "progress--sm" : ""].join(" ").trim();
+  const cls = ["progress", tone === "success" ? "progress--success" : ""].join(" ").trim();
+  void small;
   return (
     <div
       className={cls}
@@ -46,32 +49,58 @@ export function Progress({
   );
 }
 
-export function Ring({ value, max, size = 56, label }: { value: number; max: number; size?: number; label: string }) {
-  const stroke = 5;
-  const r = (size - stroke) / 2;
-  const c = 2 * Math.PI * r;
-  const offset = c * (1 - Math.min(1, max === 0 ? 0 : value / max));
+/** The week as ten segments: five days, AM and PM. Confirmed blocks fill in the brand colour. */
+export function WeekSegments({ cells }: { cells: Cell[] }) {
+  const confirmed = cells.filter((c) => c.state === "confirmed" || c.state === "late").length;
+  const days = [0, 2, 4, 6, 8].map((i) => cells.slice(i, i + 2));
   return (
-    <span className={value >= max ? "ring ring--done" : "ring"} role="img" aria-label={label}>
-      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden="true">
-        <circle className="ring__track" cx={size / 2} cy={size / 2} r={r} fill="none" strokeWidth={stroke} />
-        <circle
-          className="ring__value"
-          cx={size / 2}
-          cy={size / 2}
-          r={r}
-          fill="none"
-          strokeWidth={stroke}
-          strokeLinecap="round"
-          strokeDasharray={c}
-          strokeDashoffset={offset}
-          transform={`rotate(-90 ${size / 2} ${size / 2})`}
-        />
-      </svg>
-      <span className="ring__text" aria-hidden="true">
-        <strong>{value}</strong>/{max}
-      </span>
-    </span>
+    <div className="segs" role="img" aria-label={`${confirmed} of ${cells.length} blocks confirmed`}>
+      {days.map((pair) => (
+        <span key={pair[0].date} className="segs__day">
+          {pair.map((c) => {
+            const state = c.state === "confirmed" || c.state === "late" || c.state === "missed" ? c.state : c.due ? "due" : "open";
+            return <i key={c.slot} className={`segs__seg segs__seg--${state}`} />;
+          })}
+        </span>
+      ))}
+    </div>
+  );
+}
+
+/**
+ * Estimated revenue against cost on a full-week scale. The marker is break-even;
+ * anything past it is drawn in the success tone.
+ */
+export function BreakEvenTrack({ revenue, cost, fullWeek }: { revenue: number; cost: number; fullWeek: number }) {
+  const scale = Math.max(fullWeek, cost, revenue, 1);
+  const pct = (n: number) => Math.max(0, Math.min(100, (n / scale) * 100));
+  const marker = pct(cost);
+  const below = pct(Math.min(revenue, cost));
+  const over = pct(revenue) - marker;
+  const nearEnd = marker > 68;
+  const nearStart = marker < 22;
+  return (
+    <div
+      className="track"
+      role="img"
+      aria-label={`Estimated revenue ${formatRMShort(revenue)}. Break-even at ${formatRMShort(cost)}. Full week ${formatRMShort(fullWeek)}.`}
+    >
+      <div className="track__bar">
+        <div className="track__fill" style={{ width: `${below}%`, borderRadius: over > 0 ? "999px 0 0 999px" : undefined }} />
+        {over > 0 ? <div className="track__fill track__fill--over" style={{ left: `${marker}%`, width: `${over}%` }} /> : null}
+        <span className="track__marker" style={{ left: `${marker}%` }} />
+      </div>
+      <div className="track__scale" aria-hidden="true">
+        <span>{nearStart ? "" : "RM 0"}</span>
+        <span
+          className="track__be"
+          style={nearEnd ? { right: 0 } : nearStart ? { left: 0 } : { left: `${marker}%`, transform: "translateX(-50%)" }}
+        >
+          Break-even {formatRMShort(cost)}
+        </span>
+        <span>{nearEnd ? "" : `Full week ${formatRMShort(fullWeek)}`}</span>
+      </div>
+    </div>
   );
 }
 

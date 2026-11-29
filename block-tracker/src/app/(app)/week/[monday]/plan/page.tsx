@@ -31,7 +31,7 @@ export default async function PlanPage({ params }: { params: Promise<{ monday: s
     <main className="page page--medium">
       <div className="pagehead">
         <div className="pagehead__text">
-          <p className="pagehead__eyebrow">Weekly plan</p>
+          <p className="overline">Weekly plan</p>
           <h1>{formatWeekRange(monday)}</h1>
         </div>
         <WeekNav basePath="/week/" suffix="/plan" monday={monday} options={picker.options} prev={picker.prev} next={picker.next} />

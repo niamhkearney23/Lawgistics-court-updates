@@ -80,27 +80,46 @@ The app holds no invoicing or payment data and never presents these numbers as b
 
 | Label in the app | Calculation |
 |---|---|
-| Estimated revenue | Confirmed blocks x block value (unchanged; previously labelled "billed") |
-| Costs / Operating costs | Weekly cost; firm-wide it is the sum across lawyers |
-| Break-even | Estimated revenue / weekly cost, capped at 100% (unchanged) |
-| Contribution (lawyer view) | Estimated revenue - weekly cost, shown once revenue exceeds cost; before that the row reads "To break-even" (unchanged rule) |
-| Contribution (admin table) | The same subtraction, shown signed so lawyers can be compared before break-even |
-| Estimated profit (firm) | Sum of estimated revenue - sum of weekly costs. New firm-level total; negative until the firm passes break-even |
-| Block completion (firm) | Confirmed blocks / blocks whose check-in has opened so far |
+| Estimated revenue | Confirmed blocks x block value |
+| Operating costs | Weekly cost; firm-wide it is the sum across lawyers |
+| Break-even | Estimated revenue / weekly cost, capped at 100% |
+| Blocks to break-even | ceil(weekly cost / block value) - confirmed blocks, floored at 0. Display only; derived from the same two settings |
+| Estimated contribution (lawyer view) | Estimated revenue - weekly cost, shown once revenue exceeds cost; before that the row reads "To break-even" |
+| Estimated contribution (admin table) | The same subtraction, shown signed so lawyers can be compared before break-even |
+| Estimated contribution (firm) | Sum of estimated revenue - sum of weekly costs; negative until the firm passes break-even |
+| Blocks confirmed (firm) | Confirmed blocks against blocks whose check-in has opened so far |
 
-The calculation logic in `src/lib/money.ts` was not changed in the redesign.
+The break-even track draws estimated revenue on a scale from RM 0 to full-week revenue (10 x block value),
+with a marker at weekly cost. Revenue past the marker is drawn in the success tone.
 
-## Design system
+## Lawgistics OS design system
 
-Tokens live in `src/styles/tokens.css` under the `--lg-` prefix and are intended to be shared across Lawgistics OS:
-colour (near-white `#F8F9FB`, white surfaces, midnight navy `#101828`, accent `#3455DB`, muted semantic colours),
-an 8px spacing grid, 6/8/12px radii, three restrained shadows, type scale and motion timings.
+`src/styles/tokens.css` is the foundation for every Lawgistics OS product. All tokens use the `--lg-` prefix
+and components read only tokens: no raw colour, size or radius values elsewhere.
 
-- Type: Geist for the interface, Geist Mono for matter numbers, tabular numerals for money. Self-hosted through Fontsource.
-- Icons: Lucide.
-- Primitives in `src/components/ui`: `Money`, `Progress`, `Ring`, `Avatar`, `StatusLabel`, `EmptyState`, `Wordmark`, toasts, skeletons.
-- Shells in `src/components/shell`: lawyer top bar and bottom navigation, admin sidebar.
-- Motion is limited to state changes (check-in success, progress, toasts) and is disabled under `prefers-reduced-motion`.
+| Group | What it defines |
+|---|---|
+| Neutrals | Warm grey background `#F7F7F5`, white surfaces, ink `#16161D`, two border weights |
+| Brand | Deep indigo `#3A34A3` with hover, soft, tint and border steps |
+| Inverse | Indigo-black surface for the sidebar, toasts and tooltips |
+| Semantic | Success, warning and danger, each as text, soft background, fill and mid tone. Text on soft and on fill passes 4.5:1 |
+| Spacing | 8px grid with a 4px half step |
+| Radii | 4, 6, 8, 12 |
+| Elevation | Borders carry structure. One shadow, used only for things that float (toasts, tooltips) |
+| Type | Geist for the interface, Geist Mono for matter numbers and overlines, tabular numerals for money |
+| Motion | Three durations and one easing curve; all motion is disabled under `prefers-reduced-motion` |
+
+Type hierarchy: tight semibold display figures, quiet 14px titles, and uppercase Geist Mono overlines for metadata
+(dates, column headers, metric labels).
+
+Reusable pieces:
+- `src/components/ui`: `Wordmark` (stacked, inline and inverse), `Money`, `Progress`, `WeekSegments`, `BreakEvenTrack`,
+  `Avatar`, `StatusLabel`, `EmptyState`, toasts, skeletons.
+- `src/components/shell`: top bar, phone tab bar and the admin sidebar. A new product passes its own name to `Wordmark`
+  and its own items to the shells.
+- Status is never carried by colour alone: every state has an icon or label as well.
+- The phone tab bar is opaque with a hairline rule and respects the home-indicator safe area. Page content,
+  sticky save bars and toasts all clear it.
 
 ## Checks
 

@@ -23,6 +23,12 @@ export type Money = {
   fullWeekTarget: number;
   /** profit / fullWeekTarget, 0 to 100. */
   targetPercent: number;
+  /** Whole blocks needed to cover weekly cost: ceil(cost / block value). Null when block value is 0. */
+  breakEvenBlocks: number | null;
+  /** Additional confirmed blocks needed to reach break-even. 0 once reached. Null when it cannot be derived. */
+  blocksToBreakEven: number | null;
+  /** 10 x block value: estimated revenue if every block is confirmed. */
+  fullWeekRevenue: number;
   /** Lawyer's share of profit, or null when share_percent is not set. */
   share: number | null;
   sharePercent: number | null;
@@ -40,7 +46,12 @@ export function computeMoney(confirmedBlocks: number, s: Pick<Settings, "block_v
     inProfit && fullWeekTarget > 0 ? Math.min(100, (profit / fullWeekTarget) * 100) : 0;
   const sharePercent = s.share_percent === null || s.share_percent === undefined ? null : Number(s.share_percent);
   const share = sharePercent === null ? null : (Math.max(profit, 0) * sharePercent) / 100;
+  const breakEvenBlocks = blockValue > 0 ? Math.ceil(cost / blockValue) : null;
+  const blocksToBreakEven = breakEvenBlocks === null ? null : Math.max(breakEvenBlocks - confirmedBlocks, 0);
   return {
+    breakEvenBlocks,
+    blocksToBreakEven,
+    fullWeekRevenue: BLOCKS_PER_WEEK * blockValue,
     billed,
     cost,
     breakEvenPercent,
@@ -72,4 +83,11 @@ export function formatRM(amount: number): string {
 
 export function formatPercent(value: number): string {
   return `${Math.floor(value)}%`;
+}
+
+const rmWhole = new Intl.NumberFormat("en-MY", { maximumFractionDigits: 0 });
+
+/** Whole ringgit, for axis labels and captions: "RM 5,000". */
+export function formatRMShort(amount: number): string {
+  return `${amount < 0 ? "-" : ""}RM ${rmWhole.format(Math.abs(Math.round(amount)))}`;
 }

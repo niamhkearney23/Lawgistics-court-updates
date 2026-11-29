@@ -7,7 +7,7 @@ import { ActionForm, SubmitButton } from "@/components/ActionForm";
 import { FinancePanel } from "@/components/FinancePanel";
 import { CalendarLegend, WeekCalendar } from "@/components/WeekCalendar";
 import { WeekNav } from "@/components/WeekNav";
-import { Ring } from "@/components/ui/primitives";
+import { WeekSegments } from "@/components/ui/primitives";
 import { requireAdmin } from "@/lib/auth";
 import { cellKey, type Cell } from "@/lib/blocks.ts";
 import { fetchBlocks, fetchEvents, fetchLawyers, fetchSettings } from "@/lib/data";
@@ -57,9 +57,9 @@ export default async function AdminLawyerPage({ params }: { params: Promise<{ id
     <main className="page">
       <div className="pagehead">
         <div className="pagehead__text">
-          <nav className="crumbs" aria-label="Breadcrumb">
+          <nav className="crumbs overline" aria-label="Breadcrumb">
             <Link href={`/admin/week/${monday}`}>Overview</Link>
-            <ChevronRight size={14} aria-hidden="true" />
+            <ChevronRight size={12} aria-hidden="true" />
             <span>{formatWeekRange(monday)}</span>
           </nav>
           <h1>{lawyer.display_name}</h1>
@@ -71,30 +71,29 @@ export default async function AdminLawyerPage({ params }: { params: Promise<{ id
         <div className="dash__main">
           <section className="card" aria-labelledby="blocks-heading">
             <div className="card__head">
-              <h2 id="blocks-heading">Blocks</h2>
-              <div className="row">
-                <p>
-                  {s.counts.missed ? `${s.counts.missed} missed` : "None missed"}
-                  {s.counts.late ? `, ${s.counts.late} late` : ""}
-                </p>
-                <Ring size={44} value={s.counts.confirmed} max={BLOCKS_PER_WEEK} label={`${s.counts.confirmed} of ${BLOCKS_PER_WEEK} blocks confirmed`} />
-              </div>
+              <h2 id="blocks-heading">Week</h2>
+              <p className="muted num" style={{ fontSize: "var(--lg-text-sm)" }}>
+                {s.counts.confirmed} of {BLOCKS_PER_WEEK} confirmed
+                {s.counts.missed ? `, ${s.counts.missed} missed` : ""}
+                {s.counts.late ? `, ${s.counts.late} late` : ""}
+              </p>
             </div>
-            <div className="card__body stack">
+            <div className="card__body card__body--cal stack">
+              <WeekSegments cells={s.cells} />
               <WeekCalendar cells={s.cells} hrefFor={(c) => `#block-${cellKey(c.date, c.slot)}`} />
               <CalendarLegend />
             </div>
           </section>
 
           <section className="card" aria-labelledby="edit-heading">
-            <div className="card__head" style={{ paddingBottom: "var(--lg-space-3)" }}>
+            <div className="card__head card__head--rule">
               <h2 id="edit-heading">Correct blocks</h2>
-              <p>Recorded in the audit log</p>
+              <span className="overline">Audited</span>
             </div>
             <ActionForm action={adminSaveBlocks}>
               <input type="hidden" name="lawyer_id" value={lawyer.id} />
               <input type="hidden" name="monday" value={monday} />
-              <div style={{ borderTop: "1px solid var(--lg-border)" }}>
+              <div>
                 {s.cells.map((cell) => {
                   const key = cellKey(cell.date, cell.slot);
                   return (
@@ -123,7 +122,7 @@ export default async function AdminLawyerPage({ params }: { params: Promise<{ id
                   );
                 })}
               </div>
-              <div className="savebar" style={{ borderTop: "1px solid var(--lg-border)" }}>
+              <div className="savebar savebar--inset">
                 <span className="muted">A confirmed block with no confirmed matter uses the planned matter.</span>
                 <SubmitButton pendingLabel="Saving">Save corrections</SubmitButton>
               </div>
@@ -134,13 +133,13 @@ export default async function AdminLawyerPage({ params }: { params: Promise<{ id
         <aside className="dash__side">
           <FinancePanel money={s.money} settings={s.settings} confirmed={s.counts.confirmed} />
           <section className="card" aria-labelledby="activity-heading">
-            <div className="card__head" style={{ paddingBottom: "var(--lg-space-3)" }}>
+            <div className="card__head card__head--rule">
               <h2 id="activity-heading">Recent activity</h2>
             </div>
             {events.length === 0 ? (
-              <p className="card__body muted" style={{ paddingTop: 0 }}>No activity recorded yet.</p>
+              <p className="card__body muted">No activity recorded yet.</p>
             ) : (
-              <ul style={{ borderTop: "1px solid var(--lg-border)" }}>
+              <ul>
                 {events.map((e) => (
                   <li key={e.id} className="activity__item">
                     <span>

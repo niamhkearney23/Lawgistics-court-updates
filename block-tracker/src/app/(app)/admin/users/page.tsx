@@ -40,11 +40,11 @@ export default async function AdminUsersPage() {
 
       <div className="twocol">
         <section className="card" aria-labelledby="existing-heading">
-          <div className="card__head" style={{ paddingBottom: "var(--lg-space-3)" }}>
+          <div className="card__head card__head--rule">
             <h2 id="existing-heading">People</h2>
-            <p className="num">{profiles.length}</p>
+            <span className="overline">{profiles.length}</span>
           </div>
-          <div style={{ borderTop: "1px solid var(--lg-border)" }}>
+          <div>
             {profiles.map((p) => (
               <div key={p.id} className="acct">
                 <details>

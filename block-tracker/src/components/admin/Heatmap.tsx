@@ -7,9 +7,9 @@ import type { LawyerSummary } from "@/lib/summary.ts";
 import { StatusLabel } from "@/components/ui/primitives";
 
 function glyph(cell: Cell) {
-  if (cell.state === "confirmed") return <Check size={13} strokeWidth={3} />;
-  if (cell.state === "late") return <Clock size={13} strokeWidth={2.75} />;
-  if (cell.state === "missed") return <X size={13} strokeWidth={3} />;
+  if (cell.state === "confirmed") return <Check size={12} strokeWidth={3} />;
+  if (cell.state === "late") return <Clock size={12} strokeWidth={2.75} />;
+  if (cell.state === "missed") return <X size={12} strokeWidth={3} />;
   if (cell.due) return <span style={{ width: 6, height: 6, borderRadius: 99, background: "currentColor" }} />;
   return null;
 }
@@ -24,8 +24,8 @@ export function Heatmap({ rows, monday, today }: { rows: LawyerSummary[]; monday
           <tr>
             <th className="heat__name" />
             {dates.map((d) => (
-              <th key={d} colSpan={2} scope="colgroup" className={d === today ? "heat__daylabel is-today" : "heat__daylabel"}>
-                {formatWeekday(d)}
+              <th key={d} colSpan={2} scope="colgroup" className={d === today ? "is-today" : undefined}>
+                <span className="overline">{formatWeekday(d)}</span>
               </th>
             ))}
             <th className="heat__total">

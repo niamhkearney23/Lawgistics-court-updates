@@ -6,7 +6,7 @@ import { Exceptions } from "@/components/admin/Exceptions";
 import { Heatmap } from "@/components/admin/Heatmap";
 import { PerformanceTable } from "@/components/admin/PerformanceTable";
 import { WeekNav } from "@/components/WeekNav";
-import { EmptyState, Money, Progress } from "@/components/ui/primitives";
+import { BreakEvenTrack, EmptyState, Money } from "@/components/ui/primitives";
 import { requireAdmin } from "@/lib/auth";
 import { fetchBlocks, fetchLawyers, fetchSettings } from "@/lib/data";
 import { formatWeekRange, klMinutes, klToday, latestMonday, parseMonday } from "@/lib/dates.ts";
@@ -37,13 +37,12 @@ export default async function AdminWeekPage({ params }: { params: Promise<{ mond
     .filter((l) => l.active || blocks.some((b) => b.lawyer_id === l.id))
     .map((l) => summariseLawyer(l, monday, blocks, settingsRows, today, now));
   const t = firmTotals(rows);
-  const completion = t.elapsed > 0 ? (t.confirmed / t.elapsed) * 100 : 0;
 
   return (
     <main className="page page--wide">
       <div className="pagehead">
         <div className="pagehead__text">
-          <p className="pagehead__eyebrow">{monday === picker.thisMonday ? "This week" : monday > picker.thisMonday ? "Next week" : "Past week"}</p>
+          <p className="overline">{monday === picker.thisMonday ? "This week" : monday > picker.thisMonday ? "Next week" : "Past week"}</p>
           <h1>{formatWeekRange(monday)}</h1>
         </div>
         <WeekNav basePath="/admin/week/" monday={monday} options={picker.options} prev={picker.prev} next={picker.next} />
@@ -59,36 +58,52 @@ export default async function AdminWeekPage({ params }: { params: Promise<{ mond
         </div>
       ) : (
         <>
-          <section className="kpis" aria-label="Firm overview">
-            <div className="card kpi">
-              <p className="kpi__label">Estimated revenue</p>
-              <p className="kpi__value"><Money value={t.estimatedRevenue} /></p>
-              <p className="kpi__sub">From {t.confirmed} confirmed {t.confirmed === 1 ? "block" : "blocks"}. Not invoiced or collected.</p>
+          <section className="card" aria-label="Firm overview">
+            <div className="summary__metrics">
+              <div className="kpi">
+                <p className="overline">Estimated revenue</p>
+                <p className="kpi__value"><Money value={t.estimatedRevenue} compact /></p>
+                <p className="kpi__sub">{t.confirmed} confirmed {t.confirmed === 1 ? "block" : "blocks"}</p>
+              </div>
+              <div className="kpi">
+                <p className="overline">Operating costs</p>
+                <p className="kpi__value"><Money value={t.costs} compact /></p>
+                <p className="kpi__sub">Weekly, {t.withSettings} {t.withSettings === 1 ? "lawyer" : "lawyers"}</p>
+              </div>
+              <div className="kpi">
+                <p className="overline">Estimated contribution</p>
+                <p className={`kpi__value ${t.profit > 0 ? "is-positive" : ""}`}><Money value={t.profit} compact /></p>
+                <p className="kpi__sub">Revenue less costs</p>
+              </div>
+              <div className="kpi">
+                <p className="overline">Blocks confirmed</p>
+                <p className="kpi__value num">
+                  {t.confirmed}
+                  <small> / {t.elapsed} due</small>
+                </p>
+                <p className="kpi__sub">
+                  {[t.missed ? `${t.missed} missed` : "None missed", t.late ? `${t.late} late` : ""].filter(Boolean).join(", ")}. {t.capacity} in the week.
+                </p>
+              </div>
             </div>
-            <div className="card kpi">
-              <p className="kpi__label">Operating costs</p>
-              <p className="kpi__value"><Money value={t.costs} /></p>
-              <p className="kpi__sub">Weekly cost across {t.withSettings} {t.withSettings === 1 ? "lawyer" : "lawyers"}.</p>
+            <div className="summary__track">
+              <div className="summary__track-head">
+                <h2>Firm break-even</h2>
+                <p>
+                  {t.profit >= 0 && t.costs > 0 ? (
+                    <>
+                      <strong className="is-positive">Reached.</strong> {t.pastBreakEven} of {t.withSettings} lawyers past their own break-even.
+                    </>
+                  ) : (
+                    <>
+                      <strong className="num">{formatRM(-t.profit)}</strong> to go. {t.pastBreakEven} of {t.withSettings} lawyers past their own break-even.
+                    </>
+                  )}
+                </p>
+              </div>
+              <BreakEvenTrack revenue={t.estimatedRevenue} cost={t.costs} fullWeek={t.fullWeekRevenue} />
             </div>
-            <div className="card kpi">
-              <p className="kpi__label">Estimated profit</p>
-              <p className={`kpi__value ${t.profit > 0 ? "is-positive" : ""}`}><Money value={t.profit} /></p>
-              <p className="kpi__sub">
-                {t.profit < 0 ? `${formatRM(-t.profit)} to firm break-even. ` : ""}
-                {t.pastBreakEven} of {t.withSettings} past break-even.
-              </p>
-            </div>
-            <div className="card kpi">
-              <p className="kpi__label">Block completion</p>
-              <p className="kpi__value num">
-                {t.confirmed}
-                <span className="muted" style={{ fontWeight: 400 }}>/{t.elapsed}</span>
-              </p>
-              <Progress small value={completion} tone={completion >= 100 ? "success" : "accent"} label="Blocks confirmed of those due so far" />
-              <p className="kpi__sub">
-                Confirmed of blocks due so far. {t.capacity} in the week{t.missed ? `, ${t.missed} missed` : ""}{t.late ? `, ${t.late} late` : ""}.
-              </p>
-            </div>
+            <p className="card__foot">Estimated from confirmed blocks. Not invoiced revenue or payment collected.</p>
           </section>
 
           <div className="admingrid">
@@ -96,7 +111,6 @@ export default async function AdminWeekPage({ params }: { params: Promise<{ mond
               <section className="card" aria-labelledby="heat-heading">
                 <div className="card__head">
                   <h2 id="heat-heading">Blocks by lawyer</h2>
-                  <p>AM and PM, Monday to Friday</p>
                 </div>
                 <div className="card__body">
                   <Heatmap rows={rows} monday={monday} today={today} />
@@ -104,20 +118,15 @@ export default async function AdminWeekPage({ params }: { params: Promise<{ mond
               </section>
 
               <section className="card" aria-labelledby="perf-heading">
-                <div className="card__head" style={{ paddingBottom: "var(--lg-space-4)" }}>
-                  <h2 id="perf-heading">Financial performance</h2>
-                  <p>Estimates from confirmed blocks</p>
+                <div className="card__head card__head--rule">
+                  <h2 id="perf-heading">Performance by lawyer</h2>
+                  <span className="overline">Estimate</span>
                 </div>
                 <PerformanceTable rows={rows} totals={t} monday={monday} />
               </section>
             </div>
 
-            <section className="card" aria-labelledby="exc-heading">
-              <div className="card__head" style={{ paddingBottom: "var(--lg-space-2)" }}>
-                <h2 id="exc-heading">Needs attention</h2>
-              </div>
-              <Exceptions rows={rows} monday={monday} />
-            </section>
+            <Exceptions rows={rows} monday={monday} />
           </div>
         </>
       )}

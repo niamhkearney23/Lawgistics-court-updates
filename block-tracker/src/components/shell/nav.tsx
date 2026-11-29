@@ -74,15 +74,15 @@ export function BottomNav({ items }: { items: NavItem[] }) {
   const pathname = usePathname();
   const current = currentKey(pathname, items);
   return (
-    <nav className="bottomnav" aria-label="Main">
+    <nav className="tabbar" aria-label="Main">
       {items.map((item) => {
         const Icon = ICONS[item.key];
         return (
-          <Link key={item.key} href={item.href} className="bottomnav__item" aria-current={item.key === current ? "page" : undefined}>
-            <span className="bottomnav__icon">
-              <Icon size={22} strokeWidth={1.75} />
+          <Link key={item.key} href={item.href} className="tabbar__item" aria-current={item.key === current ? "page" : undefined}>
+            <span className="tabbar__icon">
+              <Icon size={23} />
               {item.count ? (
-                <span className="bottomnav__count" aria-label={`${item.count} due`}>
+                <span className="tabbar__count" aria-label={`${item.count} due`}>
                   {item.count}
                 </span>
               ) : null}
@@ -100,7 +100,7 @@ export function SidebarLink({ item, children }: { item: NavItem; children?: Reac
   const Icon = ICONS[item.key];
   return (
     <Link href={item.href} className="sidebar__link" aria-current={isCurrent(pathname, item) ? "page" : undefined} title={item.label}>
-      {children ?? <Icon size={18} strokeWidth={1.75} />}
+      {children ?? <Icon size={17} strokeWidth={1.75} />}
       <span className="sidebar__hide">{item.label}</span>
     </Link>
   );

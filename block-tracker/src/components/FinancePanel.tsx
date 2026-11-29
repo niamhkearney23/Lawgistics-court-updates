@@ -1,8 +1,11 @@
-import { Money, Progress } from "@/components/ui/primitives";
-import { formatPercent, formatRM, type Money as MoneyModel, type Settings } from "@/lib/money.ts";
+import { BreakEvenTrack, Money } from "@/components/ui/primitives";
+import { BLOCKS_PER_WEEK, formatPercent, formatRM, type Money as MoneyModel, type Settings } from "@/lib/money.ts";
+
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 /**
- * Break-even first, then contribution towards the full-week target.
+ * Break-even is the milestone. Before it, the panel says how many more blocks
+ * are needed; after it, how much estimated contribution has built up.
  * Every figure is an estimate derived from confirmed blocks, and says so.
  */
 export function FinancePanel({ money, settings, confirmed }: { money: MoneyModel | null; settings: Settings | null; confirmed: number }) {
@@ -10,67 +13,69 @@ export function FinancePanel({ money, settings, confirmed }: { money: MoneyModel
     return (
       <section className="card" aria-labelledby="finance-heading">
         <div className="card__head">
-          <h2 id="finance-heading">Financial performance</h2>
+          <h2 id="finance-heading">Break-even</h2>
         </div>
         <div className="card__body muted">No block value or weekly cost applies to this week.</div>
       </section>
     );
   }
 
-  const profitPhase = money.inProfit;
+  const reached = money.breakEvenPercent >= 100;
+  const toGo = money.blocksToBreakEven;
+  const at = money.breakEvenBlocks;
+  const reachable = at !== null && at <= BLOCKS_PER_WEEK;
+
   return (
-    <section className="card" aria-labelledby="finance-heading">
+    <section className="card finance" aria-labelledby="finance-heading">
       <div className="card__head">
-        <h2 id="finance-heading">Financial performance</h2>
-        <p>Estimate</p>
+        <h2 id="finance-heading">Break-even</h2>
+        <span className="overline">Estimate</span>
       </div>
       <div className="card__body">
-        {profitPhase ? (
+        {reached ? (
           <>
-            <div className="finance__headline">
-              <span className="finance__value is-positive">
-                <Money value={money.profit} />
+            <p className="finance__headline">
+              <span className="finance__big is-positive">
+                <Money value={Math.max(money.profit, 0)} compact />
               </span>
-              <span className="finance__label">contribution</span>
-            </div>
-            <div className="finance__meter">
-              <Progress
-                tone="success"
-                value={money.targetPercent}
-                label="Contribution towards full-week target"
-                valueText={`${formatRM(money.profit)} of ${formatRM(money.fullWeekTarget)}`}
-              />
-              <p className="finance__caption">
-                Break-even passed. {formatPercent(money.targetPercent)} of the{" "}
-                <span className="num">{formatRM(money.fullWeekTarget)}</span> full-week target.
-              </p>
-            </div>
+              <span className="finance__label">estimated contribution</span>
+            </p>
+            <p className="finance__caption">
+              Break-even reached{at !== null ? ` at block ${at}` : ""}.{" "}
+              {money.fullWeekTarget > 0 ? `${formatPercent(money.targetPercent)} of the ${formatRM(money.fullWeekTarget)} full-week target.` : ""}
+            </p>
+          </>
+        ) : toGo !== null && reachable ? (
+          <>
+            <p className="finance__headline">
+              <span className="finance__big">{toGo}</span>
+              <span className="finance__label">more {toGo === 1 ? "block" : "blocks"} to break-even</span>
+            </p>
+            <p className="finance__caption">
+              <span className="num">{formatRM(money.remaining)}</span> of this week&rsquo;s costs still to cover. Break-even falls at block {at} of {BLOCKS_PER_WEEK}.
+            </p>
           </>
         ) : (
           <>
-            <div className="finance__headline">
-              <span className="finance__value">{formatPercent(money.breakEvenPercent)}</span>
+            <p className="finance__headline">
+              <span className="finance__big num">{formatPercent(money.breakEvenPercent)}</span>
               <span className="finance__label">of break-even</span>
-            </div>
-            <div className="finance__meter">
-              <Progress
-                value={money.breakEvenPercent}
-                label="Progress to break-even"
-                valueText={`${formatRM(money.billed)} of ${formatRM(money.cost)}`}
-              />
-              <p className="finance__caption">
-                <span className="num">{formatRM(money.remaining)}</span> more to cover this week&rsquo;s costs.
-              </p>
-            </div>
+            </p>
+            <p className="finance__caption">
+              <span className="num">{formatRM(money.remaining)}</span> of this week&rsquo;s costs still to cover.
+              {at !== null && !reachable ? " A full week does not cover costs at the current block value." : ""}
+            </p>
           </>
         )}
+
+        <BreakEvenTrack revenue={money.billed} cost={money.cost} fullWeek={money.fullWeekRevenue} />
 
         <dl className="statlist">
           <div>
             <dt>
               Estimated revenue
               <small className="num">
-                {confirmed} {confirmed === 1 ? "block" : "blocks"} x {formatRM(settings.block_value)}
+                {plural(confirmed, "confirmed block")} x {formatRM(settings.block_value)}
               </small>
             </dt>
             <dd>
@@ -78,20 +83,20 @@ export function FinancePanel({ money, settings, confirmed }: { money: MoneyModel
             </dd>
           </div>
           <div>
-            <dt>Costs</dt>
+            <dt>Operating costs</dt>
             <dd>
               <Money value={money.cost} />
             </dd>
           </div>
-          {profitPhase ? (
-            <div>
-              <dt>Contribution</dt>
+          {money.inProfit ? (
+            <div className="statlist__total">
+              <dt>Estimated contribution</dt>
               <dd className="is-positive">
                 <Money value={money.profit} />
               </dd>
             </div>
           ) : (
-            <div>
+            <div className="statlist__total">
               <dt>To break-even</dt>
               <dd>
                 <Money value={money.remaining} />
@@ -111,9 +116,7 @@ export function FinancePanel({ money, settings, confirmed }: { money: MoneyModel
           ) : null}
         </dl>
       </div>
-      <p className="card__foot">
-        Estimated from confirmed blocks. This is not invoiced revenue or payment collected.
-      </p>
+      <p className="card__foot">Estimated from confirmed blocks. Not invoiced revenue or payment collected.</p>
     </section>
   );
 }
