@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { navigation, primaryAction, site } from "@/content/site";
 import { HeaderEnquiry } from "@/components/header-enquiry";
+import { Logo } from "@/components/logo";
 import { MobileMenu } from "@/components/mobile-menu";
 import { NavLinks } from "@/components/nav-links";
 import styles from "./site-header.module.css";
@@ -10,7 +11,8 @@ export function SiteHeader() {
     <header className={styles.header}>
       <div className={`lg-wrap ${styles.bar}`}>
         <Link href="/" className={styles.wordmark} aria-label={`${site.name}, home`}>
-          {site.name}
+          {/* The company's logo: the mark and "Lawgistics". The "OS" is the software's, and is not used here. */}
+          <Logo tone="light" className={styles.logo} />
         </Link>
 
         <nav aria-label="Main" className={styles.nav}>

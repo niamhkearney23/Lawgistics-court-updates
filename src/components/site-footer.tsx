@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { navigation, primaryAction, site, standingDisclaimer } from "@/content/site";
+import { Logo } from "@/components/logo";
 import { Placeholder } from "@/components/placeholder";
 import styles from "./site-footer.module.css";
 
@@ -10,7 +11,9 @@ export function SiteFooter() {
       <div className={`lg-wrap ${styles.inner}`}>
         <div className={styles.top}>
           <div className={styles.lead}>
-            <p className={styles.wordmark}>{site.name}</p>
+            <p className={styles.wordmark}>
+              <Logo tone="dark" className={styles.logo} />
+            </p>
             <p className={styles.line}>Infrastructure for independent lawyers in Malaysia: systems, tools and training for a practice of your own.</p>
           </div>
 

@@ -15,7 +15,17 @@
 
 .os .kicker {
   grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 18px;
   margin-bottom: 22px;
+}
+
+/* The software's mark beside its status: it is in development, and the chip says so. */
+.os .kicker .mark {
+  width: auto;
+  height: 48px;
 }
 
 /* the status chip may wrap inside its border at large text sizes */

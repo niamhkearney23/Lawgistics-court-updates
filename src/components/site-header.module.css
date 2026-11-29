@@ -14,8 +14,9 @@
 }
 
 /*
- * The wordmark is 19px, and never wider than 5.5vw allows, so at 150% and 200% browser text the Menu button keeps
- * its place on a phone. It is a logotype: the navigation and the button text beside it still scale.
+ * The logo is 34px tall and never taller than 8.5vw, so at 150% and 200% browser text the Menu button keeps its place on
+ * a phone. It is artwork, not text: it does not scale with the reader's text size, while the navigation and the button
+ * beside it still do. The link is 44px tall at least, for the touch target.
  */
 .wordmark {
   display: inline-flex;
@@ -23,12 +24,12 @@
   min-width: 0;
   min-height: 44px;
   margin-right: auto;
-  font-family: var(--f-display);
-  font-stretch: var(--wide);
-  font-size: min(1.1875rem, 5.5vw);
-  font-weight: 800;
-  letter-spacing: -0.03em;
   text-decoration: none;
+}
+
+.header .wordmark .logo {
+  width: auto;
+  height: min(34px, 8.5vw);
 }
 
 .header .bar .nav,

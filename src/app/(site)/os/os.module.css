@@ -116,6 +116,17 @@
   gap: var(--s-3) var(--s-5);
 }
 
+.os .heroId {
+  display: flex;
+  align-items: center;
+  gap: var(--s-4);
+}
+
+.os .heroMark {
+  width: auto;
+  height: clamp(56px, 6vw, 76px);
+}
+
 /*
  * The name, drawn in outline: it is not filled in yet. Outlined type shows every near-collision, so it is set looser
  * than the other display type (the ear of the g and the dot of the i would touch at the shared tracking), and it stays

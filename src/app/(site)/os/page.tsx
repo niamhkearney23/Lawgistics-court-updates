@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { LogoMark } from "@/components/logo";
 import { Placeholder } from "@/components/placeholder";
 import { StatusTag } from "@/components/status-tag";
 import { built, notYetTrue, os, planned, screenshots, securityFact } from "@/content/os";
@@ -26,10 +27,14 @@ export default function OsPage() {
       <section className={`lg-night ${styles.night} ${styles.hero}`} data-night data-section="hero" aria-labelledby="os-title">
         <div className="lg-wrap">
           <div className={styles.heroTop}>
-            <p className="lg-label">
-              <span className="lg-swatch lg-swatch--dashed" aria-hidden="true" />
-              In development
-            </p>
+            <div className={styles.heroId}>
+              {/* The software's mark. It is in development, and the status beside it says so. */}
+              <LogoMark tone="dark" className={styles.heroMark} />
+              <p className="lg-label">
+                <span className="lg-swatch lg-swatch--dashed" aria-hidden="true" />
+                In development
+              </p>
+            </div>
             <StatusTag status="testing" />
           </div>
 

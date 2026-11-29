@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { LogoMark } from "@/components/logo";
 import { StatusTag } from "@/components/status-tag";
 import { osDemo } from "@/content/home";
 import { os } from "@/content/os";
@@ -15,6 +16,7 @@ export function OsSection() {
       <div className="lg-wrap">
         <header className={styles.head}>
           <p className={`lg-label ${styles.kicker}`}>
+            <LogoMark tone="dark" className={styles.mark} />
             <StatusTag status="testing" label={osDemo.kicker} />
           </p>
           <h2 className={styles.title} id="os-title">

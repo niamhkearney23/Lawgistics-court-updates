@@ -1,0 +1,107 @@
+/*
+ * The logo's colours. Palette "a" is the four teal blocks, "b" the one light block. Two sets: for a light ground
+ * (the header) and for a dark one (the footer, the software's pages). The word follows the text colour around it.
+ */
+.logo {
+  display: block;
+  flex: none;
+  overflow: visible;
+}
+
+.light {
+  --a-top: #b9d6d0;
+  --a-left: #2f7a72;
+  --a-right: #14403c;
+  --b-top: #eaf6f3;
+  --b-left: #8fd6cc;
+  --b-right: #5fb3a8;
+  /* The artwork's grey is 3.6:1 on white; this keeps the "OS" readable at small sizes. */
+  --os: var(--ink-3, #596180);
+}
+
+.dark {
+  --a-top: #ffffff;
+  --a-left: #d5e6e2;
+  --a-right: #a9cbc5;
+  --b-top: #eaf6f3;
+  --b-left: #8fd6cc;
+  --b-right: #5fb3a8;
+  --os: #8fd6cc;
+}
+
+.silhouette {
+  fill: var(--a-left);
+}
+
+.top {
+  fill: var(--a-top);
+}
+
+.right {
+  fill: var(--a-right);
+}
+
+g[data-palette="b"] .silhouette {
+  fill: var(--b-left);
+}
+
+g[data-palette="b"] .top {
+  fill: var(--b-top);
+}
+
+g[data-palette="b"] .right {
+  fill: var(--b-right);
+}
+
+.word {
+  fill: currentColor;
+}
+
+.os {
+  fill: var(--os);
+}
+
+/*
+ * Forced colours: the tints would vanish against whatever the reader's background is. Every face is drawn in system
+ * colours instead: the tops as outlines, the left faces in the grey text colour, the right faces solid. The cubes still
+ * read as five blocks; the one light block is told apart by its top being open.
+ */
+@media (forced-colors: active) {
+  .top,
+  .right,
+  .silhouette {
+    stroke: CanvasText;
+    stroke-width: 3;
+    stroke-linejoin: round;
+  }
+
+  .silhouette {
+    fill: GrayText;
+  }
+
+  .top {
+    fill: Canvas;
+  }
+
+  .right {
+    fill: CanvasText;
+  }
+
+  /* The light block's own rules are more specific than the ones above, so its faces are set again here. */
+  g[data-palette="b"] .silhouette {
+    fill: Canvas;
+  }
+
+  g[data-palette="b"] .top {
+    fill: Canvas;
+  }
+
+  g[data-palette="b"] .right {
+    fill: CanvasText;
+  }
+
+  .word,
+  .os {
+    fill: CanvasText;
+  }
+}

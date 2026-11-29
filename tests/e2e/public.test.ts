@@ -102,6 +102,54 @@ describe("public pages", () => {
     await context.close();
   });
 
+  it("show the Lawgistics logo in the header and footer, and keep the software's 'OS' out of the company's own logo", async () => {
+    const { context, page } = await openPage();
+    for (const path of PUBLIC_PAGES) {
+      await page.goto(path);
+      for (const place of ["header", "footer"]) {
+        const logo = page.locator(`${place} [data-logo]`).first();
+        expect(await logo.getAttribute("data-logo"), `${path} ${place} logo`).toBe("company");
+        expect(await logo.getAttribute("role")).toBe("img");
+        expect(await logo.getAttribute("aria-label"), `${path} ${place} logo name`).toBe("Lawgistics");
+      }
+      // The "OS" belongs to the software. No page uses the lockup that carries it; the software's pages use the mark.
+      expect(await page.locator('[data-logo="os"]').count(), `${path} uses the Lawgistics OS lockup`).toBe(0);
+    }
+    await page.goto("/os");
+    expect(await page.locator('main [data-logo="mark"], [data-section="hero"] [data-logo="mark"]').count(), "/os shows the mark").toBeGreaterThan(0);
+    await context.close();
+  });
+
+  it("serves the logo files, with and without 'OS', for people who need them", async () => {
+    for (const [file, name] of [
+      ["lawgistics-logo.svg", "Lawgistics"],
+      ["lawgistics-logo-on-dark.svg", "Lawgistics"],
+      ["lawgistics-os-logo.svg", "Lawgistics OS"],
+      ["lawgistics-os-logo-on-dark.svg", "Lawgistics OS"],
+      ["lawgistics-mark.svg", "Lawgistics"],
+      ["lawgistics-mark-on-dark.svg", "Lawgistics"],
+    ] as const) {
+      const response = await fetch(`${BASE}/brand/${file}`);
+      expect(response.status, file).toBe(200);
+      expect(response.headers.get("content-type") ?? "", file).toContain("image/svg+xml");
+      const body = await response.text();
+      expect(body, file).toContain(`aria-label="${name}"`);
+      expect(body.startsWith("<svg"), file).toBe(true);
+    }
+  });
+
+  it("redraws the logo in system colours under forced colours, so it does not vanish into the reader's own background", async () => {
+    const { context, page } = await openPage();
+    await page.emulateMedia({ forcedColors: "active", colorScheme: "light" });
+    await page.goto("/", { waitUntil: "networkidle" });
+    const fills = await page.locator("header [data-logo] path").evaluateAll((paths) => [...new Set(paths.map((path) => getComputedStyle(path).fill))]);
+    for (const fill of fills) {
+      // None of the artwork's tints (teal and pale teal) survives: every face is a system colour.
+      expect(fill, "a logo face kept its tint under forced colours").not.toMatch(/rgb\((185, 214, 208|47, 122, 114|20, 64, 60|234, 246, 243|143, 214, 204|95, 179, 168)\)/);
+    }
+    await context.close();
+  });
+
   it("say on every page that Lawgistics is not a law firm", async () => {
     const { context, page } = await openPage();
     for (const path of PUBLIC_PAGES) {

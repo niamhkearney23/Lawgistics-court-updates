@@ -114,7 +114,7 @@ export async function renderedText(page: Page): Promise<string> {
 /**
  * Every computed colour on the page that is red or orange: text, backgrounds, borders, outlines, SVG fills and strokes,
  * on elements and on their ::before and ::after. The public site has no accent colour, so this should be empty.
- * Returns up to 60 offenders as "selector property value" so a failure says where the colour came from.
+ * Returns up to 500 offenders as "selector property value" so a failure says where the colour came from.
  */
 export async function redColours(page: Page): Promise<string[]> {
   return page.evaluate(() => {
@@ -154,7 +154,7 @@ export async function redColours(page: Page): Promise<string[]> {
           const value = style[prop];
           if (value && isRed(value)) {
             found.push(`${describe(element)}${pseudo ?? ""} ${prop} ${value}`);
-            if (found.length >= 60) return found;
+            if (found.length >= 500) return found;
           }
         }
       }
