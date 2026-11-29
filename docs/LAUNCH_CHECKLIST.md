@@ -85,7 +85,7 @@ This is off by default. There is no referral-fee or fee-sharing feature in the s
 ## Optional
 - [ ] `ANTHROPIC_API_KEY` for AI-assisted social drafts and Bahasa Malaysia translation. Run `npm install` first. Output is saved as an unreviewed draft. This path has not been run against the live service.
 - [ ] A named Bahasa Malaysia reviewer. Without AI, Bahasa Malaysia drafts keep the article text in English, marked `[TERJEMAH]`, for a person to translate.
-- [ ] A typeface licence review. The site self-hosts Libre Caslon Display, Newsreader and Hanken Grotesk under the SIL Open Font License (licences in `public/fonts/`). If you want a commercial typeface for the wordmark, replace the files and the `@font-face` rules in `public/css/site.css`.
+- [ ] A typeface licence review. The site self-hosts Libre Caslon Display, Newsreader and Hanken Grotesk under the SIL Open Font License (licences in `public/fonts/`). The logo's wordmark is Plus Jakarta Sans, also OFL, set as outlines (`scripts/brand/`). If the Lawgistics brand sheet uses a different or licensed typeface, swap it there and rebuild. If you want a commercial typeface for the wordmark, replace the files and the `@font-face` rules in `public/css/site.css`.
 
 ## Later
 - Individual accounts and roles for several editors.

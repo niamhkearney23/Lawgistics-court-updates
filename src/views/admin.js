@@ -51,7 +51,7 @@ ${config.demoMode ? html`<p class="bar bar--demo"><span class="wrap"><strong>Pre
 ${user
   ? html`<header class="top">
       <div class="wrap top__bar">
-        <a class="brand" href="/admin">Lawgistics<span class="brand__dot" aria-hidden="true"></span> <span class="brand__desk">editorial</span></a>
+        <a class="brand" href="/admin"><img src="/assets/img/brand/lockup-short-light.svg" alt="Lawgistics" width="659" height="145"> <span class="brand__desk">editorial</span></a>
         <div class="top__user">
           <a href="/" target="_blank" rel="noopener">View site</a>
           <form method="post" action="/admin/logout">${csrfField(csrf)}<button class="linkbtn" type="submit">Sign out <span class="top__who">${user.name}</span></button></form>
@@ -65,7 +65,7 @@ ${msg && MESSAGES[msg] ? html`<p class="flash" role="status">${MESSAGES[msg]}</p
 ${problems.length ? html`<div class="errors" role="alert"><p><strong>That did not go through.</strong></p><ul>${problems.map((p) => html`<li>${p}</li>`)}</ul></div>` : ''}
 ${body}
 </main>
-<footer class="foot"><div class="wrap foot__in"><p class="brand brand--light">Lawgistics<span class="brand__dot" aria-hidden="true"></span></p><p>Editorial workspace</p></div></footer>
+<footer class="foot"><div class="wrap foot__in"><p class="brand brand--light"><img src="/assets/img/brand/lockup-short-dark.svg" alt="Lawgistics" width="659" height="145"></p><p>Editorial workspace</p></div></footer>
 </body>
 </html>`;
 }
@@ -74,7 +74,7 @@ export function loginPage({ problem = '', noUsers = false }) {
   return adminLayout({
     title: 'Sign in',
     body: html`<section class="login">
-      <h1 class="brand login__brand">Lawgistics<span class="brand__dot" aria-hidden="true"></span> <span class="brand__desk">editorial</span></h1>
+      <h1 class="brand login__brand"><img src="/assets/img/brand/lockup-short-light.svg" alt="Lawgistics" width="659" height="145"> <span class="brand__desk">editorial</span></h1>
       <p class="muted">Sign in to the editorial workspace.</p>
       ${noUsers ? html`<div class="errors"><p>No editor account exists yet. Set <code>ADMIN_EMAIL</code> and <code>ADMIN_PASSWORD</code> in the server environment and restart.</p></div>` : ''}
       ${problem ? html`<div class="errors" role="alert"><p>${problem}</p></div>` : ''}
@@ -498,7 +498,7 @@ export function carouselPreview({ article: a, draft, lang }) {
 <title>Carousel preview</title><link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/assets/css/carousel.css"></head>
 <body class="cz${explainer ? ' cz--explainer' : ''}">
 <header class="cz__top"><div class="cz__wrap cz__topin">
-  <a class="cz__site" href="/admin">Lawgistics<span class="cz__dot" aria-hidden="true"></span><span class="cz__desk">Editorial</span></a>
+  <a class="cz__site" href="/admin"><img src="/assets/img/brand/lockup-short-light.svg" alt="Lawgistics" width="659" height="145"><span class="cz__desk">Editorial</span></a>
   <a class="cz__back" href="/admin/articles/${a.id}/social?lang=${lang}">Back to drafts</a>
 </div></header>
 <main class="cz__wrap cz__main">
@@ -510,7 +510,7 @@ export function carouselPreview({ article: a, draft, lang }) {
 <p class="cz__bar ${reviewed ? 'cz__bar--ok' : 'cz__bar--hold'}"><span class="cz__state">${reviewed ? 'Reviewed draft.' : html`<strong>Unreviewed draft.</strong> Do not post.`} ${lang === 'ms' && !draft.translated ? html`<strong>Translation not complete.</strong>` : ''}</span> <span class="cz__meta">${slides.length} slides, 4:5. Preview for layout only; export from your design tool.</span></p>
 <ol class="cz__grid">
 ${slides.map((s, i) => html`<li class="cz__slide${i === 0 ? ' cz__slide--cover' : ''}${i > 0 && i === slides.length - 1 ? ' cz__slide--end' : ''}"><div class="cz__in">
-  <p class="cz__head"><span class="cz__brand">Lawgistics<span class="cz__sq" aria-hidden="true"></span></span><span class="cz__where">${i === 0 || !explainer ? slides[0].heading : KINDS[a.kind]?.label}</span></p>
+  <p class="cz__head"><img class="cz__logo" src="/assets/img/brand/lockup-short-${(i === 0 && explainer) || (i > 0 && i === slides.length - 1) ? 'dark' : 'light'}.svg" alt="Lawgistics" width="659" height="145"><span class="cz__where">${i === 0 || !explainer ? slides[0].heading : KINDS[a.kind]?.label}</span></p>
   <p class="cz__count">${i + 1} / ${slides.length}</p>
   ${i === 0 ? cover(s.lines) : inner(s)}
 </div></li>`)}

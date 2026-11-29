@@ -46,9 +46,9 @@ img { max-width: 100%; }
 /* ---------- header: brand bar, then the workspace tabs ---------- */
 .top { background: var(--cream); border-bottom: 1px solid var(--line); }
 .top__bar { display: flex; align-items: center; justify-content: space-between; gap: .5rem 1.25rem; min-height: 58px; }
-.brand { display: inline-flex; align-items: baseline; font-family: var(--serif); font-weight: 500; font-size: 1.5rem; letter-spacing: -.025em; line-height: 1.3; color: var(--ink); text-decoration: none; white-space: nowrap; }
+.brand { display: inline-flex; align-items: center; font-family: var(--serif); font-weight: 500; font-size: 1.5rem; letter-spacing: -.025em; line-height: 1.3; color: var(--ink); text-decoration: none; white-space: nowrap; }
 .brand:hover { color: var(--ink); }
-.brand__dot { display: block; flex: none; width: .16em; height: .16em; margin-left: .05em; background: var(--dot); }
+.brand img { display: block; height: 1.55rem; width: auto; align-self: center; }
 .brand__desk { margin-left: .7rem; font-style: italic; font-weight: 400; font-size: 1.02rem; letter-spacing: 0; color: var(--ink-soft); }
 .brand--light, .brand--light:hover { color: var(--cream); }
 .top__user { display: flex; align-items: center; gap: 1.25rem; font-size: .86rem; white-space: nowrap; }
@@ -275,7 +275,6 @@ meter::-moz-meter-bar { border-radius: 0; background: var(--olive); }
 .main--bare { display: flex; flex-direction: column; align-items: center; justify-content: center; padding-top: 2.5rem; padding-bottom: 3.5rem; }
 .login { width: 100%; max-width: 25rem; display: grid; gap: 1.1rem; padding: 1.9rem 2rem 2.1rem; background: var(--white); border: 1px solid var(--ink); }
 .login__brand { font-size: 2rem; font-weight: 500; letter-spacing: -.025em; line-height: 1.2; padding-bottom: .7rem; border-bottom: 3px double var(--ink); }
-.login__brand .brand__dot { margin-left: .05em; }
 .login__brand .brand__desk { font-size: 1.2rem; }
 .login .btn { width: 100%; margin-top: .3rem; }
 .login .errors { margin: 0; }
