@@ -1,5 +1,5 @@
 import { afterAll, describe, expect, it } from "vitest";
-import { BASE, closeBrowser, horizontalOverflow, openPage, renderedText } from "./helpers";
+import { BASE, closeBrowser, horizontalOverflow, openPage, redColours, renderedText } from "./helpers";
 
 const PUBLIC_PAGES = ["/", "/pilot", "/os", "/about", "/discuss", "/privacy"];
 
@@ -61,6 +61,44 @@ describe("public pages", () => {
         expect(description, `${path} offers business growth in its description`).not.toMatch(/\bgrow(?:th|ing)?\b/i);
       }
     }
+    await context.close();
+  });
+
+  it("use no red or orange anywhere on the public site: the palette is off-white and navy, told apart by line", async () => {
+    // Scans every computed colour, including pseudo-elements and SVG strokes and fills, with each state a visitor can
+    // reach without signing in: a chosen room in the plan, the enquiry form after a failed send, and the 404.
+    const { context, page } = await openPage();
+    for (const path of [...PUBLIC_PAGES, "/discuss/received?ref=LG-ZZZZZZ", "/no-such-page"]) {
+      await page.goto(path, { waitUntil: "networkidle" });
+      expect(await redColours(page), `${path} uses red`).toEqual([]);
+    }
+    await page.goto("/", { waitUntil: "networkidle" });
+    await expect.poll(() => page.locator("#room-enquiry").isEnabled(), { timeout: 15_000 }).toBe(true);
+    await page.locator('label[for="room-billing"]').click();
+    expect(await redColours(page), "the chosen room in the plan uses red").toEqual([]);
+    await page.goto("/discuss", { waitUntil: "networkidle" });
+    await page.getByRole("button", { name: /send enquiry/i }).click();
+    await expect.poll(() => page.locator('[aria-invalid="true"]').count()).toBeGreaterThan(0);
+    expect(await redColours(page), "the enquiry form's error state uses red").toEqual([]);
+    await context.close();
+  });
+
+  it("can see red when there is some: the scan above would fail on the old vermilion, an orange, a pseudo-element and an SVG stroke", async () => {
+    const { context, page } = await openPage();
+    await page.goto("/pilot", { waitUntil: "networkidle" });
+    expect(await redColours(page)).toEqual([]);
+    await page.addStyleTag({
+      content: [
+        ".lgx h1 { color: #d2380f; }",
+        ".lgx main a { border-bottom: 2px solid rgb(255, 140, 0); }",
+        ".lgx footer::before { content: 'x'; background: #a82b08; }",
+        ".lgx svg path { stroke: #c2330b !important; }",
+      ].join("\n"),
+    });
+    const found = await redColours(page);
+    expect(found.some((entry) => /^h1\b.* color /.test(entry)), "the headline colour was not found").toBe(true);
+    expect(found.some((entry) => entry.includes("borderBottomColor")), "an orange border was not found").toBe(true);
+    expect(found.some((entry) => entry.includes("::before")), "a pseudo-element was not found").toBe(true);
     await context.close();
   });
 

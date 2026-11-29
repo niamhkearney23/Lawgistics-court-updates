@@ -28,7 +28,7 @@ npm run dev
 
 Open http://127.0.0.1:3000. The first run creates `.env.local` with a sign-in for your machine and prints it in the terminal; the pipeline is at http://127.0.0.1:3000/admin. Enquiries you submit locally are kept in `.data/`, which is git-ignored.
 
-In development, vermilion dashed boxes mark facts that have not been supplied yet (for example the people who deliver the pilot). They are never rendered in a production build. `npm run preview` builds and serves the site exactly as visitors will get it.
+In development, dashed boxes mark facts that have not been supplied yet (for example the people who deliver the pilot). They are never rendered in a production build. `npm run preview` builds and serves the site exactly as visitors will get it.
 
 ## Check it
 
@@ -64,7 +64,7 @@ Edit the files in `src/content`. `pilot.ts` is the offer; the offer page and the
 
 ## The design system
 
-The public pages use one system, in `src/app/(site)/lgx.css`: a drawing set in off-white, midnight navy and a single vermilion accent, with Archivo and IBM Plex Mono. Solid linework means available today, dashed means Lawgistics OS in development, dotted means by conversation or planned. Everything is scoped to the `.lgx` wrapper in `PublicShell`, so it cannot reach `/admin`. The staff pipeline keeps its own look in `src/app/globals.css` (with the Lora and Instrument Sans fonts, which public pages no longer load). Page and section styles are CSS Modules next to the components. The shared element resets in `lgx.css` have the specificity of an element plus a class, so a module selector needs a section class in front of it (`.section .title`), not a lone class.
+The public pages use one system, in `src/app/(site)/lgx.css`: a drawing set in off-white and midnight navy, with no accent colour, in Archivo and IBM Plex Mono. Everything is told apart by line, not colour: solid linework means available today (the live route is the heaviest line, with ringed stations), dashed means Lawgistics OS in development, dotted means by conversation or planned. The `--accent` tokens are kept, all set to ink, as the one place to add an accent later. Everything is scoped to the `.lgx` wrapper in `PublicShell`, so it cannot reach `/admin`. The staff pipeline keeps its own look in `src/app/globals.css` (with the Lora and Instrument Sans fonts, which public pages no longer load). Page and section styles are CSS Modules next to the components. The shared element resets in `lgx.css` have the specificity of an element plus a class, so a module selector needs a section class in front of it (`.section .title`), not a lone class.
 
 Browser checks cover the parts a typecheck cannot see: the plan, the problem section, the Lawgistics OS illustration, larger browser text sizes, forced colours and the phone menu. They run in `npm run test:e2e`.
 

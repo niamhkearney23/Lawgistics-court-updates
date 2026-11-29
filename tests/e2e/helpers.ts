@@ -110,3 +110,55 @@ export async function renderedText(page: Page): Promise<string> {
     return parts.join("\n");
   });
 }
+
+/**
+ * Every computed colour on the page that is red or orange: text, backgrounds, borders, outlines, SVG fills and strokes,
+ * on elements and on their ::before and ::after. The public site has no accent colour, so this should be empty.
+ * Returns up to 60 offenders as "selector property value" so a failure says where the colour came from.
+ */
+export async function redColours(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const props = [
+      "color",
+      "backgroundColor",
+      "borderTopColor",
+      "borderRightColor",
+      "borderBottomColor",
+      "borderLeftColor",
+      "outlineColor",
+      "fill",
+      "stroke",
+      "textDecorationColor",
+      "caretColor",
+      "columnRuleColor",
+    ] as const;
+    const isRed = (value: string): boolean => {
+      const match = value.match(/rgba?\(\s*([\d.]+)[ ,]+([\d.]+)[ ,]+([\d.]+)(?:[ ,/]+([\d.]+%?))?\s*\)/);
+      if (!match) return false;
+      const [r, g, b] = [Number(match[1]), Number(match[2]), Number(match[3])];
+      const alpha = match[4] === undefined ? 1 : match[4].endsWith("%") ? Number.parseFloat(match[4]) / 100 : Number(match[4]);
+      if (alpha < 0.05) return false;
+      const max = Math.max(r, g, b);
+      const min = Math.min(r, g, b);
+      if (max < 60 || (max - min) / max < 0.3) return false; // dark or grey: ink, paper and their tints
+      // Red and orange: red is the strongest channel and clearly above blue.
+      return r === max && r - b > 40 && (g - b < r - b) ;
+    };
+    const found: string[] = [];
+    const describe = (element: Element) => `${element.tagName.toLowerCase()}${element.className && typeof element.className === "string" ? "." + element.className.split(/\s+/).slice(0, 2).join(".") : ""}`;
+    for (const element of Array.from(document.querySelectorAll("body, body *"))) {
+      for (const pseudo of [null, "::before", "::after"] as const) {
+        const style = getComputedStyle(element, pseudo);
+        if (pseudo && (style.content === "none" || style.content === "normal")) continue;
+        for (const prop of props) {
+          const value = style[prop];
+          if (value && isRed(value)) {
+            found.push(`${describe(element)}${pseudo ?? ""} ${prop} ${value}`);
+            if (found.length >= 60) return found;
+          }
+        }
+      }
+    }
+    return found;
+  });
+}

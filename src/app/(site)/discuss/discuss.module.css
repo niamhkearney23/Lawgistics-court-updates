@@ -408,7 +408,7 @@
 }
 
 /*
- * The message under a field. The vermilion accent is for the live route and the one action, so a problem is
+ * The message under a field. There is no accent colour to borrow, and colour alone is never enough, so a problem is
  * drawn in ink and in shape: a bar down the left edge, the word "Error" in a solid tag, and the message in
  * semibold. None of it depends on colour, and all of it survives forced colours (the tag keeps a border).
  */

@@ -3,14 +3,15 @@
  *
  * Everything here is scoped to `.lgx`, the wrapper that PublicShell puts around every public page, so the
  * staff pipeline under /admin is untouched. The idea is a drawing set: a cool off-white sheet, midnight-navy
- * linework, and ONE accent (survey vermilion) reserved for the live route through a practice.
+ * linework, and no accent colour at all. What used to be coloured is told apart by line and shape: the live route
+ * is a heavier solid line with filled stations, the software in development is dashed, what is planned is dotted.
  *
  * Tokens first, then a remap of the older global tokens so any markup still using them picks up the new
  * palette, then the handful of shared primitives (prefixed lg-) that pages compose from.
  */
 
 .lgx {
-  /* Colour: off-white, midnight navy, one accent. */
+  /* Colour: off-white and midnight navy. */
   --paper: #f5f6f8;
   --white: #ffffff;
   --paper-3: #e4e8ef;
@@ -18,11 +19,14 @@
   --ink-2: #3d4563;
   --ink-3: #596180;
   --line: #c4c9d6;
-  --accent: #d2380f;
-  /* Accent for text of 13px to 16px. #d2380f is for fills and linework: on paper it is 4.5:1 and on paper-3 only
-     3.96:1. This one is 5.15:1 on paper and 4.53:1 on paper-3. Use --accent-ink for error text. */
-  --accent-text: #c2330b;
-  --accent-ink: #a82b08;
+  /*
+   * There is no accent colour. These three tokens are kept, all set to ink, because drawings and marks refer to them
+   * for "the live thing" (the route, a station, the chosen room). They are the one place to add an accent later:
+   * change them here and every one of those follows. Text uses --accent-text, which must stay at 4.5:1 on paper.
+   */
+  --accent: var(--ink);
+  --accent-text: var(--ink);
+  --accent-ink: var(--ink);
   --night: #0b1433;
   --night-2: #131d45;
   --night-line: #3b4569;
@@ -356,16 +360,16 @@ html:has(.lgx) {
   color: var(--paper);
 }
 
+/* The one action is the plain ink button: no separate colour for it. The class stays as a hook for the forced-colours rule below. */
 .lgx .lg-btn--live {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--white);
-}
-
-.lgx .lg-btn--live:hover {
   background: var(--ink);
   border-color: var(--ink);
   color: var(--paper);
+}
+
+.lgx .lg-btn--live:hover {
+  background: var(--paper);
+  color: var(--ink);
 }
 
 .lgx .lg-btn--small {
@@ -408,9 +412,23 @@ html:has(.lgx) {
 
 .lgx .lg-night .lg-btn--live,
 .lgx [data-night] .lg-btn--live {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--white);
+  background: var(--on-night);
+  border-color: var(--on-night);
+  color: var(--night);
+}
+
+.lgx .lg-night .lg-btn--live:hover,
+.lgx [data-night] .lg-btn--live:hover {
+  background: transparent;
+  color: var(--on-night);
+}
+
+/* On night the "live" tokens follow the page ink, which is light there. */
+.lgx .lg-night,
+.lgx [data-night] {
+  --accent: var(--on-night);
+  --accent-text: var(--on-night);
+  --accent-ink: var(--on-night);
 }
 
 /* Text link with a drawn arrow. */
@@ -472,7 +490,7 @@ html:has(.lgx) {
 /* The dev-only marker for a fact that has not been supplied (src/components/placeholder.tsx). */
 .lgx .placeholder {
   overflow-wrap: anywhere;
-  border: 1.5px dashed var(--accent);
+  border: 1.5px dashed var(--ink);
   border-radius: 0;
   background: var(--white);
   color: var(--ink);

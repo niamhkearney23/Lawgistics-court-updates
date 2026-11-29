@@ -166,8 +166,10 @@
   stroke-dasharray: 4 4;
 }
 
+/* The chosen room is hatched in ink, light enough that the route and the dashed software line still read through it. */
 .root .hatchLine {
   stroke: var(--accent);
+  stroke-opacity: 0.4;
   stroke-width: 1;
 }
 
