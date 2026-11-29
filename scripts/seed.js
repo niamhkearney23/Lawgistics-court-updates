@@ -1,6 +1,6 @@
 /**
  * Usage:
- *   node scripts/seed.js --example   Add the worked example as a real DRAFT for a person to check and approve.
+ *   node scripts/seed.js --example   Add the explainers drafted from the case library as real DRAFTS for a person to check and approve.
  *   node scripts/seed.js --demo      Replace sample content used for previewing the site (visible only with DEMO_MODE=1).
  *   node scripts/seed.js --clear-demo  Remove all sample content.
  */
@@ -9,7 +9,7 @@ import { config } from '../src/config.js';
 import * as repo from '../src/repo.js';
 import { generateTemplateDrafts } from '../src/social.js';
 import { SOCIAL_FORMATS } from '../src/constants.js';
-import { EXAMPLE, SAMPLE_EXPLAINERS, SAMPLE_WORKSHOPS } from './content.js';
+import { loadLibraryExplainers, SAMPLE_EXPLAINERS, SAMPLE_WORKSHOPS } from './content.js';
 
 const args = new Set(process.argv.slice(2));
 openDb();
@@ -31,13 +31,18 @@ if (args.has('--clear-demo')) {
 }
 
 if (args.has('--example')) {
-  if (q.get('SELECT id FROM articles WHERE slug = ? AND is_demo = 0', EXAMPLE.article.slug)) {
-    console.log('The example draft already exists.');
-  } else {
-    const a = repo.createArticle(EXAMPLE.article, ACTOR);
-    addSourcesAndFlags(a.id, EXAMPLE.sources, EXAMPLE.flags);
-    repo.logHistory(a.id, ACTOR, 'note', 'Drafted from secondary commentary seen as search summaries. The judgment has not been read. Author left blank: a named person must take responsibility for it.');
-    console.log(`Example draft created: /admin/articles/${a.id}`);
+  const items = loadLibraryExplainers();
+  if (!items.length) console.log('No library explainers found (scripts/library-explainers.json).');
+  for (const item of items) {
+    if (q.get('SELECT id FROM articles WHERE slug = ? AND is_demo = 0', item.article.slug)) {
+      console.log(`Already present: ${item.article.slug}`);
+      continue;
+    }
+    // Author is left blank on purpose: a named person must take responsibility for each one.
+    const a = repo.createArticle({ ...item.article, author: '' }, ACTOR);
+    addSourcesAndFlags(a.id, item.sources, item.flags);
+    repo.logHistory(a.id, ACTOR, 'note', 'Drafted by software from the Lawgistics case library summary and checked against that summary. Not yet read against the judgment by a person.');
+    console.log(`Draft created: /admin/articles/${a.id}  ${item.article.title}`);
   }
 }
 
@@ -45,13 +50,15 @@ if (args.has('--demo')) {
   clearDemo();
   const day = 86400000;
   const items = [
-    { ...EXAMPLE, article: { ...EXAMPLE.article, slug: `sample-${EXAMPLE.article.slug}`, author: 'Lawgistics Malaysia' }, flags: [], age: 0 },
-    ...SAMPLE_EXPLAINERS.map((x, i) => ({ ...x, article: { ...x.article, author: 'Lawgistics Malaysia' }, flags: [], age: i + 1 })),
+    ...loadLibraryExplainers().map((x, i) => ({ ...x, article: { ...x.article, slug: `sample-${x.article.slug}`, author: 'Lawgistics' }, flags: [], checked: true, age: i })),
+    ...SAMPLE_EXPLAINERS.map((x, i) => ({ ...x, article: { ...x.article, author: 'Lawgistics' }, flags: [], age: i + 0.5 })),
   ];
   for (const item of items) {
     const a = repo.createArticle(item.article, ACTOR, { isDemo: true });
     for (const s of item.sources) {
-      q.run('INSERT INTO sources(article_id, url, title, source_type, note, created_at) VALUES(?,?,?,?,?,?)', a.id, s.url, s.title, s.source_type, s.note, now());
+      // A library explainer's source is the library summary it was checked against, so it is recorded as checked.
+      q.run('INSERT INTO sources(article_id, url, title, source_type, note, checked, checked_by, checked_at, created_at) VALUES(?,?,?,?,?,?,?,?,?)',
+        a.id, s.url, s.title, s.source_type, s.note, item.checked ? 1 : 0, item.checked ? 'Automated check against the library summary' : null, item.checked ? now() : null, now());
     }
     const when = new Date(Date.now() - item.age * day - 3600000).toISOString();
     // Sample content skips the workflow on purpose. It records that no person approved it, and is only visible in preview mode.

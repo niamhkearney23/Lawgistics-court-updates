@@ -2,7 +2,7 @@ import { html, raw } from '../html.js';
 import { config, mailConfigured } from '../config.js';
 import {
   TOPICS, TOPIC_BY_SLUG, KINDS, STATUSES, STATUS_LABEL, STAGES, SOURCE_TYPES, FLAG_TYPES, NEXT_STEPS,
-  SOCIAL_FORMATS, LANGS, PRICE_BANDS, FORMAT_PREFS,
+  SOCIAL_FORMATS, LANGS, PRICE_BANDS, FORMAT_PREFS, ART, TOPIC_ART,
 } from '../constants.js';
 import { fmtDate, fmtDateTime, rm, toLocalInput } from '../format.js';
 import { articleUrl } from './public.js';
@@ -46,22 +46,25 @@ export function adminLayout({ title, body, user, csrf, active = '', msg = '', pr
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
+${config.demoMode ? html`<p class="bar bar--demo"><span class="wrap"><strong>Preview mode:</strong> sample content is visible on the public site and marked "Sample" here.</span></p>` : ''}
 ${user
   ? html`<header class="top">
-      <a class="top__brand" href="/admin">Lawgistics <span>editorial</span></a>
-      <nav aria-label="Workspace"><ul>${nav.map(([href, label, key]) => html`<li><a href="${href}"${active === key ? raw(' aria-current="page"') : ''}>${label}</a></li>`)}</ul></nav>
-      <div class="top__user">
-        <a href="/" target="_blank" rel="noopener">View site</a>
-        <form method="post" action="/admin/logout">${csrfField(csrf)}<button class="linkbtn" type="submit">Sign out ${user.name}</button></form>
+      <div class="wrap top__bar">
+        <a class="brand" href="/admin">Lawgistics<span class="brand__dot" aria-hidden="true"></span> <span class="brand__desk">editorial</span></a>
+        <div class="top__user">
+          <a href="/" target="_blank" rel="noopener">View site</a>
+          <form method="post" action="/admin/logout">${csrfField(csrf)}<button class="linkbtn" type="submit">Sign out <span class="top__who">${user.name}</span></button></form>
+        </div>
       </div>
+      <nav class="top__sub" aria-label="Workspace"><ul class="wrap tabs">${nav.map(([href, label, key]) => html`<li><a href="${href}"${active === key ? raw(' aria-current="page"') : ''}>${label}</a></li>`)}</ul></nav>
     </header>`
   : ''}
-${config.demoMode ? html`<p class="bar bar--demo">Preview mode: sample content is visible on the public site and marked "Sample" here.</p>` : ''}
-<main id="main" class="main">
+<main id="main" class="main wrap${user ? '' : ' main--bare'}">
 ${msg && MESSAGES[msg] ? html`<p class="flash" role="status">${MESSAGES[msg]}</p>` : ''}
 ${problems.length ? html`<div class="errors" role="alert"><p><strong>That did not go through.</strong></p><ul>${problems.map((p) => html`<li>${p}</li>`)}</ul></div>` : ''}
 ${body}
 </main>
+<footer class="foot"><div class="wrap foot__in"><p class="brand brand--light">Lawgistics<span class="brand__dot" aria-hidden="true"></span></p><p>Editorial workspace</p></div></footer>
 </body>
 </html>`;
 }
@@ -70,7 +73,7 @@ export function loginPage({ problem = '', noUsers = false }) {
   return adminLayout({
     title: 'Sign in',
     body: html`<section class="login">
-      <h1>Lawgistics editorial</h1>
+      <h1 class="brand login__brand">Lawgistics<span class="brand__dot" aria-hidden="true"></span> <span class="brand__desk">editorial</span></h1>
       <p class="muted">Sign in to the editorial workspace.</p>
       ${noUsers ? html`<div class="errors"><p>No editor account exists yet. Set <code>ADMIN_EMAIL</code> and <code>ADMIN_PASSWORD</code> in the server environment and restart.</p></div>` : ''}
       ${problem ? html`<div class="errors" role="alert"><p>${problem}</p></div>` : ''}
@@ -86,7 +89,7 @@ export function loginPage({ problem = '', noUsers = false }) {
 /* ---------- dashboard ---------- */
 
 function stat(label, value, note = '') {
-  return html`<div class="stat"><dt>${label}</dt><dd>${value}</dd>${note ? html`<p>${note}</p>` : ''}</div>`;
+  return html`<div class="stat"><dt>${label}</dt><dd class="stat__n">${value}</dd>${note ? html`<dd class="stat__note">${note}</dd>` : ''}</div>`;
 }
 const pct = (a, b) => (b ? `${Math.round((a / b) * 100)}%` : 'n/a');
 
@@ -113,22 +116,22 @@ export function dashboardPage({ user, csrf, d, counts, readiness, msg }) {
       <section>
         <h2>Where visits come from</h2>
         ${d.sources.length
-          ? html`<table><thead><tr><th>Source</th><th class="num">Visits</th><th class="num">Share</th></tr></thead><tbody>
+          ? html`<div class="scroll"><table><thead><tr><th>Source</th><th class="num">Visits</th><th class="num">Share</th></tr></thead><tbody>
               ${d.sources.map((s) => html`<tr><td>${s.source || 'unknown'}</td><td class="num">${s.visits}</td><td class="num">${pct(s.visits, d.visits)}</td></tr>`)}
-            </tbody></table>
+            </tbody></table></div>
             <p class="muted small">Tag links you post with <code>?utm_source=instagram&amp;utm_campaign=name</code> to separate posts. Instagram's in-app browser often hides the referrer, so untagged links show as "direct".</p>`
           : html`<p class="empty">No visits recorded yet.</p>`}
       </section>
       <section>
         <h2>Most read</h2>
         ${d.topArticles.length
-          ? html`<table><thead><tr><th>Article</th><th class="num">Views</th></tr></thead><tbody>
-              ${d.topArticles.map((a) => html`<tr><td><a href="/admin/articles/${a.id}">${a.title}</a></td><td class="num">${a.views}</td></tr>`)}
-            </tbody></table>`
+          ? html`<div class="scroll"><table><thead><tr><th>Article</th><th class="num">Views</th></tr></thead><tbody>
+              ${d.topArticles.map((a) => html`<tr><td class="cell-title"><a href="/admin/articles/${a.id}">${a.title}</a></td><td class="num">${a.views}</td></tr>`)}
+            </tbody></table></div>`
           : html`<p class="empty">No article views recorded yet.</p>`}
         <h2>Where signups happen</h2>
         ${d.signupPaths.length
-          ? html`<table><thead><tr><th>Page</th><th class="num">Signups</th></tr></thead><tbody>${d.signupPaths.map((s) => html`<tr><td>${s.path || '/'}</td><td class="num">${s.n}</td></tr>`)}</tbody></table>`
+          ? html`<div class="scroll"><table><thead><tr><th>Page</th><th class="num">Signups</th></tr></thead><tbody>${d.signupPaths.map((s) => html`<tr><td>${s.path || '/'}</td><td class="num">${s.n}</td></tr>`)}</tbody></table></div>`
           : html`<p class="empty">No signups recorded yet.</p>`}
       </section>
     </div>
@@ -136,9 +139,9 @@ export function dashboardPage({ user, csrf, d, counts, readiness, msg }) {
     <section>
       <h2>Visits by day</h2>
       ${d.daily.length
-        ? html`<table class="bars"><thead><tr><th>Day</th><th>Visits</th><th class="num">Visits</th><th class="num">Views</th></tr></thead><tbody>
+        ? html`<div class="scroll"><table class="bars"><thead><tr><th>Day</th><th>Visits</th><th class="num">Visits</th><th class="num">Views</th></tr></thead><tbody>
             ${d.daily.map((x) => html`<tr><td>${x.day}</td><td><meter min="0" max="${maxVisits}" value="${x.visits}">${x.visits}</meter></td><td class="num">${x.visits}</td><td class="num">${x.views}</td></tr>`)}
-          </tbody></table>`
+          </tbody></table></div>`
         : html`<p class="empty">No visits recorded yet.</p>`}
     </section>
 
@@ -146,13 +149,13 @@ export function dashboardPage({ user, csrf, d, counts, readiness, msg }) {
       <section>
         <h2>Willingness to pay</h2>
         ${d.priceBands.length
-          ? html`<table><thead><tr><th>Answer on the interest form</th><th class="num">People</th></tr></thead><tbody>${d.priceBands.map((b) => html`<tr><td>${PRICE_BANDS[b.price_band] || 'No answer'}</td><td class="num">${b.n}</td></tr>`)}</tbody></table>
+          ? html`<div class="scroll"><table><thead><tr><th>Answer on the interest form</th><th class="num">People</th></tr></thead><tbody>${d.priceBands.map((b) => html`<tr><td>${PRICE_BANDS[b.price_band] || 'No answer'}</td><td class="num">${b.n}</td></tr>`)}</tbody></table></div>
             <p class="muted small">Stated willingness overstates real demand. The test that counts is confirmed, paid bookings.</p>`
           : html`<p class="empty">No workshop interest registered yet.</p>`}
       </section>
       <section>
         <h2>Editorial queue</h2>
-        <table><tbody>${STATUSES.map((s) => html`<tr><td><a href="/admin/articles?status=${s}">${STATUS_LABEL[s]}</a></td><td class="num">${counts[s] || 0}</td></tr>`)}</tbody></table>
+        <div class="scroll"><table><tbody>${STATUSES.map((s) => html`<tr><td><a href="/admin/articles?status=${s}">${STATUS_LABEL[s]}</a></td><td class="num">${counts[s] || 0}</td></tr>`)}</tbody></table></div>
       </section>
     </div>
 
@@ -176,18 +179,18 @@ export function articlesPage({ user, csrf, articles, filter, msg }) {
         <select name="kind" aria-label="Type"><option value="court_update">Court update</option><option value="explainer">Can they do that?</option></select>
         <button class="btn" type="submit">New draft</button>
       </form></div>
-    <p class="filters"><a href="/admin/articles"${!filter ? raw(' aria-current="true"') : ''}>All (${articles.length})</a>
-      ${STATUSES.map((s) => html`<a href="/admin/articles?status=${s}"${filter === s ? raw(' aria-current="true"') : ''}>${STATUS_LABEL[s]} (${articles.filter((a) => a.status === s).length})</a>`)}</p>
+    <p class="filters"><a href="/admin/articles"${!filter ? raw(' aria-current="true"') : ''}>All <span class="n">(${articles.length})</span></a>
+      ${STATUSES.map((s) => html`<a href="/admin/articles?status=${s}"${filter === s ? raw(' aria-current="true"') : ''}>${STATUS_LABEL[s]} <span class="n">(${articles.filter((a) => a.status === s).length})</span></a>`)}</p>
     ${rows.length
-      ? html`<table><thead><tr><th>Headline</th><th>Type</th><th>Status</th><th>Checks</th><th>Updated</th></tr></thead><tbody>
+      ? html`<div class="scroll scroll--wide"><table><thead><tr><th>Headline</th><th>Type</th><th>Status</th><th>Checks</th><th>Updated</th></tr></thead><tbody>
           ${rows.map((a) => html`<tr>
-            <td><a href="/admin/articles/${a.id}">${a.title || '(untitled draft)'}</a>${a.is_demo ? html` <span class="sample">Sample</span>` : ''}</td>
+            <td class="cell-title"><a href="/admin/articles/${a.id}">${a.title || '(untitled draft)'}</a>${a.is_demo ? html` <span class="sample">Sample</span>` : ''}</td>
             <td>${KINDS[a.kind].label}${a.topic ? ` / ${TOPIC_BY_SLUG[a.topic]?.name}` : ''}</td>
             <td>${pill(a.status)}${a.status === 'scheduled' ? html`<br><span class="small muted">${fmtDateTime(a.scheduled_for)}</span>` : ''}</td>
             <td>${a.open_flags ? html`<span class="warn">${a.open_flags} open</span>` : 'None open'}<br><span class="small muted">${a.source_count} ${a.source_count === 1 ? 'source' : 'sources'}</span></td>
             <td class="small">${fmtDateTime(a.updated_at)}</td>
           </tr>`)}
-        </tbody></table>`
+        </tbody></table></div>`
       : html`<p class="empty">No articles here yet.</p>`}`,
   });
 }
@@ -249,7 +252,7 @@ export function articleEditor({ user, csrf, article: a, sources, flags, history,
   return adminLayout({
     title: a.title || 'Untitled draft', user, csrf, active: 'articles', msg, problems,
     body: html`<div class="head">
-      <div><p class="crumb"><a href="/admin/articles">Articles</a></p><h1>${a.title || 'Untitled draft'} ${a.is_demo ? html`<span class="sample">Sample</span>` : ''}</h1></div>
+      <div><p class="crumb"><a href="/admin/articles">Articles</a></p><h1 class="h1--long">${a.title || 'Untitled draft'} ${a.is_demo ? html`<span class="sample">Sample</span>` : ''}</h1></div>
       <p class="head__links"><a href="${action}/preview" target="_blank" rel="noopener">Preview</a>
         ${canSocial ? html`<a href="${action}/social">Social drafts</a>` : html`<span class="muted" title="Available once the article is reviewed">Social drafts (after review)</span>`}</p>
     </div>
@@ -307,19 +310,21 @@ export function articleEditor({ user, csrf, article: a, sources, flags, history,
           <label>Search title <span class="hint">Defaults to the headline.</span><input type="text" name="seo_title" value="${v.seo_title}" maxlength="70" data-count="60"></label>
           <label>Search description <span class="hint">Defaults to the summary.</span><textarea name="seo_description" rows="2" data-count="160">${v.seo_description}</textarea></label>
         </details>
-        <details${a.image_path ? raw(' open') : ''}><summary>Image</summary>
-          <p class="hint">Use only photography you have the right to publish, or source documents. No stock gavels or staged courtrooms. JPEG, PNG or WebP up to 5 MB.</p>
+        <label>Illustration <span class="hint">The house line drawing shown when there is no photograph. Defaults to one for the topic.</span>
+          <select name="art"><option value="">Default for the topic${v.topic && TOPIC_ART[v.topic] ? ` (${ART[TOPIC_ART[v.topic]]})` : ''}</option>${Object.entries(ART).map(([k, l]) => html`<option value="${k}"${sel(v.art === k)}>${l}</option>`)}</select></label>
+        <details${a.image_path ? raw(' open') : ''}><summary>Photograph</summary>
+          <p class="hint">Use only photography you have the right to publish. It is shown in the navy duotone used on the Instagram covers, automatically. JPEG, PNG or WebP up to 5 MB.</p>
           ${a.image_path ? html`<img class="thumb" src="${a.image_path}" alt="">` : ''}
           <p><input type="file" accept="image/jpeg,image/png,image/webp" data-upload="${action}/image" data-csrf="${csrf}" aria-label="Upload image"> <span data-upload-status role="status"></span></p>
           <label>Alt text <span class="hint">Describe what the image shows.</span><input type="text" name="image_alt" value="${v.image_alt}"></label>
           <div class="grid2"><label>Credit<input type="text" name="image_credit" value="${v.image_credit}" placeholder="Photographer / source"></label>
           <label>Licence or permission<input type="text" name="image_licence" value="${v.image_licence}" placeholder="e.g. Own photo; CC BY 4.0; written permission 12 Jan"></label></div>
         </details>
-        <p><button class="btn" type="submit">Save</button></p>
+        <p class="savebar"><button class="btn" type="submit">Save</button></p>
       </form>
 
       <aside class="editor__side">
-        <section class="panel">
+        <section class="panel panel--flow">
           <h2>Workflow</h2>
           ${blockers.length && ['draft', 'source_checked'].includes(a.status)
             ? html`<div class="todo"><p><strong>Before this can move on:</strong></p><ul>${blockers.map((b) => html`<li>${b}</li>`)}</ul></div>`
@@ -380,7 +385,7 @@ export function articleEditor({ user, csrf, article: a, sources, flags, history,
           <ol class="history">${history.map((h) => html`<li><span class="small muted">${fmtDateTime(h.created_at)}</span> <strong>${h.actor}</strong> ${h.action}${h.note ? html`<span class="small">: ${h.note}</span>` : ''}</li>`)}</ol>
         </section>
 
-        ${a.image_path ? html`<form method="post" action="${action}/image/remove" class="minor">${csrfField(csrf)}<button class="linkbtn" type="submit">Remove the image</button></form>` : ''}
+        ${a.image_path ? html`<form method="post" action="${action}/image/remove" class="minor minor--first">${csrfField(csrf)}<button class="linkbtn" type="submit">Remove the image</button></form>` : ''}
         ${!a.published_at || a.is_demo
           ? html`<form method="post" action="${action}/delete" class="minor" data-confirm="Delete this draft permanently?">${csrfField(csrf)}<button class="linkbtn linkbtn--danger" type="submit">Delete this ${a.is_demo ? 'sample' : 'draft'}</button></form>`
           : ''}
@@ -399,14 +404,14 @@ export function socialPage({ user, csrf, article: a, drafts, lang, msg, problems
   return adminLayout({
     title: `Social drafts: ${a.title}`, user, csrf, active: 'articles', msg, problems,
     body: html`<div class="head"><div><p class="crumb"><a href="/admin/articles">Articles</a> / <a href="/admin/articles/${a.id}">${a.title}</a></p><h1>Social drafts</h1></div></div>
-    <p class="muted">Structure: hook, what happened, legal point, why it matters, useful next step. Drafts are built from the reviewed article. Nothing is posted from here: copy the text into each platform by hand once it is marked reviewed.</p>
+    <p class="muted lede">Structure: hook, what happened, legal point, why it matters, useful next step. Drafts are built from the reviewed article. Nothing is posted from here: copy the text into each platform by hand once it is marked reviewed.</p>
     <p class="filters">${Object.entries(LANGS).map(([k, l]) => {
       const set = drafts.filter((d) => d.lang === k);
       const done = set.filter((d) => d.review_status === 'reviewed').length;
       return html`<a href="${action}?lang=${k}"${k === lang ? raw(' aria-current="true"') : ''}>${l} ${set.length ? `(${done}/${set.length} reviewed)` : '(none yet)'}</a>`;
     })}</p>
 
-    <div class="row row--gap">
+    <div class="row row--gap actions">
       <form method="post" action="${action}/generate">${csrfField(csrf)}<input type="hidden" name="lang" value="${lang}"><input type="hidden" name="engine" value="template">
         <button class="btn btn--quiet" type="submit"${has ? raw(' data-confirm="Replace the current drafts in this language? Edits and review marks will be lost."') : ''}>${has ? 'Regenerate from article' : 'Generate drafts from article'}</button></form>
       ${aiEnabled
@@ -424,8 +429,8 @@ export function socialPage({ user, csrf, article: a, drafts, lang, msg, problems
           return html`<form method="post" action="${action}/save" class="draft stack" id="${format}">
             ${csrfField(csrf)}<input type="hidden" name="lang" value="${lang}"><input type="hidden" name="format" value="${format}">
             <div class="draft__head"><h2>${label}</h2>
-              <p>${d.review_status === 'reviewed'
-                ? html`<span class="pill pill--published">Reviewed by ${d.reviewed_by}, ${fmtDateTime(d.reviewed_at)}</span>`
+              <p class="draft__state">${d.review_status === 'reviewed'
+                ? html`<span class="pill pill--published">Reviewed</span> <span class="small muted">by ${d.reviewed_by}, ${fmtDateTime(d.reviewed_at)}</span>`
                 : html`<span class="pill pill--draft">Unreviewed</span>`}
                 ${lang === 'ms' && !d.translated ? html` <span class="pill pill--warn">Translation not complete</span>` : ''}
                 <span class="small muted">Origin: ${d.origin === 'ai' ? 'AI draft' : d.origin === 'template' ? 'template' : 'edited by hand'}</span></p></div>
@@ -433,7 +438,7 @@ export function socialPage({ user, csrf, article: a, drafts, lang, msg, problems
             ${format === 'carousel' ? html`<p class="hint">One slide per block. Separate slides with a line containing only <code>---</code>. The first line of each block is the slide heading.</p>` : ''}
             <label class="sr">${label} text</label>
             <textarea name="content" rows="${format === 'carousel' ? 22 : format === 'reel' ? 20 : format === 'caption' ? 10 : 6}" aria-label="${label} text" data-copy-source>${d.content}</textarea>
-            <div class="row row--gap">
+            <div class="row row--gap draft__acts">
               <button class="btn btn--quiet" type="submit">Save</button>
               ${lang === 'ms' && !d.translated ? html`<label class="check"><input type="checkbox" name="mark_translated" value="1"> <span>Translation complete</span></label>` : ''}
               <button class="btn" type="submit" name="mark_reviewed" value="1">Save and mark reviewed</button>
@@ -480,7 +485,7 @@ export function newsletterAdminPage({ user, csrf, subscribers, articles, selecte
     <p class="notice">${mailConfigured()
       ? 'Email is configured: new subscribers confirm by email before they are added (double opt-in).'
       : 'Email sending is not configured. Signups are saved immediately (single opt-in) and no confirmation is sent. Editions are sent from your email provider: export the list, paste the edition below.'}</p>
-    <p><a class="btn btn--quiet" href="/admin/subscribers.csv">Export subscribed addresses (CSV)</a> <span class="small muted">Includes each person's unsubscribe link for your provider's merge field. Unsubscribed and unconfirmed addresses are left out.</span></p>
+    <p class="export"><a class="btn btn--quiet" href="/admin/subscribers.csv">Export subscribed addresses (CSV)</a> <span class="small muted">Includes each person's unsubscribe link for your provider's merge field. Unsubscribed and unconfirmed addresses are left out.</span></p>
 
     <h2>Compose an edition</h2>
     <p class="muted">Pick published articles. The edition uses each article's reviewed English newsletter paragraph where one exists.</p>
@@ -501,10 +506,10 @@ export function newsletterAdminPage({ user, csrf, subscribers, articles, selecte
 
     <h2>Subscribers</h2>
     ${subscribers.length
-      ? html`<table><thead><tr><th>Email</th><th>Status</th><th>Topics</th><th>Signed up from</th><th>Date</th><th></th></tr></thead><tbody>
-          ${subscribers.map((s) => html`<tr><td>${s.email}</td><td>${s.status}</td><td>${s.topics ? s.topics.split(',').map((t) => TOPIC_BY_SLUG[t]?.name).join(', ') : 'Everything'}</td><td class="small">${s.source_path}</td><td class="small">${fmtDate(s.created_at)}</td>
+      ? html`<div class="scroll scroll--wide"><table><thead><tr><th>Email</th><th>Status</th><th>Topics</th><th>Signed up from</th><th>Date</th><th></th></tr></thead><tbody>
+          ${subscribers.map((s) => html`<tr><td class="cell-main">${s.email}</td><td><span class="pill pill--sub-${s.status}">${s.status}</span></td><td>${s.topics ? s.topics.split(',').map((t) => TOPIC_BY_SLUG[t]?.name).join(', ') : 'Everything'}</td><td class="small">${s.source_path}</td><td class="small">${fmtDate(s.created_at)}</td>
             <td><form method="post" action="/admin/subscribers/${s.id}/delete" data-confirm="Erase this person's record permanently? Use this for a deletion request.">${csrfField(csrf)}<button class="linkbtn linkbtn--danger" type="submit">Erase</button></form></td></tr>`)}
-        </tbody></table>`
+        </tbody></table></div>`
       : html`<p class="empty">No subscribers yet.</p>`}`,
   });
 }
@@ -517,33 +522,33 @@ export function workshopsAdminPage({ user, csrf, workshops, interest, bookings, 
     body: html`<div class="head"><h1>Workshops</h1><a class="btn" href="/admin/workshops/new">New workshop</a></div>
     <p class="muted">A workshop is shown as "proposed" until every detail is real. Only a confirmed workshop shows a date, a price and a booking form.</p>
     ${workshops.length
-      ? html`<table><thead><tr><th>Title</th><th>Status</th><th>When</th><th>Price</th><th>Interest</th><th>Bookings</th></tr></thead><tbody>
-          ${workshops.map((w) => html`<tr><td><a href="/admin/workshops/${w.id}">${w.title}</a>${w.is_demo ? html` <span class="sample">Sample</span>` : ''}</td>
+      ? html`<div class="scroll scroll--wide"><table><thead><tr><th>Title</th><th>Status</th><th>When</th><th>Price</th><th>Interest</th><th>Bookings</th></tr></thead><tbody>
+          ${workshops.map((w) => html`<tr><td class="cell-title"><a href="/admin/workshops/${w.id}">${w.title}</a>${w.is_demo ? html` <span class="sample">Sample</span>` : ''}</td>
             <td><span class="pill pill--${w.status === 'confirmed' ? 'published' : 'draft'}">${w.status === 'concept' ? 'Proposed' : w.status}</span></td>
             <td class="small">${w.starts_at ? fmtDateTime(w.starts_at) : 'Not set'}</td><td>${w.price_cents === null ? 'Not set' : rm(w.price_cents)}</td>
             <td class="num">${interest.filter((i) => i.workshop_id === w.id).length}</td>
             <td class="num">${bookings.filter((b) => b.workshop_id === w.id && b.status === 'confirmed').length} paid / ${bookings.filter((b) => b.workshop_id === w.id && b.status === 'requested').length} requested</td></tr>`)}
-        </tbody></table>`
+        </tbody></table></div>`
       : html`<p class="empty">No workshops yet. Readers can still register general interest on the public page.</p>`}
 
     <h2>Bookings</h2>
     ${bookings.length
-      ? html`<table><thead><tr><th>Person</th><th>Workshop</th><th>Requested</th><th>Record payment</th></tr></thead><tbody>
-          ${bookings.map((b) => html`<tr><td>${b.name}<br><span class="small">${b.email}</span></td><td>${b.workshop_title}<br><span class="small muted">List price ${rm(b.price_cents)}</span></td><td class="small">${fmtDateTime(b.created_at)}</td>
-            <td><form method="post" action="/admin/bookings/${b.id}" class="inline">${csrfField(csrf)}
+      ? html`<div class="scroll scroll--wide"><table><thead><tr><th>Person</th><th>Workshop</th><th>Requested</th><th>Record payment</th></tr></thead><tbody>
+          ${bookings.map((b) => html`<tr><td class="cell-main">${b.name}<br><span class="small">${b.email}</span></td><td>${b.workshop_title}<br><span class="small muted">List price ${rm(b.price_cents)}</span></td><td class="small">${fmtDateTime(b.created_at)}</td>
+            <td><form method="post" action="/admin/bookings/${b.id}" class="inline inline--tight">${csrfField(csrf)}
               <select name="status" aria-label="Status">${['requested', 'confirmed', 'cancelled', 'refunded'].map((s) => html`<option value="${s}"${sel(b.status === s)}>${s}</option>`)}</select>
               <input type="number" name="amount_myr" step="0.01" min="0" value="${b.amount_cents ? b.amount_cents / 100 : ''}" placeholder="RM received" aria-label="Amount received in ringgit">
               <input type="text" name="payment_ref" value="${b.payment_ref}" placeholder="Payment reference" aria-label="Payment reference">
               <button class="btn btn--quiet" type="submit">Save</button></form></td></tr>`)}
-        </tbody></table>
+        </tbody></table></div>
         <p class="small muted">Revenue on the dashboard counts only bookings marked "confirmed" with an amount received.</p>`
       : html`<p class="empty">No bookings yet.</p>`}
 
     <h2>Registered interest (${interest.length})</h2>
     ${interest.length
-      ? html`<table><thead><tr><th>Person</th><th>Workshop</th><th>Would pay</th><th>Format</th><th>Question</th><th>Date</th></tr></thead><tbody>
-          ${interest.map((i) => html`<tr><td>${i.name || ''}<br><span class="small">${i.email}</span></td><td>${i.workshop_title || 'General'}</td><td>${PRICE_BANDS[i.price_band] || ''}</td><td>${FORMAT_PREFS[i.format_pref] || ''}</td><td class="small">${i.question}</td><td class="small">${fmtDate(i.created_at)}</td></tr>`)}
-        </tbody></table>`
+      ? html`<div class="scroll scroll--wide"><table><thead><tr><th>Person</th><th>Workshop</th><th>Would pay</th><th>Format</th><th>Question</th><th>Date</th></tr></thead><tbody>
+          ${interest.map((i) => html`<tr><td class="cell-main">${i.name || ''}<br><span class="small">${i.email}</span></td><td>${i.workshop_title || 'General'}</td><td>${PRICE_BANDS[i.price_band] || ''}</td><td>${FORMAT_PREFS[i.format_pref] || ''}</td><td class="small">${i.question}</td><td class="small">${fmtDate(i.created_at)}</td></tr>`)}
+        </tbody></table></div>`
       : html`<p class="empty">No one has registered interest yet.</p>`}`,
   });
 }
@@ -553,8 +558,8 @@ export function workshopEditor({ user, csrf, workshop: w, confirmCheck, msg, pro
   const action = isNew ? '/admin/workshops' : `/admin/workshops/${w.id}`;
   return adminLayout({
     title: isNew ? 'New workshop' : w.title, user, csrf, active: 'workshops', msg, problems,
-    body: html`<p class="crumb"><a href="/admin/workshops">Workshops</a></p>
-    <h1>${isNew ? 'New workshop' : w.title} ${w.is_demo ? html`<span class="sample">Sample</span>` : ''}</h1>
+    body: html`<div class="head"><div><p class="crumb"><a href="/admin/workshops">Workshops</a></p>
+    <h1 class="h1--long">${isNew ? 'New workshop' : w.title} ${w.is_demo ? html`<span class="sample">Sample</span>` : ''}</h1></div></div>
     <div class="editor">
       <form method="post" action="${action}" class="stack editor__main">${csrfField(csrf)}
         <h2>Concept <span class="hint">Shown publicly as "Proposed. Not yet scheduled."</span></h2>
@@ -575,11 +580,11 @@ export function workshopEditor({ user, csrf, workshop: w, confirmCheck, msg, pro
         <label>Scope: what is and is not covered<textarea name="scope" rows="5">${w.scope || ''}</textarea></label>
         <label>Payment link <span class="hint">An https:// page on your payment provider. Optional if instructions are given.</span><input type="url" name="payment_url" value="${w.payment_url || ''}"></label>
         <label>Payment instructions <span class="hint">Shown after someone requests a place.</span><textarea name="payment_instructions" rows="2">${w.payment_instructions || ''}</textarea></label>
-        <p><button class="btn" type="submit">Save</button></p>
+        <p class="savebar"><button class="btn" type="submit">Save</button></p>
       </form>
       ${isNew
         ? ''
-        : html`<aside class="editor__side"><section class="panel">
+        : html`<aside class="editor__side"><section class="panel panel--flow">
             <h2>Status: ${w.status === 'concept' ? 'Proposed' : w.status}</h2>
             ${w.status === 'confirmed'
               ? html`<p>Confirmed by ${w.confirmed_by}, ${fmtDateTime(w.confirmed_at)}. Open for booking requests.</p>
@@ -607,7 +612,7 @@ export function enquiriesPage({ user, csrf, enquiries, settings, msg }) {
     <p class="small muted">These messages can contain sensitive personal information. Erase them when they are no longer needed.</p>
     ${enquiries.length
       ? html`<ul class="list list--cards">${enquiries.map((e) => html`<li>
-          <p><strong>${e.name}</strong> · <a href="mailto:${e.email}">${e.email}</a>${e.phone ? ` · ${e.phone}` : ''} · <span class="small muted">${fmtDateTime(e.created_at)}</span></p>
+          <p class="enq__who"><strong>${e.name}</strong> · <a href="mailto:${e.email}">${e.email}</a>${e.phone ? ` · ${e.phone}` : ''} · <span class="small muted">${fmtDateTime(e.created_at)}</span></p>
           <p class="small muted">Topic: ${TOPIC_BY_SLUG[e.topic]?.name || 'Other'}. Told it would be received by: ${e.recipient_snapshot}. Consent to pass to a lawyer: ${e.consent_share_at ? `yes, ${fmtDateTime(e.consent_share_at)}` : 'no'}.</p>
           <p class="pre">${e.message}</p>
           <div class="row row--gap">
@@ -640,7 +645,7 @@ export function settingsPage({ user, csrf, settings: s, msg, problems = [] }) {
       <label class="check"><input type="checkbox" name="introductions_enabled" value="1"${chk(s.introductions_enabled === '1')}> <span>Offer readers the option of being introduced to a lawyer</span></label>
       <div class="grid2"><label>Verified by <span class="hint">Required to enable.</span><input type="text" name="introductions_verified_by" value="${s.introductions_verified_by || ''}"></label>
       <label>What was verified, and when <span class="hint">Required to enable.</span><input type="text" name="introductions_verified_note" value="${s.introductions_verified_note || ''}"></label></div>
-      <p><button class="btn" type="submit">Save settings</button></p>
+      <p class="savebar"><button class="btn" type="submit">Save settings</button></p>
     </form>`,
   });
 }

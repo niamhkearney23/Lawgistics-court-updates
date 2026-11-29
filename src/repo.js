@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
 import { q, tx, now } from './db.js';
 import { config } from './config.js';
-import { TOPICS, TOPIC_BY_SLUG, KINDS, STAGES, SOURCE_TYPES, FLAG_TYPES, NEXT_STEPS } from './constants.js';
+import { TOPICS, TOPIC_BY_SLUG, KINDS, STAGES, SOURCE_TYPES, FLAG_TYPES, NEXT_STEPS, ART } from './constants.js';
 import { checkTransition, requiredAutoFlags, checkWorkshopConfirm } from './workflow.js';
 
 export const token = (bytes = 24) => crypto.randomBytes(bytes).toString('base64url');
@@ -36,7 +36,7 @@ export function allSettings() {
 const EDITABLE = [
   'kind', 'hook', 'title', 'dek', 'what_happened', 'decision', 'why_it_matters', 'limits', 'record',
   'next_step_kind', 'next_step_text', 'topic', 'court', 'court_place', 'jurisdiction', 'case_name', 'case_ref',
-  'decision_date', 'procedural_stage', 'author', 'image_alt', 'image_credit', 'image_licence',
+  'decision_date', 'procedural_stage', 'author', 'art', 'image_alt', 'image_credit', 'image_licence',
   'seo_title', 'seo_description',
 ];
 /** Fields whose change after review means the review no longer covers the text. */
@@ -55,6 +55,7 @@ function cleanArticleInput(input) {
   if (out.topic !== undefined && out.topic && !TOPIC_BY_SLUG[out.topic]) out.topic = '';
   if (out.procedural_stage !== undefined && out.procedural_stage && !STAGES[out.procedural_stage]) out.procedural_stage = '';
   if (out.next_step_kind !== undefined && !NEXT_STEPS[out.next_step_kind]) out.next_step_kind = 'newsletter';
+  if (out.art !== undefined && out.art && !ART[out.art]) out.art = '';
   return out;
 }
 

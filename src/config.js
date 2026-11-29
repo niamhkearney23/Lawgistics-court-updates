@@ -33,6 +33,9 @@ export const config = {
     enabled: Boolean(env.ANTHROPIC_API_KEY),
     model: env.DRAFTING_MODEL || 'claude-opus-5-5',
   },
+  // The existing searchable library of case summaries, and the main Lawgistics site.
+  libraryUrl: (env.LIBRARY_URL || 'https://lawgistics.my/court-updates/'),
+  mainSiteUrl: (env.MAIN_SITE_URL || 'https://lawgistics.my/'),
   timezone: 'Asia/Kuala_Lumpur',
 };
 

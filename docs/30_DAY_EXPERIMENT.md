@@ -24,7 +24,7 @@ Your Instagram profile on 29 November 2026 showed 46 posts, 6,795 followers and 
 Tag every link you post so the dashboard can separate them:
 
 ```
-https://YOUR-SITE/court-updates/your-article?utm_source=instagram&utm_campaign=short-name
+https://YOUR-SITE/explained/your-article?utm_source=instagram&utm_campaign=short-name
 ```
 
 Use `utm_source` values `instagram`, `tiktok`, `facebook`, `whatsapp`, `linkedin`. Untagged links from in-app browsers usually show as "direct".

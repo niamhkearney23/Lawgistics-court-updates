@@ -1,94 +1,46 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
 /**
  * Seed content.
  *
- * EXAMPLE is a worked court update about a real Federal Court decision. It was drafted from
- * secondary commentary only: the drafter could not open the judgment or the commentary pages
- * themselves. It must be checked against the judgment by a person before it is published.
+ * LIBRARY EXPLAINERS (scripts/library-explainers.json) are public explainers about real decisions.
+ * Each was drafted by software from one page of the Lawgistics case library (lawgistics.my/court-updates),
+ * using only what that page says, and was then checked against the page by two independent checkers.
+ * The library pages themselves were prepared from the judgments and reviewed by a lawyer.
+ * These explainers are still drafts: a person must read each against the judgment before it is published.
  *
  * SAMPLE_EXPLAINERS and SAMPLE_WORKSHOPS are placeholders for previewing the design. They are
  * marked as sample content, are visible only in preview mode, and have not been legally reviewed.
  */
 
-export const EXAMPLE = {
-  article: {
-    kind: 'court_update',
-    slug: 'late-handover-clock-starts-at-booking-fee',
-    topic: 'renting-property',
-    hook: 'They paid a booking fee. The keys came late.',
-    title: 'Late handover? Count from the booking fee.',
-    dek: 'The Federal Court ruled in 2021 that where a developer took a booking fee, the time allowed for handing over a new home runs from that payment, not from the date on the sale and purchase agreement.',
-    court: 'Federal Court',
-    court_place: 'Putrajaya',
-    jurisdiction: 'Malaysia (Peninsular)',
-    case_name: 'PJD Regency Sdn Bhd v Tribunal Tuntutan Pembeli Rumah & Anor and other appeals',
-    case_ref: '[2021] 2 MLJ 60',
-    decision_date: '2021-01-19',
-    procedural_stage: 'final',
-    what_happened: `When you buy a home from a licensed developer in Peninsular Malaysia, the sale and purchase agreement is a standard form set by regulation: Schedule G for landed homes and Schedule H for strata units. The form fixes how long the developer has to hand over the property, known as delivering vacant possession. If the developer is late, the buyer is owed liquidated damages for the delay.
+const here = path.dirname(fileURLToPath(import.meta.url));
 
-The dispute was about when that period starts. Buyers had paid a booking fee before signing their agreements. When their homes were delivered late, they said the delay should be counted from the day the booking fee was paid. The developers said the period only began on the date of the signed agreement, which came later.
-
-The Court of Appeal had reached conflicting answers in different cases. Seven appeals, arising from three sets of cases, went to the Federal Court to settle the point.`,
-    decision: `On 19 January 2021 the Federal Court ruled for the buyers. Where a developer has collected a booking fee, the period for delivering vacant possession runs from the date the booking fee was paid, not from the date of the sale and purchase agreement. Damages for late delivery are calculated from the same starting point.
-
-The court began with the purpose of the housing laws. It treated the Housing Development (Control and Licensing) Act 1966 and its regulations as social legislation meant to protect homebuyers. The regulations prohibit developers from collecting booking fees, so a developer that took one could not rely on the later date printed in the agreement to give itself more time. The court followed earlier Supreme Court decisions that had taken the same approach.
-
-In two of the appeals the court also held that the certification referred to in the handover clause of Schedule H means the certificate of completion and compliance, not a certificate of practical completion.`,
-    record: `Argument: The buyers said the delivery period began on the date they paid the booking fee.
-Argument: The developers said it began on the date of the signed sale and purchase agreement.
-Law: The Housing Development (Control and Licensing) Regulations 1989 prohibit developers from collecting booking fees.
-Finding: Where a booking fee was paid, the time for delivering vacant possession runs from the date of that payment.
-Finding: The housing legislation is social legislation, to be read in a way that protects buyers.
-Unknown: How far the ruling reaches back to disputes that were decided or settled before January 2021.`,
-    why_it_matters: `The gap between paying a booking fee and signing the agreement can be weeks or months. Under this ruling, that gap counts. A home that looks as if it was delivered on time when measured from the agreement date may turn out to be late when measured from the booking fee. A home that was already late may be later still, and because damages build up over the period of delay, an earlier starting date can mean a larger sum.
-
-It also matters for evidence. If you paid a booking fee, the receipt or bank record showing the date of payment is the document that fixes the starting point. Keep it with your agreement.`,
-    limits: `- This decision is about homes bought from licensed developers under the statutory sale agreements in Peninsular Malaysia. Sabah and Sarawak have their own housing laws, and buying from a previous owner is a different situation.
-- It applies where a booking fee was actually paid before the agreement was signed. If you paid nothing before signing, the question does not arise.
-- How much anyone is owed depends on the purchase price, the length of the delay and the terms of the agreement.
-- Time limits apply to claims, both in the Tribunal for Homebuyer Claims and in court. This article cannot tell you whether a particular claim is still in time.
-- Commentators have disagreed about how far the ruling reaches back to disputes decided or settled before it was given.
-- The decision dates from 2021. Later cases may have refined it.`,
-    next_step_kind: 'workshop',
-    next_step_text: 'We are planning a practical session for homebuyers on late delivery and defects. Tell us if you would come.',
-  },
-  sources: [
-    {
-      source_type: 'secondary_commentary',
-      title: 'Federal Court: Time for delivery of vacant possession runs from date of payment of booking fee (Mondaq)',
-      url: 'https://www.mondaq.com/contracts-and-commercial-law/1039970/federal-court-time-for-delivery-of-vacant-possession-runs-from-date-of-payment-of-booking-fee',
-      note: 'Seen as a search summary only. Open and read before marking as checked.',
-    },
-    {
-      source_type: 'secondary_commentary',
-      title: 'Federal Court holds date of calculation of liquidated agreed damages begins from date of payment of booking fee (Rahmat Lim & Partners)',
-      url: 'https://rahmatlim.com/publication/articles/17822/federal-court-holds-date-of-calculation-of-liquidated-agreed-damages-begins-from-date-of-payment-of-booking-fee',
-      note: 'Seen as a search summary only. Open and read before marking as checked.',
-    },
-    {
-      source_type: 'secondary_commentary',
-      title: 'Housing developers beware: aftermath of PJD (Lexology)',
-      url: 'https://www.lexology.com/library/detail.aspx?g=61541225-5de3-4473-a290-28e04449f494',
-      note: 'Seen as a search summary only. Source for the note on disagreement about earlier disputes.',
-    },
-    {
-      source_type: 'secondary_news',
-      title: "LAD to be calculated from collection of 'booking fee': Federal Court (EdgeProp)",
-      url: 'https://www.edgeprop.my/content/1790141/lad-be-calculated-collection-%E2%80%98booking-fee%E2%80%99-%E2%80%94-federal-court',
-      note: 'Seen as a search summary only.',
-    },
-  ],
-  flags: [
-    {
-      flag_type: 'other',
-      note: 'The judgment itself has not been read. Obtain [2021] 2 MLJ 60 (or the grounds from the judiciary) and add it as a source. Confirm against it: the decision date, the number of appeals, the panel, the exact holding on booking fees, the Schedule H certificate point, and which Supreme Court cases were followed.',
-    },
-    {
-      flag_type: 'other',
-      note: 'Check for later developments since 2021 (Federal Court or Court of Appeal decisions, or amendments to the 1989 Regulations) and update "limits" accordingly.',
-    },
-  ],
-};
+/** Returns [{ article, sources, flags, verification }] or [] if the file is absent. */
+export function loadLibraryExplainers() {
+  const file = path.join(here, 'library-explainers.json');
+  if (!fs.existsSync(file)) return [];
+  return JSON.parse(fs.readFileSync(file, 'utf8')).map((x) => ({
+    article: x.article,
+    verification: x.verification || null,
+    sources: [
+      {
+        source_type: 'own_summary',
+        title: `Lawgistics case summary: ${x.article.case_name}`,
+        url: x.library_url,
+        note: 'The library summary this explainer was drafted from. It was prepared from the full judgment and reviewed by a lawyer.',
+      },
+    ],
+    flags: [
+      { flag_type: 'other', note: 'Drafted by software from the library summary only. Read it against the judgment itself, correct anything that differs, and add the judgment as a source.' },
+      { flag_type: 'uncertain_status', note: 'The library summary does not say whether this decision has been appealed. Check before publishing, and update the stage and the limits.' },
+      ...(x.verification && !x.verification.pass
+        ? [{ flag_type: 'other', note: `An independent check raised points to resolve: ${[...(x.verification.unsupported || []), ...(x.verification.misleading || [])].join(' | ') || x.verification.note}` }]
+        : []),
+    ],
+  }));
+}
 
 export const SAMPLE_EXPLAINERS = [
   {

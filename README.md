@@ -6,12 +6,19 @@ This repository contains the public website, the newsletter and workshop-interes
 
 It is separate from Lawgistics Australia and from the B2B practice operations offer.
 
+## How it relates to lawgistics.my
+
+The live site already has a searchable library of case summaries for lawyers at `lawgistics.my/court-updates`, and an Instagram account that tells the same stories to the public. This project is the public-facing layer between them: the Instagram stories in long form, with a newsletter and workshops.
+
+- **Design.** The public pages use the live site's own system: the same font files (Newsreader, Instrument Sans), colour tokens, rules, buttons, form fields, header, footer and line drawings. Each story opens with a navy cover built like an Instagram post cover (court and city, hook line, light periwinkle headline), so a reader who taps a post lands on something that looks like it. Photographs are rendered in the feed's navy duotone in CSS.
+- **Addresses.** Stories live at `/explained/…` so they cannot collide with the library's `/court-updates/…` addresses. `LIBRARY_URL` and `MAIN_SITE_URL` set where the links to the library and main site point.
+
 ## What is here
 
 | Area | What it does |
 | --- | --- |
 | Public site | Homepage with a lead story, court updates, "Can they do that?" explainers, topic pages (only topics with published articles appear), newsletter, workshops, legal help, about, privacy, corrections, RSS, sitemap. |
-| Article format | Hook line and headline in the same grammar as the Instagram post covers, court and city, summary, what happened, what the court decided or the current stage, a labelled record (alleged / argued / found / ordered / appeal), why it matters, limits, sources, dates, corrections, a next step. |
+| Article format | A cover in the grammar of the Instagram posts (court and city, hook line, headline), summary, what happened, what the court decided or the current stage, a labelled record (alleged / argued / found / ordered / appeal), why it matters, limits, sources, dates, corrections, a next step. |
 | Editorial workspace (`/admin`) | Draft → Source checked → Reviewed → Scheduled → Published. Sources with types, automatic and manual checks, review notes, full history, corrections and updates. |
 | Social drafts | For each reviewed article: Instagram carousel, Reel script, caption, newsletter paragraph. English and Bahasa Malaysia, reviewed separately. Carousel layout preview. Nothing is posted automatically. |
 | Newsletter | Signup with consent, topic preferences, unsubscribe, CSV export, an edition composer. |
@@ -68,7 +75,7 @@ src/social.js        template social drafts
 src/ai.js            optional Claude drafting and translation
 src/analytics.js     aggregate measurement
 scripts/             seed script and seed content
-public/              styles, fonts (SIL Open Font License), images
+public/              styles, fonts (the live site's files, SIL Open Font License), house line drawings
 test/                unit and end-to-end tests
 docs/                workshop proposal, 30-day experiment, launch checklist
 ```

@@ -41,6 +41,7 @@ CREATE TABLE IF NOT EXISTS articles (
   decision_date TEXT NOT NULL DEFAULT '',
   procedural_stage TEXT NOT NULL DEFAULT '',
   author TEXT NOT NULL DEFAULT '',
+  art TEXT NOT NULL DEFAULT '',
   image_path TEXT NOT NULL DEFAULT '',
   image_alt TEXT NOT NULL DEFAULT '',
   image_credit TEXT NOT NULL DEFAULT '',
@@ -226,6 +227,7 @@ export function openDb(file) {
 const ADDED_COLUMNS = [
   ['articles', 'hook', "TEXT NOT NULL DEFAULT ''"],
   ['articles', 'court_place', "TEXT NOT NULL DEFAULT ''"],
+  ['articles', 'art', "TEXT NOT NULL DEFAULT ''"],
 ];
 function migrate() {
   for (const [table, column, type] of ADDED_COLUMNS) {

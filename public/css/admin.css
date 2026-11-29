@@ -1,10 +1,10 @@
 /* Editorial workspace. Shares the publication's tokens; denser and plainer. */
-@font-face { font-family: 'Gloock'; src: url('/assets/fonts/gloock-latin-400-normal.woff2') format('woff2'); font-display: swap; }
-@font-face { font-family: 'Schibsted Grotesk'; src: url('/assets/fonts/schibsted-grotesk-latin-wght-normal.woff2') format('woff2'); font-weight: 400 900; font-display: swap; }
+@font-face { font-family: 'Newsreader'; src: url('/assets/fonts/Newsreader.woff2') format('woff2'); font-weight: 300 600; font-display: swap; }
+@font-face { font-family: 'Instrument Sans'; src: url('/assets/fonts/InstrumentSans.woff2') format('woff2'); font-weight: 400 700; font-display: swap; }
 :root {
   --ivory: #f4efe4; --paper: #fbf8f1; --white: #fffdf8; --ink: #15120e; --ink-soft: #4b453b; --ink-faint: #6b6457;
   --rule: rgba(21, 18, 14, 0.18); --accent: #c2371c; --accent-deep: #9c2a12; --ok: #2f6b3d; --warn-bg: #fff3ee;
-  --font-display: 'Gloock', Georgia, serif; --font-ui: 'Schibsted Grotesk', 'Helvetica Neue', Helvetica, sans-serif;
+  --font-display: 'Newsreader', Georgia, serif; --font-ui: 'Instrument Sans', -apple-system, 'Segoe UI', sans-serif;
   --s-1: 0.25rem; --s-2: 0.5rem; --s-3: 0.75rem; --s-4: 1rem; --s-5: 1.5rem; --s-6: 2rem; --radius: 2px;
 }
 *, *::before, *::after { box-sizing: border-box; }

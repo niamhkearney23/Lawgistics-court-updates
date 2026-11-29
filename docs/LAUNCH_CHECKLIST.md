@@ -7,12 +7,19 @@ Legal and regulatory items are flagged for you to confirm. They are prompts, not
 ## Must have
 
 ### 1. Your content
-- [ ] **Your existing court updates.** The Instagram feed shows the posts (for example the car park theft appeal, the AirAsia pilot dismissal, the MYAirline investors case, the hospital meal award, the contractor refund, the cloned car, the work laptop appeal). Only the cover lines are visible in a screenshot. To enter each one as an article I need its caption or script and the source: the judgment, the court's release, or the report it was written from. Each then goes through source check, review and approval like any other article.
-- [ ] **Original photographs.** The site renders any uploaded photograph in the feed's navy duotone automatically. Upload the original pictures used on the posts, without text, with a credit and licence note for each. Until then the preview uses low-resolution crops taken from the feed screenshot as placeholders; they are not in the repository.
+The live site already has a library of case summaries at `lawgistics.my/court-updates`, each checked against the judgment and reviewed by a named lawyer. This publication is the public-facing layer on top of it: the Instagram stories in long form.
+
+- [ ] **Explainers drafted from your library.** Sample explainers were drafted from decisions in the library, using only what each library page says, and each was fact-checked against that page twice by independent checkers. They are still drafts written by software. `npm run seed:example` adds them to the workspace as drafts with open checks. A person must read each against the judgment, put a named author on it, and approve it before it is published.
+- [ ] **The cases behind your Instagram posts.** The posts visible on the feed (the car park theft appeal, the AirAsia pilot, MYAirline, the hospital meal award, the cloned car, the contractor refund) are not in the library, so I could not source them. To publish those as explainers, enter each as a draft with its judgment or other source.
+- [ ] **Original photographs.** The site renders any uploaded photograph in the feed's navy duotone automatically. Upload the pictures used on the posts, without text, with a credit and licence note for each. The preview uses low-resolution crops from a screenshot of the feed as placeholders; they are not in the repository. Articles without a photograph show the house line drawing for their area.
 - [ ] **"In the news: the legal side".** The feed carries this series as well as court updates. The site has two article types at present: court updates and "Can they do that?". Say whether this series should be a third type.
-- [ ] **The existing page at lawgistics.my/court-updates.** The bio already links there. Court updates on this site live at `/court-updates`, so the link keeps working if this site takes over that address. Confirm whether it replaces the existing page or sits alongside it.
-- [ ] **The worked example.** `npm run seed:example` adds a draft about *PJD Regency Sdn Bhd v Tribunal Tuntutan Pembeli Rumah* (Federal Court, 2021). It was written from search summaries of secondary commentary. The judgment was not read and the commentary pages could not be opened. Before it is published: obtain the judgment, add it as a source, check every statement against it, check for later developments, and put a named author on it. The draft carries these as open checks. Once your own posts are entered, it can simply be deleted.
-- [ ] **Sample explainers.** The four "Can they do that?" samples are placeholders for design preview. They have not been legally reviewed. Rewrite or verify them before entering them as real drafts.
+- [ ] **Sample "Can they do that?" explainers.** The four hypotheticals are placeholders for preview. They have not been legally reviewed. Rewrite or verify them before entering them as real drafts.
+
+### 1b. Where this sits beside the live site
+- [ ] **Address.** The library owns `lawgistics.my/court-updates/…`. To avoid colliding with it, stories here live at `/explained/…` and hypotheticals at `/can-they-do-that/…`. Decide whether this runs on a subdomain (for example `read.lawgistics.my`) or under paths of the main domain.
+- [ ] **Hosting.** The live site is a static site with form handling by its host. This publication needs a Node.js server with a persistent disk for its database (subscribers, drafts, workflow history), so it cannot be deployed the same way. See Hosting below.
+- [ ] **Links both ways.** This site links to the library from its header, footer and About page (`LIBRARY_URL`). Add a link from the library and from the Instagram bio to this site once it is live. The bio currently points to the library.
+- [ ] **One newsletter list.** If the live site already collects email addresses anywhere, decide whether those lists are merged, and on what consent.
 
 ### 2. Who publishes
 - [ ] Legal name of the publishing entity (Settings → Publisher).
@@ -70,7 +77,7 @@ This is off by default. There is no referral-fee or fee-sharing feature in the s
 - [ ] `ANTHROPIC_API_KEY` for AI-assisted social drafts and Bahasa Malaysia translation. Run `npm install` first. Output is saved as an unreviewed draft. This path has not been run against the live service.
 - [ ] A named Bahasa Malaysia reviewer. Without AI, Bahasa Malaysia drafts keep the article text in English, marked `[TERJEMAH]`, for a person to translate.
 - [ ] Photography you own or have licensed. The design works without images. Each image needs alt text, a credit and a licence note before the article can pass the source check.
-- [ ] Brand files: the logo, the exact typefaces used on the posts and their licences, and the colour values. The site's colours were sampled from a screenshot of the feed and its typefaces are the closest open-licence matches; with the originals they can be made exact.
+- [ ] The typeface used on the Instagram covers, if it is not Newsreader. The site uses the live site's own fonts (Newsreader and Instrument Sans) and colours exactly; the navy and periwinkle of the covers were sampled from a screenshot of the feed.
 
 ## Later
 - Individual accounts and roles for several editors.
