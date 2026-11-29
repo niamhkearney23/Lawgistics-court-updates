@@ -25,7 +25,7 @@ export const os = {
   /** The pilot is sold on its own merits and must never be presented as a route into the software. */
   relationToPilot: [
     "The pilot and the software follow the same sequence: enquiry, conflict check, client, matter.",
-    "The workflow we agree with you, the fields in your enquiry register and your file-opening checklist are the same information the software asks for. A practice that has run the pilot has done the groundwork.",
+    "The workflow we agree with you, the fields in your enquiry register and your file-opening checklist cover the same ground the software is built around.",
     "Doing the pilot does not commit you to the software, and you do not need the software to benefit from the pilot.",
   ],
 } as const;

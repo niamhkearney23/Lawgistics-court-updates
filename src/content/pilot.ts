@@ -204,7 +204,7 @@ export const notYet = [
 export const afterwards = [
   {
     title: "Run it yourselves",
-    detail: "Everything is in your accounts and written down. Many practices will need nothing more from us.",
+    detail: "Everything is in your accounts and written down.",
   },
   {
     title: "Add monthly support",
@@ -212,7 +212,7 @@ export const afterwards = [
   },
   {
     title: "Ask to be considered for Lawgistics OS",
-    detail: "When the software opens to more firms, practices that have run this workflow will already have the groundwork in place. There is no obligation in either direction.",
+    detail: "The software is not yet available to firms. If you would like to be considered when it opens, tell us. There is no obligation in either direction.",
   },
 ] as const;
 
