@@ -129,7 +129,7 @@
   }
 
   .cta .title {
-    font-size: clamp(2.25rem, 11.6cqi, 4rem);
+    font-size: clamp(2rem, 10.2cqi, 3.5rem);
   }
 
   .cta .body {

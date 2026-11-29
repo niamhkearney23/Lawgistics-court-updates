@@ -581,14 +581,14 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   margin-top: var(--s-8);
-  border-top: 2px dotted var(--night-line);
-  border-left: 2px dotted var(--night-line);
+  border-top: 1.5px dotted var(--on-night-2);
+  border-left: 1.5px dotted var(--on-night-2);
 }
 
 .os .room2 {
   padding: var(--s-5);
-  border-right: 2px dotted var(--night-line);
-  border-bottom: 2px dotted var(--night-line);
+  border-right: 1.5px dotted var(--on-night-2);
+  border-bottom: 1.5px dotted var(--on-night-2);
 }
 
 .os .plannedTitle {
@@ -823,9 +823,14 @@
   margin-top: var(--s-4);
 }
 
+.os .shot {
+  max-width: 72rem;
+}
+
 .os .shot img {
   display: block;
-  width: 100%;
+  width: auto;
+  max-width: 100%;
   height: auto;
   border: 1px solid var(--night-line);
 }
@@ -873,22 +878,22 @@
 
 @media (prefers-reduced-motion: no-preference) {
   .os .play .lineIn {
-    animation: drawX 180ms var(--ease) both;
+    animation: drawX 180ms var(--ease) backwards;
     animation-delay: var(--d);
   }
 
   .os .play .lineOut {
-    animation: drawY 260ms var(--ease) both;
+    animation: drawY 260ms var(--ease) backwards;
     animation-delay: calc(var(--d) + 0.35s);
   }
 
   .os .play .node {
-    animation: appear 200ms var(--ease) both;
+    animation: appear 200ms var(--ease) backwards;
     animation-delay: calc(var(--d) + 0.12s);
   }
 
   .os .play .stepBody {
-    animation: appear 420ms var(--ease) both;
+    animation: appear 420ms var(--ease) backwards;
     animation-delay: calc(var(--d) + 0.2s);
   }
 }
@@ -1137,7 +1142,7 @@
   }
 
   .os .play .hop::after {
-    animation: drawY 220ms var(--ease) both;
+    animation: drawY 220ms var(--ease) backwards;
     animation-delay: var(--d);
   }
 

@@ -10,13 +10,13 @@ import { SurveyMotion } from "./survey-motion";
  * the movement: the markup, and the page without scripts, show every scrap already in its place.
  */
 const START: Record<string, { fx: number; fy: number; r: number; mx: number; mr: number }> = {
-  whatsapp: { fx: 0.58, fy: 0.04, r: 5, mx: 34, mr: 4 },
-  call: { fx: 0.84, fy: 0.62, r: -6, mx: 46, mr: -5 },
-  email: { fx: 0.12, fy: 0.5, r: -7, mx: 40, mr: -6 },
-  note: { fx: 0.46, fy: 0.68, r: 7, mx: 30, mr: 5 },
-  letter: { fx: 0.3, fy: 0.02, r: 9, mx: 38, mr: -5 },
-  sheet: { fx: 0.9, fy: 0.26, r: -10, mx: 44, mr: 4 },
-  task: { fx: 0.03, fy: 0.74, r: -4, mx: 36, mr: -3 },
+  whatsapp: { fx: 0.9, fy: 0.02, r: 5, mx: 34, mr: 4 },
+  call: { fx: 0.72, fy: 0.84, r: -6, mx: 46, mr: -5 },
+  email: { fx: 0.06, fy: 0.62, r: -7, mx: 40, mr: -6 },
+  note: { fx: 0.5, fy: 0.72, r: 7, mx: 30, mr: 5 },
+  letter: { fx: 0.3, fy: 0, r: 9, mx: 38, mr: -5 },
+  sheet: { fx: 0.62, fy: 0.04, r: -10, mx: 44, mr: 4 },
+  task: { fx: 0.93, fy: 0.86, r: -4, mx: 36, mr: -3 },
 };
 
 function Scrap({ fragment }: { fragment: Fragment }) {

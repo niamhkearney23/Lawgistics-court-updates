@@ -1,0 +1,696 @@
+/* Section 4: the pilot. A paper-white sheet; six weeks drawn as a plan. */
+
+.pilot {
+  padding: var(--s-10) 0;
+  background: var(--white);
+  scroll-margin-top: var(--header-h);
+}
+
+.pilot .head {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: var(--gutter);
+  align-items: end;
+}
+
+.pilot .kicker {
+  grid-column: 1 / -1;
+  margin-bottom: 22px;
+  color: var(--ink);
+}
+
+.pilot .title {
+  grid-column: 1 / 10;
+  margin-left: -0.02em;
+  font-family: var(--f-display);
+  font-stretch: var(--wide);
+  font-size: clamp(2.2rem, 7.6cqi, 7.6rem);
+  font-weight: 700;
+  letter-spacing: var(--track-display);
+  line-height: 0.9;
+  text-wrap: auto;
+}
+
+.pilot .line {
+  display: block;
+}
+
+.pilot .lede {
+  grid-column: 10 / 13;
+  padding-bottom: 8px;
+  font-size: 1.0625rem;
+  line-height: 1.45;
+}
+
+.pilot .facts {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: var(--gutter);
+  align-items: start;
+  margin-top: var(--s-8);
+  padding-top: 18px;
+  border-top: 1px solid var(--ink);
+}
+
+.pilot .fact {
+  grid-column: span 3;
+  max-width: 17.5rem;
+  color: var(--ink-2);
+  font-size: 1rem;
+  line-height: 1.4;
+}
+
+.pilot .factBig {
+  color: var(--ink);
+  font-family: var(--f-display);
+  font-stretch: var(--wide);
+  font-size: 2rem;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+
+/* ------------------------------------------------------------ the six weeks */
+
+.pilot .build {
+  margin-top: var(--s-9);
+}
+
+.pilot .key {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: var(--s-5);
+  color: var(--ink-2);
+  font-family: var(--f-mono);
+  font-size: var(--t-mono);
+}
+
+.pilot .keyChip {
+  width: 22px;
+  height: 12px;
+  border: 1px solid var(--ink);
+  border-top-width: 4px;
+  background: var(--paper);
+}
+
+.pilot .drawing {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-rows: auto auto repeat(5, auto);
+}
+
+.pilot .weeks,
+.pilot .journey,
+.pilot .phase {
+  display: contents;
+}
+
+/* week gridlines, behind everything */
+.pilot .gridlines {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  pointer-events: none;
+}
+
+.pilot .gridlines span {
+  border-left: 1px solid var(--line);
+}
+
+.pilot .gridlines span:last-child {
+  border-right: 1px solid var(--line);
+}
+
+.pilot .weeks li {
+  position: relative;
+  grid-row: 2;
+  padding: 12px 0 0 9px;
+  border-top: 2px solid var(--ink);
+  color: var(--ink-2);
+  font-family: var(--f-mono);
+  font-size: var(--t-mono);
+  letter-spacing: var(--track-mono);
+  text-transform: uppercase;
+}
+
+.pilot .weeks li:nth-child(1) {
+  grid-column: 1;
+}
+
+.pilot .weeks li:nth-child(2) {
+  grid-column: 2;
+}
+
+.pilot .weeks li:nth-child(3) {
+  grid-column: 3;
+}
+
+.pilot .weeks li:nth-child(4) {
+  grid-column: 4;
+}
+
+.pilot .weeks li:nth-child(5) {
+  grid-column: 5;
+}
+
+.pilot .weeks li:nth-child(6) {
+  grid-column: 6;
+}
+
+.pilot .weeks li::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 22px;
+  border-left: 1px solid var(--ink);
+}
+
+.pilot .weeks li:last-child::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  height: 22px;
+  border-left: 1px solid var(--ink);
+}
+
+/* what you keep: objects hung from the axis at the week each arrives */
+.pilot .keeps {
+  position: relative;
+  z-index: 1;
+  grid-row: 1;
+  align-self: end;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 0 14px 0 0;
+}
+
+.pilot .week1 {
+  grid-column: 1;
+}
+
+.pilot .week2 {
+  grid-column: 2;
+}
+
+.pilot .week6 {
+  grid-column: 6;
+  padding: 0 0 0 14px;
+}
+
+.pilot .keep {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 6px;
+  min-height: 64px;
+  padding: 9px 12px 10px;
+  border: 1px solid var(--ink);
+  border-top-width: 4px;
+  background: var(--paper);
+}
+
+.pilot .keep + .keep {
+  border-top-width: 4px;
+  margin-top: -1px;
+}
+
+.pilot .keepName {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.22;
+}
+
+.pilot .keepForm {
+  color: var(--ink-3);
+  font-family: var(--f-mono);
+  font-size: var(--t-mono);
+  letter-spacing: 0.02em;
+}
+
+/* phases: a bar for a span of weeks, a mark for a moment, the words beside them */
+.pilot .phase > :not(.keeps) {
+  grid-row: calc(var(--lane) + 2);
+}
+
+.pilot .bar {
+  position: relative;
+  z-index: 1;
+  grid-column: calc(var(--from) + 1) / calc(var(--to) + 1);
+  align-self: start;
+  height: 0;
+  margin-top: 9px;
+  border-top: 3px solid var(--ink);
+}
+
+.pilot .bar::before,
+.pilot .bar::after {
+  content: "";
+  position: absolute;
+  top: -9px;
+  height: 15px;
+  border-left: 2px solid var(--ink);
+}
+
+.pilot .bar::before {
+  left: 0;
+}
+
+.pilot .bar::after {
+  right: 0;
+}
+
+.pilot .barUse {
+  border-top: 4px solid var(--accent);
+}
+
+.pilot .barUse::before,
+.pilot .barUse::after {
+  border-left-color: var(--accent);
+  top: -10px;
+}
+
+.pilot .checkin {
+  position: absolute;
+  top: -9px;
+  width: 14px;
+  height: 14px;
+  margin-left: -7px;
+  border: 3px solid var(--accent);
+  border-radius: 50%;
+  background: var(--white);
+}
+
+.pilot .checkin span {
+  position: absolute;
+  top: 22px;
+  left: 50%;
+  color: var(--ink-2);
+  font-family: var(--f-mono);
+  font-size: var(--t-mono);
+  font-style: normal;
+  letter-spacing: var(--track-mono);
+  text-transform: uppercase;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+
+.pilot .mark {
+  position: relative;
+  z-index: 2;
+  grid-column: calc(var(--c) + 1);
+  justify-self: start;
+  width: 13px;
+  height: 13px;
+  margin: 3px 0 0 -7px;
+  background: var(--ink);
+  transform: rotate(45deg);
+}
+
+.pilot .markEnd {
+  justify-self: end;
+  margin: 3px -7px 0 0;
+}
+
+.pilot .text {
+  position: relative;
+  z-index: 1;
+  grid-column: var(--t0) / var(--t1);
+  align-self: start;
+  padding: 0 16px 26px;
+  background: var(--white);
+}
+
+.pilot .text > * {
+  max-width: 30rem;
+}
+
+.pilot .review .text,
+.pilot .design .text {
+  padding-left: 18px;
+}
+
+.pilot .live .text {
+  padding-left: 30px;
+}
+
+.pilot .use .text {
+  padding-right: 26px;
+  padding-left: 0;
+}
+
+.pilot .next .text {
+  padding-right: 30px;
+}
+
+.pilot .next .text > * {
+  margin-left: auto;
+  text-align: right;
+}
+
+.pilot .when {
+  min-height: 18px;
+  color: var(--ink-3);
+  font-family: var(--f-mono);
+  font-size: var(--t-mono);
+  letter-spacing: var(--track-mono);
+  line-height: 1.4;
+  text-transform: uppercase;
+}
+
+.pilot .phaseTitle {
+  margin-top: 6px;
+  font-family: var(--f-display);
+  font-stretch: 118%;
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  text-wrap: auto;
+}
+
+.pilot .detail {
+  margin-top: 8px;
+  color: var(--ink-2);
+  font-size: 0.9375rem;
+  line-height: 1.45;
+}
+
+/* ------------------------------------------------------------ what it is meant to change, what it is not */
+
+.pilot .close {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: var(--gutter);
+  align-items: start;
+  margin-top: var(--s-10);
+}
+
+.pilot .intent {
+  grid-column: 1 / 10;
+}
+
+.pilot .intentList {
+  margin-top: var(--s-4);
+}
+
+.pilot .intentList li {
+  font-family: var(--f-display);
+  font-stretch: var(--wide);
+  font-size: clamp(1.5rem, 3.1cqi, 3rem);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1.08;
+}
+
+.pilot .intentList li + li {
+  margin-top: 10px;
+}
+
+.pilot .honest {
+  margin-top: var(--s-6);
+  color: var(--ink-2);
+  font-size: 1.0625rem;
+}
+
+.pilot .side {
+  grid-column: 10 / 13;
+}
+
+.pilot .isNot {
+  margin-top: var(--s-4);
+  font-size: 1.0625rem;
+}
+
+.pilot .isNot li {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+}
+
+.pilot .isNot li + li {
+  margin-top: 6px;
+}
+
+.pilot .isNot li::before {
+  content: "\00D7";
+  color: var(--ink-3);
+  font-family: var(--f-mono);
+}
+
+.pilot .actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--s-1);
+  margin-top: var(--s-7);
+}
+
+.pilot .actions :global(.lg-btn) {
+  width: 100%;
+}
+
+/* ------------------------------------------------------------ between desktop and phone */
+
+@media (max-width: 1099px) {
+  .pilot .title {
+    grid-column: 1 / -1;
+  }
+
+  .pilot .lede {
+    grid-column: 1 / 9;
+    margin-top: var(--s-5);
+  }
+
+  .pilot .fact {
+    grid-column: span 6;
+    margin-bottom: var(--s-4);
+  }
+
+  .pilot .intent {
+    grid-column: 1 / -1;
+  }
+
+  .pilot .side {
+    grid-column: 1 / 8;
+    margin-top: var(--s-7);
+  }
+
+  .pilot .keep {
+    padding: 8px 10px 9px;
+  }
+
+  .pilot .keepName {
+    font-size: 0.875rem;
+  }
+
+  .pilot .detail {
+    font-size: 0.875rem;
+  }
+}
+
+/* ------------------------------------------------------------ phone: the six weeks run down the page */
+
+@media (max-width: 719px) {
+  .pilot .head {
+    display: block;
+  }
+
+  .pilot .title {
+    font-size: clamp(1.9rem, 10.6cqi, 4rem);
+  }
+
+  .pilot .lede {
+    margin-top: 20px;
+  }
+
+  .pilot .facts {
+    grid-template-columns: 1fr 1fr;
+    row-gap: 14px;
+    margin-top: var(--s-7);
+  }
+
+  .pilot .fact {
+    grid-column: 1 / -1;
+    margin: 0;
+  }
+
+  .pilot .factBig {
+    grid-column: span 1;
+    font-size: 1.5rem;
+  }
+
+  .pilot .build {
+    margin-top: var(--s-8);
+  }
+
+  .pilot .key {
+    align-items: flex-start;
+  }
+
+  .pilot .keyChip {
+    flex: none;
+    margin-top: 3px;
+  }
+
+  .pilot .drawing {
+    display: block;
+  }
+
+  .pilot .gridlines,
+.pilot .weeks {
+    display: none;
+  }
+
+  .pilot .journey {
+    display: block;
+  }
+
+  .pilot .phase {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    padding: 0 0 32px 26px;
+    border-left: 2px solid var(--ink);
+  }
+
+  .pilot .phase::before {
+    content: "";
+    position: absolute;
+    top: 8px;
+    left: -8px;
+    width: 14px;
+    border-top: 2px solid var(--ink);
+  }
+
+  .pilot .phase:last-child {
+    padding-bottom: 0;
+  }
+
+  .pilot .use {
+    padding-left: 24px;
+    border-left: 4px solid var(--accent);
+  }
+
+  .pilot .use::before {
+    left: -9px;
+    border-top-color: var(--accent);
+  }
+
+  .pilot .phase > :not(.keeps) {
+    grid-row: auto;
+  }
+
+  .pilot .text,
+.pilot .live .text,
+.pilot .use .text,
+.pilot .next .text,
+.pilot .review .text,
+.pilot .design .text {
+    order: 1;
+    padding: 0;
+    background: none;
+  }
+
+  .pilot .text > * {
+    max-width: none;
+  }
+
+  .pilot .next .text > * {
+    margin-left: 0;
+    text-align: left;
+  }
+
+  .pilot .keeps,
+.pilot .week6 {
+    order: 2;
+    gap: 6px;
+    margin-top: 12px;
+    padding: 0;
+  }
+
+  .pilot .keep {
+    flex-direction: row;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 0;
+  }
+
+  .pilot .keep + .keep {
+    margin-top: 0;
+  }
+
+  .pilot .keepForm {
+    flex: none;
+    text-align: right;
+  }
+
+  .pilot .mark {
+    display: none;
+  }
+
+  .pilot .bar {
+    display: none;
+  }
+
+  .pilot .barUse {
+    position: static;
+    order: 3;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 16px;
+    height: auto;
+    margin: 12px 0 0;
+    border: 0;
+  }
+
+  .pilot .barUse::before,
+.pilot .barUse::after {
+    content: none;
+  }
+
+  .pilot .checkin {
+    position: static;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    width: auto;
+    height: auto;
+    margin: 0;
+    border: 0;
+    background: none;
+    border-radius: 0;
+  }
+
+  .pilot .checkin::before {
+    content: "";
+    width: 12px;
+    height: 12px;
+    border: 3px solid var(--accent);
+    border-radius: 50%;
+  }
+
+  .pilot .checkin span {
+    position: static;
+    transform: none;
+  }
+
+  .pilot .close {
+    display: block;
+    margin-top: var(--s-8);
+  }
+
+  .pilot .side {
+    margin-top: var(--s-7);
+  }
+
+  .pilot .intentList li {
+    font-size: 1.5rem;
+  }
+}

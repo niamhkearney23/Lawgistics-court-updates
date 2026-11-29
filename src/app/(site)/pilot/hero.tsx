@@ -35,7 +35,9 @@ export function Hero() {
     <section className={styles.hero} data-section="hero" aria-labelledby="pilot-title">
       <div className="lg-wrap">
         <div className={styles.topline}>
-          <StatusTag status="now" />
+          <span className={styles.tag}>
+            <StatusTag status="now" />
+          </span>
           <p className="lg-label">The offer</p>
         </div>
 

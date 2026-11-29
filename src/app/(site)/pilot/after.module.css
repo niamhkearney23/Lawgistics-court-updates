@@ -85,7 +85,7 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  padding: 0 0 var(--s-6) calc(var(--s-9) + var(--s-5));
+  padding: 0 0 var(--s-8) calc(var(--s-9) + var(--s-5));
 }
 
 .after .route:last-child {
@@ -147,16 +147,23 @@
   max-width: 14em;
   margin-top: calc(var(--y) - 0.55em);
   font-family: var(--f-display);
-  font-size: clamp(1.5rem, 3cqi, 2.75rem);
+  font-size: clamp(1.5rem, 3.4cqi, 3.25rem);
   font-stretch: var(--wide);
   font-weight: 700;
   letter-spacing: var(--track-display);
   line-height: 1;
 }
 
-.after .route :global(.lg-link),
-.after .route :global([class*="chip"]) {
+.after .route :global(.lg-link) {
   margin-top: var(--s-3);
+}
+
+.after .tag {
+  margin-top: var(--s-3);
+}
+
+.after .tag > span {
+  font-size: var(--t-mono);
 }
 
 .after .routeText {
@@ -165,6 +172,35 @@
   color: var(--ink-2);
   font-size: var(--t-body);
   line-height: 1.55;
+}
+
+/* Where subgrid is available the rows take their own height and the junction sits level with the middle route. */
+@supports (grid-template-rows: subgrid) {
+  @media (min-width: 62rem) {
+    .after .routes {
+      display: grid;
+      grid-template-columns: var(--from) minmax(0, 1fr);
+      grid-template-rows: auto auto auto;
+    }
+
+    .after .list {
+      grid-column: 2;
+      grid-row: 1 / 4;
+      grid-template-rows: subgrid;
+      grid-auto-rows: auto;
+      margin-left: 0;
+    }
+
+    .after .from {
+      position: relative;
+      top: auto;
+      left: auto;
+      grid-column: 1;
+      grid-row: 2;
+      width: auto;
+      margin-top: var(--y);
+    }
+  }
 }
 
 @media (max-width: 62rem) {
@@ -211,7 +247,7 @@
   }
 
   .after .branch {
-    width: calc(var(--s-8) - var(--s-4));
+    width: calc(var(--s-8) - var(--s-5));
   }
 }
 
@@ -222,7 +258,7 @@
   }
 
   .after .branch {
-    width: calc(var(--s-7) - var(--s-3));
+    width: calc(var(--s-7) - var(--s-5) - 2px);
   }
 
   .after .routeTitle {

@@ -68,7 +68,11 @@ export function Scope() {
                   <li key={line} className={isOs ? styles.os : undefined}>
                     <Open />
                     <span className={styles.outText}>
-                      {isOs ? <StatusTag status="testing" label="In development" /> : null}
+                      {isOs ? (
+                        <span className={styles.tag}>
+                          <StatusTag status="testing" label="In development" />
+                        </span>
+                      ) : null}
                       {line}
                     </span>
                   </li>

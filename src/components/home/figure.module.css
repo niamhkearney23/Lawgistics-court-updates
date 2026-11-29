@@ -1,0 +1,199 @@
+/* Drawings: linework classes shared by every figure. Solid is available now, dashed is in development, dotted is by conversation. */
+
+.fig {
+  position: relative;
+  width: 100%;
+}
+
+.fig svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.fig svg * {
+  vector-effect: non-scaling-stroke;
+}
+
+.fig .tag {
+  position: absolute;
+  color: var(--ink);
+  font-family: var(--f-mono);
+  font-size: var(--t-mono);
+  font-weight: 500;
+  letter-spacing: var(--track-mono);
+  line-height: 1.25;
+  text-transform: uppercase;
+  white-space: nowrap;
+  transform: translate(var(--tx, 0), -50%);
+}
+
+.fig .tag[data-a="middle"] {
+  --tx: -50%;
+  text-align: center;
+}
+
+.fig .tag[data-a="end"] {
+  --tx: -100%;
+  text-align: right;
+}
+
+.fig .tag[data-wrap] {
+  white-space: normal;
+  text-wrap: balance;
+}
+
+.fig .muted {
+  color: var(--ink-3);
+  font-weight: 400;
+}
+
+/* walls: heavy, mitred, like a plan */
+.fig .wall {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 6;
+  stroke-linejoin: miter;
+}
+
+.fig .thin {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1;
+}
+
+.fig .thinFill {
+  fill: var(--paper);
+  stroke: var(--ink);
+  stroke-width: 1;
+}
+
+.fig .site {
+  fill: none;
+  stroke: var(--ink-3);
+  stroke-width: 1;
+  stroke-dasharray: 2 7;
+}
+
+.fig .dim {
+  fill: none;
+  stroke: var(--ink-3);
+  stroke-width: 1;
+}
+
+.fig .lead {
+  fill: none;
+  stroke: var(--ink-3);
+  stroke-width: 1;
+}
+
+/* the live route: the one place the accent is used in a drawing */
+.fig .live {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 3;
+  stroke-linejoin: round;
+}
+
+.fig .stop {
+  fill: var(--paper);
+  stroke: var(--accent);
+  stroke-width: 3;
+}
+
+.fig .arrive {
+  fill: var(--accent);
+  stroke: var(--accent);
+  stroke-width: 3;
+}
+
+.fig .yet {
+  fill: var(--paper);
+  stroke: var(--accent);
+  stroke-width: 2;
+  stroke-dasharray: 3 3;
+}
+
+.fig .tangle {
+  fill: none;
+  stroke: var(--ink-3);
+  stroke-width: 1;
+  stroke-dasharray: 3 4;
+}
+
+/* Lawgistics OS: drawn dashed, because it is in development */
+.fig .plate {
+  fill: var(--paper);
+  stroke: var(--ink);
+  stroke-width: 1.25;
+  stroke-dasharray: 5 4;
+}
+
+.fig .post {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1;
+  stroke-dasharray: 2 4;
+}
+
+/* Cloak: drawn solid, because it is available */
+.fig .sheet {
+  fill: var(--white);
+  stroke: var(--ink);
+  stroke-width: 2.5;
+  stroke-linejoin: miter;
+}
+
+.fig .redact {
+  fill: var(--ink);
+  stroke: none;
+}
+
+.fig .seat {
+  fill: var(--ink);
+  stroke: var(--ink);
+  stroke-width: 1;
+}
+
+.fig .seatPreview {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.25;
+  stroke-dasharray: 2.5 2;
+}
+
+.fig .lectern {
+  fill: var(--ink);
+  stroke: none;
+}
+
+/* business growth: by conversation, so dotted */
+.fig .stub {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.fig .node {
+  fill: var(--ink);
+  stroke: var(--ink);
+  stroke-width: 1.5;
+}
+
+.fig .branch {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2;
+  stroke-dasharray: 0.1 6;
+  stroke-linecap: round;
+}
+
+.fig .open {
+  fill: var(--paper);
+  stroke: var(--ink);
+  stroke-width: 2;
+  stroke-dasharray: 0.1 4;
+  stroke-linecap: round;
+}

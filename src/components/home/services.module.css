@@ -1,0 +1,180 @@
+/* Section 3: five drawings on a staggered sheet. */
+
+.services {
+  padding: var(--s-10) 0;
+}
+
+.services .title {
+  max-width: 15em;
+  margin-left: -0.04em;
+  font-family: var(--f-display);
+  font-stretch: var(--wide);
+  font-size: clamp(2.125rem, 5cqi, 5rem);
+  font-weight: 700;
+  letter-spacing: var(--track-display);
+  line-height: 0.95;
+  text-wrap: auto;
+}
+
+.services .items {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: var(--gutter);
+  row-gap: var(--s-9);
+  align-items: start;
+  margin-top: var(--s-9);
+}
+
+.services .item {
+  min-width: 0;
+}
+
+.services .drawing {
+  min-width: 0;
+}
+
+.services .words {
+  max-width: 30rem;
+  margin-top: var(--s-5);
+}
+
+.services .status {
+  margin-bottom: 14px;
+}
+
+.services .name {
+  font-family: var(--f-display);
+  font-stretch: 118%;
+  font-size: var(--t-h3);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.08;
+  text-wrap: auto;
+}
+
+.services .line {
+  margin-top: 12px;
+  font-size: 1.0625rem;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.services .detail {
+  margin-top: 8px;
+  color: var(--ink-2);
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+.services .link {
+  margin-top: 6px;
+}
+
+/* placements */
+
+.services .starting {
+  grid-column: 1 / 6;
+}
+
+.services .improving {
+  grid-column: 7 / 13;
+  margin-top: var(--s-9);
+}
+
+.services .technology {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: end;
+}
+
+.services .technology .drawing {
+  grid-column: 1 / 9;
+}
+
+.services .technology .words {
+  grid-column: 9 / 13;
+  margin-top: 0;
+  padding-bottom: 8px;
+}
+
+.services .pair {
+  display: grid;
+  grid-template-columns: 420fr 220fr;
+  column-gap: var(--s-6);
+  align-items: end;
+}
+
+.services .training {
+  grid-column: 2 / 8;
+}
+
+.services .growth {
+  grid-column: 9 / 13;
+  margin-top: var(--s-10);
+}
+
+@media (max-width: 1099px) {
+  .services .starting {
+    grid-column: 1 / 7;
+  }
+
+  .services .improving {
+    grid-column: 7 / 13;
+    margin-top: var(--s-8);
+  }
+
+  .services .technology .drawing {
+    grid-column: 1 / 13;
+  }
+
+  .services .technology .words {
+    grid-column: 1 / 9;
+    margin-top: var(--s-5);
+    padding-bottom: 0;
+  }
+
+  .services .training {
+    grid-column: 1 / 8;
+  }
+
+  .services .growth {
+    grid-column: 8 / 13;
+    margin-top: var(--s-9);
+  }
+}
+
+@media (max-width: 719px) {
+  .services .items {
+    display: block;
+    margin-top: var(--s-8);
+  }
+
+  .services .item {
+    display: block;
+  }
+
+  .services .item + .item {
+    margin-top: var(--s-8);
+  }
+
+  .services .improving,
+.services .growth {
+    margin-top: var(--s-8);
+  }
+
+  .services .words,
+.services .technology .words {
+    max-width: none;
+    margin-top: var(--s-4);
+    padding-bottom: 0;
+  }
+
+  .services .name {
+    font-size: 1.5rem;
+  }
+
+  .services .pair {
+    column-gap: var(--s-4);
+  }
+}

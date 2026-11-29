@@ -121,6 +121,10 @@
   gap: var(--s-2);
 }
 
+.scope .tag > span {
+  font-size: var(--t-mono);
+}
+
 .scope .mark {
   width: 20px;
   height: 20px;

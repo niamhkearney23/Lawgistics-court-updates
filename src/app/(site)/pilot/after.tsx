@@ -34,7 +34,11 @@ export function After() {
                 <li key={route.title} className={`${styles.route} ${os ? styles.dashed : ""}`}>
                   <span className={styles.branch} aria-hidden="true" />
                   <h3 className={styles.routeTitle}>{route.title}</h3>
-                  {os ? <StatusTag status="testing" label="In development" /> : null}
+                  {os ? (
+                    <span className={styles.tag}>
+                      <StatusTag status="testing" label="In development" />
+                    </span>
+                  ) : null}
                   <p className={styles.routeText}>{route.detail}</p>
                   {os ? (
                     <Link className="lg-link" href="/os">

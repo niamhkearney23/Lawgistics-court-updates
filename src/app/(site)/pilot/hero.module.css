@@ -3,6 +3,10 @@
   background: var(--paper);
 }
 
+.hero .tag > span {
+  font-size: var(--t-mono);
+}
+
 .hero .topline {
   display: flex;
   flex-wrap: wrap;
