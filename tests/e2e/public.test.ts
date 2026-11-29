@@ -53,9 +53,12 @@ describe("public pages", () => {
     const { context, page } = await openPage();
     for (const path of ["/", "/pilot", "/os", "/about"]) {
       await page.goto(path);
-      const hrefs = await page.locator("main a.button").evaluateAll((links) => links.map((link) => link.getAttribute("href")));
-      expect(hrefs.length, `${path} has no call to action in the page body`).toBeGreaterThan(0);
-      expect(new Set(hrefs), `${path} has competing calls to action`).toEqual(new Set(["/discuss"]));
+      const calls = await page.locator("main [data-cta]").evaluateAll((links) => links.map((link) => link.getAttribute("href")));
+      expect(calls.length, `${path} has no call to action in the page body`).toBeGreaterThan(0);
+      expect(new Set(calls), `${path} has a call to action that does not lead to the form`).toEqual(new Set(["/discuss"]));
+      // Anything styled as a button must be that one action. Other links are plain links.
+      const buttons = await page.locator("main a.lg-btn").evaluateAll((links) => links.map((link) => link.getAttribute("href")));
+      for (const href of buttons) expect(href, `${path} has a button that competes with the enquiry action`).toBe("/discuss");
     }
     await context.close();
   });
