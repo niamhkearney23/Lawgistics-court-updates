@@ -22,6 +22,7 @@ CREATE TABLE IF NOT EXISTS articles (
   slug TEXT NOT NULL UNIQUE,
   kind TEXT NOT NULL DEFAULT 'court_update',
   status TEXT NOT NULL DEFAULT 'draft',
+  hook TEXT NOT NULL DEFAULT '',
   title TEXT NOT NULL DEFAULT '',
   dek TEXT NOT NULL DEFAULT '',
   what_happened TEXT NOT NULL DEFAULT '',
@@ -33,6 +34,7 @@ CREATE TABLE IF NOT EXISTS articles (
   next_step_text TEXT NOT NULL DEFAULT '',
   topic TEXT NOT NULL DEFAULT '',
   court TEXT NOT NULL DEFAULT '',
+  court_place TEXT NOT NULL DEFAULT '',
   jurisdiction TEXT NOT NULL DEFAULT 'Malaysia',
   case_name TEXT NOT NULL DEFAULT '',
   case_ref TEXT NOT NULL DEFAULT '',
@@ -216,7 +218,20 @@ export function openDb(file) {
   statements.clear();
   db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000;');
   db.exec(SCHEMA);
+  migrate();
   return db;
+}
+
+/** Add columns introduced after a database was first created. Safe to run on every start. */
+const ADDED_COLUMNS = [
+  ['articles', 'hook', "TEXT NOT NULL DEFAULT ''"],
+  ['articles', 'court_place', "TEXT NOT NULL DEFAULT ''"],
+];
+function migrate() {
+  for (const [table, column, type] of ADDED_COLUMNS) {
+    const has = db.prepare(`PRAGMA table_info(${table})`).all().some((c) => c.name === column);
+    if (!has) db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${type}`);
+  }
 }
 
 function stmt(sql) {

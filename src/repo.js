@@ -34,15 +34,15 @@ export function allSettings() {
 /* ---------- articles ---------- */
 
 const EDITABLE = [
-  'kind', 'title', 'dek', 'what_happened', 'decision', 'why_it_matters', 'limits', 'record',
-  'next_step_kind', 'next_step_text', 'topic', 'court', 'jurisdiction', 'case_name', 'case_ref',
+  'kind', 'hook', 'title', 'dek', 'what_happened', 'decision', 'why_it_matters', 'limits', 'record',
+  'next_step_kind', 'next_step_text', 'topic', 'court', 'court_place', 'jurisdiction', 'case_name', 'case_ref',
   'decision_date', 'procedural_stage', 'author', 'image_alt', 'image_credit', 'image_licence',
   'seo_title', 'seo_description',
 ];
 /** Fields whose change after review means the review no longer covers the text. */
 const SUBSTANTIVE = [
-  'kind', 'title', 'dek', 'what_happened', 'decision', 'why_it_matters', 'limits', 'record',
-  'court', 'case_name', 'case_ref', 'decision_date', 'procedural_stage', 'next_step_text',
+  'kind', 'hook', 'title', 'dek', 'what_happened', 'decision', 'why_it_matters', 'limits', 'record',
+  'court', 'court_place', 'case_name', 'case_ref', 'decision_date', 'procedural_stage', 'next_step_text',
 ];
 
 function cleanArticleInput(input) {

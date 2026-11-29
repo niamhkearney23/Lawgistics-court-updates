@@ -4,11 +4,13 @@ import { TOPIC_BY_SLUG } from '../constants.js';
 import { fmtWeekday } from '../format.js';
 
 export const SITE_NAME = 'Lawgistics Malaysia';
-export const TAGLINE = 'What happened in court, and why it might matter to you.';
+export const TAGLINE = 'Malaysian court cases, explained simply.';
+export const STANDING_NOTE = 'Not legal advice. Decisions may be under appeal.';
+export const QUESTION = 'What happened in court, and why it might matter to you.';
 export const PROMISE = 'Selected Malaysian legal developments, explained simply.';
 
 export function layout({ title, description = TAGLINE, path = '/', body, topics = [], og = {}, ld = null, noindex = false, banner = null, bodyClass = '' }) {
-  const fullTitle = title ? `${title} | ${SITE_NAME}` : `${SITE_NAME}: court updates, explained`;
+  const fullTitle = title ? `${title} | ${SITE_NAME}` : `${SITE_NAME}: ${TAGLINE}`;
   const url = config.siteUrl + path;
   const image = og.image ? (og.image.startsWith('http') ? og.image : config.siteUrl + og.image) : `${config.siteUrl}/assets/img/og-default.png`;
   const navTopics = topics.map((slug) => TOPIC_BY_SLUG[slug]).filter(Boolean);
@@ -50,12 +52,12 @@ ${banner ? html`<p class="notice notice--preview" role="note">${banner}</p>` : '
   <div class="wrap">
     <p class="mast__date">${fmtWeekday(new Date().toISOString())}</p>
     <a class="mast__brand" href="/" aria-label="${SITE_NAME} home"><span class="mast__name">Lawgistics</span><span class="mast__country">Malaysia</span></a>
-    <p class="mast__tag">Court updates, explained.</p>
+    <p class="mast__tag">${TAGLINE}</p>
   </div>
   <nav class="nav" aria-label="Sections">
     <div class="wrap nav__inner">
       <ul class="nav__list">
-        <li><a href="/updates"${here('/updates')}>Court updates</a></li>
+        <li><a href="/court-updates"${here('/court-updates')}>Court updates</a></li>
         <li><a href="/can-they-do-that"${here('/can-they-do-that')}>Can they do that?</a></li>
         ${navTopics.map((t) => html`<li class="nav__topic"><a href="/topics/${t.slug}"${here('/topics/' + t.slug)}>${t.name}</a></li>`)}
         <li><a href="/workshops"${here('/workshops')}>Workshops</a></li>
@@ -72,12 +74,12 @@ ${body}
     <div class="foot__about">
       <p class="foot__brand">Lawgistics <span>Malaysia</span></p>
       <p>${TAGLINE}</p>
-      <p class="foot__small">We publish general information about the law in Malaysia. It is not legal advice, and one court decision on its own facts does not decide your situation.</p>
+      <p class="foot__small">${STANDING_NOTE} We publish general information about the law in Malaysia, and one court decision on its own facts does not decide your situation.</p>
     </div>
     <nav aria-label="Read">
       <h2 class="foot__h">Read</h2>
       <ul>
-        <li><a href="/updates">Court updates</a></li>
+        <li><a href="/court-updates">Court updates</a></li>
         <li><a href="/can-they-do-that">Can they do that?</a></li>
         ${navTopics.map((t) => html`<li><a href="/topics/${t.slug}">${t.name}</a></li>`)}
         <li><a href="/feed.xml">RSS feed</a></li>

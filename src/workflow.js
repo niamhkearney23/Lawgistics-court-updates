@@ -92,6 +92,7 @@ function contentProblems(article) {
   need('topic', 'Topic');
   if (article.title && article.title.length > 110) p.push('Headline is longer than 110 characters.');
   if (article.dek && article.dek.length > 300) p.push('Summary is longer than 300 characters.');
+  if (article.hook && article.hook.length > 90) p.push('Hook line is longer than 90 characters. It is one short line, as on a post cover.');
   if (article.kind === 'court_update') {
     need('court', 'Court');
     need('procedural_stage', 'Procedural stage');

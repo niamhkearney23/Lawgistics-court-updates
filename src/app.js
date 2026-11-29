@@ -63,7 +63,7 @@ export function createApp() {
     const result = await match.handler(ctx);
     if (res.writableEnded) return;
     if (!result) return send(res, 404, notFoundPage({ topics: safeTopics() }));
-    if (result.redirect) return redirect(res, result.redirect, result.headers || {});
+    if (result.redirect) return redirect(res, result.redirect, result.headers || {}, result.status || 303);
 
     const headers = { ...(result.headers || {}) };
     const status = result.status || 200;

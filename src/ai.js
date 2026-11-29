@@ -56,7 +56,9 @@ function articleBrief(article) {
     {
       type: article.kind === 'explainer' ? 'hypothetical explainer ("Can they do that?")' : 'report of a real court case',
       topic: TOPIC_BY_SLUG[article.topic]?.name || '',
+      cover_hook_line: article.hook,
       headline: article.title,
+      court_and_city: [article.court, article.court_place].filter(Boolean).join(', '),
       summary: article.dek,
       what_happened: plainText(article.what_happened),
       decision_or_stage: plainText(article.decision),

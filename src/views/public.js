@@ -1,7 +1,7 @@
 import { html, raw } from '../html.js';
 import { renderText } from '../markdown.js';
 import { config } from '../config.js';
-import { layout, errorList, SITE_NAME, TAGLINE, PROMISE } from './layout.js';
+import { layout, errorList, SITE_NAME, TAGLINE, PROMISE, QUESTION, STANDING_NOTE } from './layout.js';
 import { TOPICS, TOPIC_BY_SLUG, KINDS, STAGES, SOURCE_TYPES, RECORD_TYPES, PRICE_BANDS, FORMAT_PREFS } from '../constants.js';
 import { parseRecord, reliesOnSecondary } from '../workflow.js';
 import { fmtDate, fmtDayMonth, fmtYear, fmtWeekday, fmtTime, rm } from '../format.js';
@@ -39,7 +39,7 @@ function docket(a, { secondary = false, compact = false } = {}) {
   return html`<aside class="docket${compact ? ' docket--compact' : ''}" aria-label="Case details">
     <p class="docket__head">Case file</p>
     <dl class="docket__list">
-      ${a.court ? html`<div><dt>Court</dt><dd>${a.court}</dd></div>` : ''}
+      ${a.court ? html`<div><dt>Court</dt><dd>${a.court}${a.court_place ? html`<span class="docket__place">, ${a.court_place}</span>` : ''}</dd></div>` : ''}
       ${a.case_name && !compact ? html`<div><dt>Case</dt><dd><cite>${a.case_name}</cite></dd></div>` : ''}
       ${a.case_ref && !compact ? html`<div><dt>Reference</dt><dd>${a.case_ref}</dd></div>` : ''}
       ${a.decision_date ? html`<div><dt>Decided</dt><dd><time datetime="${a.decision_date}">${fmtDate(a.decision_date)}</time></dd></div>` : ''}
@@ -103,7 +103,7 @@ export function homePage({ lead, updates, explainers, topics }) {
   const body = empty
     ? html`<section class="wrap empty">
         <p class="eyebrow">First edition in preparation</p>
-        <h1 class="display">${TAGLINE}</h1>
+        <h1 class="display">${QUESTION}</h1>
         <p class="lede">Our first court updates are being checked against their sources. Subscribe and we will send them to you when they are published.</p>
       </section>
       ${newsletterBlock({ src: '/', idPrefix: 'home' })}`
@@ -111,6 +111,7 @@ export function homePage({ lead, updates, explainers, topics }) {
         <div class="wrap lead__grid">
           <div class="lead__main">
             ${kicker(lead)}
+            ${lead.hook ? html`<p class="hook">${lead.hook}</p>` : ''}
             <h1 class="lead__title" id="lead-title"><a href="${articleUrl(lead)}">${lead.title}</a></h1>
             <p class="lead__dek">${lead.dek}</p>
             <p class="lead__meta"><time datetime="${lead.published_at}">${fmtDate(lead.published_at)}</time> <a class="more" href="${articleUrl(lead)}">Read the update</a></p>
@@ -129,7 +130,7 @@ export function homePage({ lead, updates, explainers, topics }) {
               <header class="band__head">
                 <h2 class="band__title" id="latest-h">From the courts</h2>
                 <p>Recent Malaysian decisions and hearings, with what was decided kept separate from what was only alleged or argued.</p>
-                <a class="more" href="/updates">All court updates</a>
+                <a class="more" href="/court-updates">All court updates</a>
               </header>
               <ol class="rows">${updates.map(storyRow)}</ol>
             </div>
@@ -178,7 +179,7 @@ export function homePage({ lead, updates, explainers, topics }) {
           </div>
         </div>
       </section>`,
-    ld: { '@context': 'https://schema.org', '@type': 'WebSite', name: SITE_NAME, url: config.siteUrl, description: TAGLINE, inLanguage: 'en-MY' },
+    ld: { '@context': 'https://schema.org', '@type': 'WebSite', name: SITE_NAME, url: config.siteUrl, description: `${TAGLINE} ${STANDING_NOTE}`, inLanguage: 'en-MY' },
   });
 }
 
@@ -264,6 +265,7 @@ export function articlePage({ article: a, sources, revisions, related, topics, p
       <div class="wrap article__headgrid">
         <div class="article__headmain">
           ${kicker(a)}
+          ${a.hook ? html`<p class="hook">${a.hook}</p>` : ''}
           <h1 class="article__title">${a.title}</h1>
           <p class="article__dek">${a.dek}</p>
           <p class="byline">
@@ -326,7 +328,7 @@ export function articlePage({ article: a, sources, revisions, related, topics, p
         : ''}
 
       <div class="sec sec--next"><div class="sec__label" aria-hidden="true"></div><div class="sec__body">${nextStep(a, path)}
-        <p class="disclaimer">General information, not legal advice. Laws change and courts decide each case on its own facts. <a href="/legal-help">Where to get legal help</a>. Spotted an error? <a href="/corrections">Tell us</a>.</p>
+        <p class="disclaimer">${STANDING_NOTE} This is general information: laws change, and courts decide each case on its own facts. <a href="/legal-help">Where to get legal help</a>. Spotted an error? <a href="/corrections">Tell us</a>.</p>
       </div></div>
     </div>
   </article>
@@ -681,7 +683,7 @@ export function aboutPage({ topics, settings }) {
     body: html`<section class="wrap page">
       <header class="page__head page__head--wide">
         <p class="eyebrow">About</p>
-        <h1 class="display">${TAGLINE}</h1>
+        <h1 class="display">${QUESTION}</h1>
       </header>
       <div class="longform prose">
         <h2>What we do</h2>

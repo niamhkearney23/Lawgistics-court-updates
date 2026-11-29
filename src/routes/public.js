@@ -84,7 +84,7 @@ export function registerPublic(router) {
       { track: true },
     );
   };
-  router.get('/updates', listing('court_update', '/updates', 'Court updates', 'What Malaysian courts have decided, what is still being argued, and what it could mean for you.', 'From the courts'));
+  router.get('/court-updates', listing('court_update', '/court-updates', 'Court updates', 'What Malaysian courts have decided, what is still being argued, and what it could mean for you.', 'From the courts'));
   router.get(
     '/can-they-do-that',
     listing('explainer', '/can-they-do-that', 'Can they do that?', 'Everyday questions about work, home, money and family, answered with the law as it generally stands. Every explainer here is a hypothetical, not a report of a real case.', 'Explainers'),
@@ -111,7 +111,11 @@ export function registerPublic(router) {
       { track: { articleId: a.id } },
     );
   };
-  router.get('/updates/:slug', article('court_update'));
+  router.get('/court-updates/:slug', article('court_update'));
+  // Earlier address. Keep old links working.
+  const keepQuery = (ctx) => (ctx.url.search || '');
+  router.get('/updates', (ctx) => ({ redirect: `/court-updates${keepQuery(ctx)}`, status: 301 }));
+  router.get('/updates/:slug', (ctx) => ({ redirect: `/court-updates/${encodeURIComponent(ctx.params.slug)}${keepQuery(ctx)}`, status: 301 }));
   router.get('/can-they-do-that/:slug', article('explainer'));
 
   /* newsletter */
@@ -302,7 +306,7 @@ export function registerPublic(router) {
 
   router.get('/sitemap.xml', () => {
     const urls = [
-      ['/', ''], ['/updates', ''], ['/can-they-do-that', ''], ['/newsletter', ''], ['/workshops', ''], ['/legal-help', ''], ['/about', ''], ['/corrections', ''], ['/privacy', ''],
+      ['/', ''], ['/court-updates', ''], ['/can-they-do-that', ''], ['/newsletter', ''], ['/workshops', ''], ['/legal-help', ''], ['/about', ''], ['/corrections', ''], ['/privacy', ''],
       ...topics().map((t) => [`/topics/${t}`, '']),
       ...repo.publicWorkshops().map((w) => [`/workshops/${w.slug}`, '']),
       ...repo.publicArticles({ limit: 5000 }).map((a) => [view.articleUrl(a), a.updated_at]),

@@ -20,7 +20,7 @@ Social post → article → newsletter signup → workshop interest → paid boo
 Tag every link you post so the dashboard can separate them:
 
 ```
-https://YOUR-SITE/updates/your-article?utm_source=instagram&utm_campaign=short-name
+https://YOUR-SITE/court-updates/your-article?utm_source=instagram&utm_campaign=short-name
 ```
 
 Use `utm_source` values `instagram`, `tiktok`, `facebook`, `whatsapp`, `linkedin`. Untagged links from in-app browsers usually show as "direct".

@@ -125,8 +125,8 @@ export function send(res, status, body, headers = {}) {
   res.end(text);
 }
 
-export function redirect(res, location, headers = {}) {
-  res.writeHead(303, { Location: location, ...SECURITY_HEADERS, ...headers });
+export function redirect(res, location, headers = {}, status = 303) {
+  res.writeHead(status, { Location: location, ...SECURITY_HEADERS, ...headers });
   res.end();
 }
 

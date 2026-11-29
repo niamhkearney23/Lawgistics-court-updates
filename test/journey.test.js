@@ -102,7 +102,7 @@ test('draft to published, one checked step at a time', async () => {
   assert.equal(save.status, 303);
   slug = repo.getArticle(id).slug;
   assert.equal(slug, 'court-orders-employer-to-pay-unpaid-wages');
-  assert.equal((await get(`/updates/${slug}`)).status, 404, 'a draft is not public');
+  assert.equal((await get(`/court-updates/${slug}`)).status, 404, 'a draft is not public');
 
   // No sources yet: blocked.
   let res = await adminPost(`/admin/articles/${id}/transition`, { to: 'source_checked' });
@@ -136,7 +136,7 @@ test('draft to published, one checked step at a time', async () => {
   res = await adminPost(`/admin/articles/${id}/transition`, { to: 'published' });
   assert.equal(res.status, 422);
   assert.match(res.text, /explicit approval/);
-  assert.equal((await get(`/updates/${slug}`)).status, 404);
+  assert.equal((await get(`/court-updates/${slug}`)).status, 404);
 
   res = await adminPost(`/admin/articles/${id}/transition`, { to: 'published', approve: '1' });
   assert.equal(res.status, 303);
@@ -146,7 +146,7 @@ test('draft to published, one checked step at a time', async () => {
 });
 
 test('the published article distinguishes allegation, order and appeal, and states its limits', async () => {
-  const page = await get(`/updates/${slug}`);
+  const page = await get(`/court-updates/${slug}`);
   assert.equal(page.status, 200);
   assert.match(page.text, /Court orders employer to pay &lt;unpaid&gt; wages/, 'headline is escaped');
   assert.doesNotMatch(page.text, /<unpaid>/);
@@ -174,7 +174,7 @@ test('a live article can only be changed with a public correction or update note
   res = await adminPost(`/admin/articles/${id}`, { decision: 'The court ordered payment of RM9,000. The employer has appealed.', revision_kind: 'update', revision_note: 'Added the amount ordered.' });
   assert.equal(res.status, 303);
   assert.equal(repo.getArticle(id).status, 'published');
-  assert.match((await get(`/updates/${slug}`)).text, /Added the amount ordered\./);
+  assert.match((await get(`/court-updates/${slug}`)).text, /Added the amount ordered\./);
   assert.match((await get('/corrections')).text, /Added the amount ordered\./);
 });
 
@@ -250,7 +250,7 @@ test('sample content never shows on the public site outside preview mode', async
 });
 
 test('newsletter: consent required, success only after the address is saved', async () => {
-  let res = await post('/newsletter/subscribe', { email: 'reader@mail.test', src: '/updates/x' });
+  let res = await post('/newsletter/subscribe', { email: 'reader@mail.test', src: '/court-updates/x' });
   assert.equal(res.status, 422);
   assert.match(res.text, /Tick the box/);
   assert.equal(q.get('SELECT COUNT(*) AS n FROM subscribers').n, 0);
@@ -260,14 +260,14 @@ test('newsletter: consent required, success only after the address is saved', as
   assert.match(res.text, /valid email/);
   assert.match(res.text, /value="not-an-email"/, 'the form keeps what was typed');
 
-  res = await post('/newsletter/subscribe', { email: 'Reader@Mail.test', consent: '1', topics: ['work', 'scams', 'bogus'], src: `/updates/${slug}` });
+  res = await post('/newsletter/subscribe', { email: 'Reader@Mail.test', consent: '1', topics: ['work', 'scams', 'bogus'], src: `/court-updates/${slug}` });
   assert.equal(res.status, 200);
   assert.match(res.text, /You are subscribed/);
   const s = q.get('SELECT * FROM subscribers WHERE email = ?', 'reader@mail.test');
   assert.equal(s.status, 'subscribed');
   assert.equal(s.topics, 'work,scams');
   assert.ok(s.consent_at && s.consent_text.includes('I agree'));
-  assert.equal(s.source_path, `/updates/${slug}`);
+  assert.equal(s.source_path, `/court-updates/${slug}`);
 
   // Honeypot and cross-site posts are refused and save nothing.
   assert.equal((await post('/newsletter/subscribe', { email: 'bot@mail.test', consent: '1', website: 'http://spam' })).status, 400);
@@ -387,16 +387,16 @@ test('legal help: closed until a recipient is named; introductions need recorded
 
 test('analytics: real visits are counted without any personal data', async () => {
   q.run('DELETE FROM events');
-  const first = await fetch(`${base}/updates/${slug}?utm_source=instagram&utm_campaign=wages_post`, { headers: { 'user-agent': UA } });
+  const first = await fetch(`${base}/court-updates/${slug}?utm_source=instagram&utm_campaign=wages_post`, { headers: { 'user-agent': UA } });
   const visitCookie = first.headers.get('set-cookie');
   assert.match(visitCookie, /^lg_v=\d{4}-\d{2}-\d{2}\.\d{4}-\d{2}-\d{2};/);
-  await fetch(`${base}/newsletter`, { headers: { 'user-agent': UA, cookie: visitCookie.split(';')[0], referer: `${base}/updates/${slug}` } });
+  await fetch(`${base}/newsletter`, { headers: { 'user-agent': UA, cookie: visitCookie.split(';')[0], referer: `${base}/court-updates/${slug}` } });
   await fetch(`${base}/`, { headers: { 'user-agent': 'Googlebot/2.1' } });
   await fetch(`${base}/`, { headers: { 'user-agent': UA, dnt: '1' } });
   await get('/'); // signed-in editor: not counted
   // A browser whose cookie shows an earlier first visit counts as returning.
   await fetch(`${base}/`, { headers: { 'user-agent': UA, cookie: 'lg_v=2020-01-01.2020-01-01' } });
-  await post('/newsletter/subscribe', { email: 'second@mail.test', consent: '1', src: `/updates/${slug}` });
+  await post('/newsletter/subscribe', { email: 'second@mail.test', consent: '1', src: `/court-updates/${slug}` });
 
   const events = q.all('SELECT * FROM events ORDER BY id');
   assert.equal(events.filter((e) => e.type === 'pageview').length, 3);
@@ -406,7 +406,7 @@ test('analytics: real visits are counted without any personal data', async () =>
   assert.equal(events[0].new_visit, 1);
   assert.equal(events[1].new_visit, 0);
   assert.equal(events[2].is_returning, 1);
-  assert.equal(events.filter((e) => e.type === 'newsletter_signup')[0].path, `/updates/${slug}`);
+  assert.equal(events.filter((e) => e.type === 'newsletter_signup')[0].path, `/court-updates/${slug}`);
   const dump = JSON.stringify(events);
   assert.doesNotMatch(dump, /mail\.test|Mozilla|127\.0\.0\.1/, 'no emails, user agents or IP addresses in analytics');
   assert.deepEqual(Object.keys(events[0]).sort(), ['article_id', 'created_at', 'day', 'id', 'is_returning', 'new_visit', 'path', 'ref_host', 'source', 'type', 'utm_campaign']);
@@ -418,6 +418,34 @@ test('analytics: real visits are counted without any personal data', async () =>
   assert.equal(d.articleViews, 1);
   assert.equal(d.topArticles[0].id, id);
   assert.ok(d.sources.some((s) => s.source === 'instagram'));
+});
+
+test('the address used in the Instagram bio works, and the earlier address redirects', async () => {
+  const bio = await get('/court-updates/?utm_source=instagram&utm_campaign=bio');
+  assert.equal(bio.status, 200);
+  assert.match(bio.text, /Court updates/);
+  const old = await get(`/updates/${slug}?utm_source=instagram`);
+  assert.equal(old.status, 301);
+  assert.equal(old.headers.get('location'), `/court-updates/${slug}?utm_source=instagram`);
+  assert.equal((await get('/updates')).headers.get('location'), '/court-updates');
+});
+
+test('the hook line and court city appear on the article and lead the social cover', async () => {
+  const a = repo.createArticle({ kind: 'court_update', hook: 'Paid parking. The car was stolen anyway.', title: 'Not responsible for theft?', dek: 'D.', what_happened: 'S.', decision: 'P.', why_it_matters: 'W.', limits: 'L.', record: 'Finding: X.', author: 'R', topic: 'consumers', court: 'Court of Appeal', court_place: 'Putrajaya', procedural_stage: 'appeal_decided', decision_date: '2026-01-02' }, 'T');
+  repo.addSource(a.id, { title: 'Judgment', source_type: 'judgment', url: 'https://law.test/j' }, 'T');
+  repo.setSourceChecked(a.id, repo.getSources(a.id)[0].id, true, 'T');
+  repo.transitionArticle(a.id, 'source_checked', {}, 'T');
+  repo.transitionArticle(a.id, 'reviewed', { note: 'ok' }, 'T');
+  assert.equal(repo.transitionArticle(a.id, 'published', { approve: true }, 'T').ok, true);
+  const page = await get(`/court-updates/${a.slug}`);
+  assert.match(page.text, /Paid parking\. The car was stolen anyway\./);
+  assert.match(page.text, /Putrajaya/);
+  const { generateTemplateDrafts, parseSlides } = await import('../src/social.js');
+  const cover = parseSlides(generateTemplateDrafts(repo.getArticle(a.id), 'en', 'https://site.test/x').carousel)[0];
+  assert.equal(cover.heading, 'COURT OF APPEAL · PUTRAJAYA');
+  assert.deepEqual(cover.lines.slice(0, 2), ['Paid parking. The car was stolen anyway.', 'Not responsible for theft?']);
+  const long = repo.updateArticle(a.id, { hook: 'x'.repeat(100) }, 'T', { revisionKind: 'update', revisionNote: 'n' });
+  assert.equal(long.ok, true);
 });
 
 test('unknown pages and wrong methods fail cleanly', async () => {

@@ -9,7 +9,7 @@ export const TOPICS = [
 export const TOPIC_BY_SLUG = Object.fromEntries(TOPICS.map((t) => [t.slug, t]));
 
 export const KINDS = {
-  court_update: { label: 'Court update', path: 'updates' },
+  court_update: { label: 'Court update', path: 'court-updates' },
   explainer: { label: 'Can they do that?', path: 'can-they-do-that' },
 };
 

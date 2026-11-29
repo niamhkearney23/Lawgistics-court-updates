@@ -132,7 +132,7 @@ test('social drafts follow the editorial spine and never mislabel a hypothetical
   const en = generateTemplateDrafts(a, 'en', 'https://site.test/updates/x');
   const slides = parseSlides(en.carousel);
   assert.equal(slides.length, 6);
-  assert.deepEqual(slides.map((s) => s.heading.split(' ·')[0]), ['COURT UPDATE', 'WHAT HAPPENED', 'THE LEGAL POINT', 'WHY IT MATTERS', 'KEEP IN MIND', 'NEXT STEP']);
+  assert.deepEqual(slides.map((s) => s.heading), ['HIGH COURT', 'WHAT HAPPENED', 'THE LEGAL POINT', 'WHY IT MATTERS', 'KEEP IN MIND', 'NEXT STEP']);
   for (const part of ['HOOK', 'WHAT HAPPENED', 'THE LEGAL POINT', 'WHY IT MATTERS', 'NEXT STEP']) assert.ok(en.reel.includes(part), part);
   assert.ok(en.caption.includes('not legal advice'));
   assert.ok(en.newsletter.endsWith('https://site.test/updates/x'));

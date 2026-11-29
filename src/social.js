@@ -68,7 +68,9 @@ export function buildParts(article) {
   const isExplainer = article.kind === 'explainer';
   return {
     isExplainer,
+    hook: plainText(article.hook),
     title: plainText(article.title),
+    place: [article.court, article.court_place].filter(Boolean).join(' · '),
     dek: plainText(article.dek),
     what: fitSentences(article.what_happened, 270),
     point: fitSentences(article.decision, 270),
@@ -92,7 +94,7 @@ export function generateTemplateDrafts(article, lang, url) {
   const next = p.next ? u + p.next : t.defaultNext;
 
   const slides = [
-    [kicker.toUpperCase(), u + p.title, p.isExplainer ? t.hypothetical : ''],
+    [(p.place && !p.isExplainer ? p.place : kicker).toUpperCase(), p.hook ? u + p.hook : '', u + p.title, p.isExplainer ? t.hypothetical : ''],
     [t.what[article.kind].toUpperCase(), u + p.what],
     [t.point[article.kind].toUpperCase(), u + p.point, p.stage && p.stage.open ? `${t.stageLabel}: ${u}${p.stage.label}. ${u}${p.stage.note}` : ''],
     [t.why.toUpperCase(), u + p.why],
@@ -105,8 +107,8 @@ export function generateTemplateDrafts(article, lang, url) {
     t.length,
     '',
     `[0-3s] HOOK (${t.toCamera})`,
-    `"${u}${p.title}"`,
-    `${t.onScreen}: ${kicker}`,
+    `"${u}${p.hook ? p.hook + ' ' : ''}${p.title}"`,
+    `${t.onScreen}: ${p.place && !p.isExplainer ? p.place : kicker}`,
     '',
     `[3-12s] ${t.what[article.kind].toUpperCase()}`,
     `"${u}${fitSentences(article.what_happened, 200)}"`,
@@ -128,7 +130,7 @@ export function generateTemplateDrafts(article, lang, url) {
 
   const tags = ['#Lawgistics', '#MalaysiaLaw', p.isExplainer ? '#CanTheyDoThat' : '#CourtUpdate', ...(HASHTAGS[article.topic] || [])];
   const caption = [
-    u + p.title,
+    u + (p.hook ? p.hook + ' ' : '') + p.title,
     '',
     u + p.dek,
     p.whyOne ? u + p.whyOne : '',

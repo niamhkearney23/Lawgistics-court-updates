@@ -267,6 +267,7 @@ export function articleEditor({ user, csrf, article: a, sources, flags, history,
           <label>Type<select name="kind">${Object.entries(KINDS).map(([k, x]) => html`<option value="${k}"${sel(v.kind === k)}>${x.label}${k === 'explainer' ? ' (hypothetical explainer)' : ' (report of a real case)'}</option>`)}</select></label>
           <label>Topic<select name="topic"><option value="">Choose</option>${TOPICS.map((t) => html`<option value="${t.slug}"${sel(v.topic === t.slug)}>${t.name}</option>`)}</select></label>
         </div>
+        <label>Hook line <span class="hint">Optional. The one short line that sits above the headline on a post cover, e.g. "Paid parking. The car was stolen anyway." Up to 90 characters.</span><input type="text" name="hook" value="${v.hook || ''}" maxlength="120" data-count="90"></label>
         <label>Headline <span class="hint">Accurate before clever. Up to 110 characters. For a case still being heard, do not state an outcome.</span><input type="text" name="title" value="${v.title}" maxlength="140" data-count="110"></label>
         <label>Summary <span class="hint">One or two sentences. Up to 300 characters.</span><textarea name="dek" rows="2" data-count="300">${v.dek}</textarea></label>
         <div class="grid2">
@@ -278,6 +279,7 @@ export function articleEditor({ user, csrf, article: a, sources, flags, history,
           <legend>Case details <span class="hint">Court updates only.</span></legend>
           <div class="grid2">
             <label>Court<input type="text" name="court" value="${v.court}" placeholder="e.g. Federal Court"></label>
+            <label>Where the court sat <span class="hint">City, as shown on the post cover.</span><input type="text" name="court_place" value="${v.court_place || ''}" placeholder="e.g. Putrajaya"></label>
             <label>Jurisdiction<input type="text" name="jurisdiction" value="${v.jurisdiction}"></label>
             <label>Case name<input type="text" name="case_name" value="${v.case_name}"></label>
             <label>Case reference or citation<input type="text" name="case_ref" value="${v.case_ref}"></label>
