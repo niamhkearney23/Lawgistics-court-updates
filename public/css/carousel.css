@@ -1,15 +1,90 @@
-/* Carousel layout preview (4:5). Loaded after site.css, so it uses the publication's tokens and fonts. */
-.cz { background: #dcd6c8; padding: var(--s-5); }
-.cz__bar { font-family: var(--font-ui); font-size: var(--step--1); margin-bottom: var(--s-5); max-width: 60rem; }
-.cz__grid { display: flex; flex-wrap: wrap; gap: var(--s-5); }
-.cz__slide { width: 22.5rem; aspect-ratio: 4 / 5; background: var(--ivory); color: var(--ink); padding: 2rem 1.9rem 1.5rem; display: grid; grid-template-rows: auto 1fr auto; gap: 1.2rem; border-top: 0.6rem solid var(--accent); overflow: hidden; }
-.cz__label { font-family: var(--font-ui); font-size: 0.72rem; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent-deep); }
-.cz__body { align-self: center; display: grid; gap: 0.9rem; font-family: var(--font-text); font-size: 1.22rem; line-height: 1.38; }
-.cz__body p:first-child { font-family: var(--font-display); font-size: 1.55rem; line-height: 1.16; text-wrap: balance; }
-.cz__body p + p { font-size: 0.95rem; color: var(--ink-soft); font-family: var(--font-ui); }
-.cz__foot { display: flex; justify-content: space-between; font-family: var(--font-ui); font-size: 0.7rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-faint); border-top: 1px solid var(--rule); padding-top: 0.7rem; }
-.cz__slide--cover { background: var(--ink); color: var(--on-ink); }
-.cz__slide--cover .cz__label { color: #f0a48f; }
-.cz__slide--cover .cz__body p.cz__title { font-size: 2.25rem; line-height: 1.04; letter-spacing: -0.01em; }
-.cz__slide--cover .cz__body p + p, .cz__slide--cover .cz__foot { color: var(--on-ink-soft); border-color: rgba(244, 239, 228, 0.3); }
-.cz__slide--end { background: var(--paper); border: 1px solid var(--ink); border-top: 0.6rem solid var(--accent); }
+/* Instagram carousel preview, in the publication's identity.
+   Court updates: chalk, ink, Libre Caslon Display, numbered sections, the vermilion square.
+   Can they do that?: cobalt, chalk type and the oversized question mark.
+   Slides are 4:5 (1080 x 1350 when exported). Sizes are set in container units so the preview scales. */
+
+@font-face { font-family: 'Libre Caslon Display'; src: url('/assets/fonts/LibreCaslonDisplay.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Newsreader'; src: url('/assets/fonts/Newsreader.woff2') format('woff2'); font-weight: 200 800; font-display: swap; }
+@font-face { font-family: 'Newsreader'; src: url('/assets/fonts/Newsreader-Italic.woff2') format('woff2'); font-weight: 200 800; font-style: italic; font-display: swap; }
+@font-face { font-family: 'Hanken Grotesk'; src: url('/assets/fonts/HankenGrotesk.woff2') format('woff2'); font-weight: 100 900; font-display: swap; }
+
+:root {
+  --chalk: #f4f3ef; --paper: #fff; --stone: #e4e2dc; --ink: #121212; --ink-2: #45443f; --muted: #6a6963; --rule: #d3d1ca;
+  --verm: #d93a1e; --verm-deep: #c7351b; --cobalt: #2440e0;
+  --display: 'Libre Caslon Display', Georgia, serif; --text: 'Newsreader', Georgia, serif; --sans: 'Hanken Grotesk', 'Helvetica Neue', Helvetica, sans-serif;
+}
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; background: var(--stone); color: var(--ink); font-family: var(--sans); -webkit-font-smoothing: antialiased; }
+p, h1, ol { margin: 0; }
+ol { padding: 0; list-style: none; }
+img { display: block; width: 100%; height: 100%; object-fit: cover; }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+
+/* page chrome */
+.cz__wrap { max-width: 1440px; margin-inline: auto; padding-inline: clamp(1rem, 3vw, 2rem); }
+.cz__top { background: var(--chalk); border-bottom: 1px solid var(--ink); }
+.cz__topin { display: flex; justify-content: space-between; align-items: center; min-height: 3.5rem; }
+.cz__site { display: inline-flex; align-items: baseline; font-family: var(--display); font-size: 1.6rem; color: var(--ink); text-decoration: none; }
+.cz__dot { width: .16em; height: .16em; margin-left: .05em; background: var(--verm); }
+.cz__desk { margin-left: .8rem; font-family: var(--sans); font-size: .66rem; font-weight: 650; letter-spacing: .24em; text-transform: uppercase; }
+.cz__back { font-size: .9rem; font-weight: 600; color: var(--ink); }
+.cz__main { padding-block: 2rem 4rem; }
+.cz__title { margin-bottom: 1rem; }
+.cz__kick { font-size: .7rem; font-weight: 650; letter-spacing: .16em; text-transform: uppercase; }
+.cz__kick span { color: var(--muted); margin-left: .8em; }
+.cz__title h1 { font-family: var(--display); font-weight: 400; font-size: 2.4rem; line-height: 1.05; margin-top: .4rem; }
+.cz__for { font-family: var(--text); font-size: 1.1rem; color: var(--ink-2); margin-top: .3rem; }
+.cz__bar { display: flex; flex-wrap: wrap; gap: .4rem 1rem; padding: .8rem 1rem; margin-bottom: 1.5rem; background: var(--paper); font-size: .88rem; }
+.cz__bar--hold { box-shadow: inset 3px 0 0 var(--verm); }
+.cz__bar--ok { box-shadow: inset 3px 0 0 var(--ink); }
+.cz__meta { color: var(--muted); }
+
+/* slides */
+.cz__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); gap: 1.25rem; }
+.cz__slide { aspect-ratio: 4 / 5; container-type: inline-size; overflow: hidden; background: var(--chalk); color: var(--ink); }
+.cz__in { position: relative; display: flex; flex-direction: column; height: 100%; padding: 6.5cqi 6.5cqi 7cqi; }
+.cz__head { position: relative; z-index: 2; display: flex; justify-content: space-between; align-items: baseline; gap: 4cqi; padding-bottom: 2.6cqi; border-bottom: .3cqi solid currentColor; }
+.cz__brand { display: inline-flex; align-items: baseline; font-family: var(--display); font-size: 6.4cqi; line-height: 1; letter-spacing: -.02em; }
+.cz__sq { width: .16em; height: .16em; margin-left: .05em; background: var(--verm); }
+.cz__where { font-size: 2.5cqi; font-weight: 650; letter-spacing: .18em; text-transform: uppercase; text-align: right; }
+.cz__count { position: absolute; z-index: 2; right: 6.5cqi; bottom: 6cqi; font-size: 2.6cqi; font-weight: 650; letter-spacing: .14em; font-variant-numeric: tabular-nums; }
+.cz__no { margin-top: 7cqi; font-family: var(--display); font-size: 15cqi; line-height: .8; color: var(--verm); }
+.cz__body { position: relative; z-index: 2; margin-top: auto; padding-right: 10cqi; }
+.cz__lead { font-family: var(--display); font-size: 6.6cqi; line-height: 1.12; letter-spacing: -.01em; text-wrap: pretty; }
+.cz__lead--long { font-size: 5.6cqi; }
+.cz__notes { margin-top: 4cqi; padding-top: 3cqi; border-top: .3cqi solid currentColor; }
+.cz__notes p { font-size: 3.1cqi; line-height: 1.4; }
+.cz__notes p + p { margin-top: 1.5cqi; }
+
+/* cover */
+.cz__slide--cover .cz__in { padding-top: 6.5cqi; }
+.cz__photo { position: absolute; z-index: 0; left: 0; right: 0; top: 0; height: 56%; background: var(--stone); }
+.cz__photo--mono img { filter: grayscale(1) contrast(1.08); }
+.cz__photo--cobalt { background: var(--cobalt); }
+.cz__photo--cobalt img { filter: grayscale(1) contrast(1.2); mix-blend-mode: screen; }
+.cz__slide--cover:has(.cz__photo) .cz__head { color: #fff; border-color: rgba(255, 255, 255, .8); }
+.cz__slide--cover:has(.cz__photo) .cz__head .cz__sq { background: #fff; }
+.cz__band { position: absolute; left: 0; right: 0; top: 0; height: 2.4cqi; background: var(--verm); }
+.cz__hook { font-family: var(--text); font-style: italic; font-size: 4.2cqi; line-height: 1.3; color: var(--ink-2); margin-bottom: 2.4cqi; }
+.cz__headline { font-family: var(--display); font-size: 12cqi; line-height: .98; letter-spacing: -.025em; text-wrap: pretty; }
+.cz__headline--m { font-size: 11cqi; }
+.cz__headline--s { font-size: 9cqi; }
+.cz__headline--xs { font-size: 7.4cqi; }
+.cz__slide--cover .cz__notes { border-top-color: var(--verm); }
+
+/* last slide: the next step */
+.cz__slide--end { background: var(--ink); color: var(--chalk); }
+.cz__slide--end .cz__no { color: var(--verm); }
+
+/* Can they do that? */
+.cz--explainer .cz__slide { background: var(--chalk); }
+.cz--explainer .cz__sq { background: var(--cobalt); }
+.cz--explainer .cz__no { color: var(--cobalt); }
+.cz--explainer .cz__slide--cover, .cz--explainer .cz__slide--end { background: var(--cobalt); color: var(--chalk); }
+.cz--explainer .cz__slide--cover .cz__sq, .cz--explainer .cz__slide--end .cz__sq { background: var(--chalk); }
+.cz--explainer .cz__slide--cover .cz__hook { color: var(--chalk); }
+.cz--explainer .cz__slide--end .cz__no { color: var(--chalk); }
+.cz--explainer .cz__slide--cover .cz__notes { border-top-color: var(--chalk); }
+.cz__glyph { position: absolute; z-index: 1; right: -4cqi; top: -14cqi; font-family: var(--display); font-size: 118cqi; line-height: 1; color: rgba(244, 243, 239, .2); pointer-events: none; }
+
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }

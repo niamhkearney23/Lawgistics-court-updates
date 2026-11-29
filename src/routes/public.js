@@ -8,6 +8,7 @@ import { HttpError, rateLimit, sameOrigin } from '../http.js';
 import { recordConversion } from '../analytics.js';
 import { sendMail, confirmationEmail } from '../mailer.js';
 import { plainText } from '../markdown.js';
+import { courtEdit, libraryStats } from '../library.js';
 import { html } from '../html.js';
 
 const PER_PAGE = 12;
@@ -62,19 +63,26 @@ export function registerPublic(router) {
   const topics = () => repo.populatedTopics();
 
   router.get('/', () => {
-    const all = repo.publicArticles({ limit: 30 });
-    const lead = all.find((a) => a.kind === 'court_update') || all[0] || null;
-    const rest = all.filter((a) => a !== lead);
+    const all = repo.publicArticles({ limit: 40 });
+    const updates = all.filter((a) => a.kind === 'court_update');
+    const explainers = all.filter((a) => a.kind === 'explainer');
+    const lead = updates[0] || explainers[0] || null;
     return page(
       view.homePage({
         lead,
-        updates: rest.filter((a) => a.kind === 'court_update').slice(0, 6),
-        explainers: rest.filter((a) => a.kind === 'explainer').slice(0, 5),
+        brief: updates.filter((a) => a !== lead).slice(0, 4),
+        explainers: explainers.filter((a) => a !== lead).slice(0, 4),
+        edit: courtEdit(6),
+        editStats: libraryStats(),
         topics: topics(),
+        topicCounts: repo.topicCounts(),
+        recent: all.slice(0, 3),
       }),
       { track: true },
     );
   });
+
+  router.get('/court-edit', () => page(view.courtEditPage({ edit: courtEdit(40), stats: libraryStats() }), { track: true }));
 
   const listing = (kind, path, title, intro, eyebrow) => (ctx) => {
     const n = Math.max(1, Number(ctx.query.get('page')) || 1);
@@ -84,7 +92,7 @@ export function registerPublic(router) {
       { track: true },
     );
   };
-  router.get('/explained', listing('court_update', '/explained', 'Court updates, explained', 'What Malaysian courts have decided, what is still being argued, and what it could mean for you.', 'From the courts'));
+  router.get('/explained', listing('court_update', '/explained', 'The Brief', 'Court updates, explained: what Malaysian courts have decided, what is still being argued, and what it could mean for you.', 'From the courts'));
   router.get(
     '/can-they-do-that',
     listing('explainer', '/can-they-do-that', 'Can they do that?', 'Everyday questions about work, home, money and family, answered with the law as it generally stands. Every explainer here is a hypothetical, not a report of a real case.', 'Explainers'),
@@ -97,7 +105,7 @@ export function registerPublic(router) {
     const n = Math.max(1, Number(ctx.query.get('page')) || 1);
     const rows = repo.publicArticles({ topic: t.slug, limit: PER_PAGE + 1, offset: (n - 1) * PER_PAGE });
     return page(
-      view.listingPage({ path: `/topics/${t.slug}`, title: t.name, intro: t.blurb, eyebrow: 'Topic', articles: rows.slice(0, PER_PAGE), topics: populated, page: n, hasMore: rows.length > PER_PAGE }),
+      view.listingPage({ path: `/topics/${t.slug}`, title: t.name, intro: t.blurb, topic: t.slug, articles: rows.slice(0, PER_PAGE), page: n, hasMore: rows.length > PER_PAGE }),
       { track: true },
     );
   });
@@ -105,7 +113,8 @@ export function registerPublic(router) {
   const article = (kind) => (ctx) => {
     const a = repo.publicArticleBySlug(kind, ctx.params.slug);
     if (!a) return null;
-    const related = repo.publicArticles({ topic: a.topic || undefined, limit: 3, exceptId: a.id });
+    const sameTopic = a.topic ? repo.publicArticles({ topic: a.topic, limit: 3, exceptId: a.id }) : [];
+    const related = [...sameTopic, ...repo.publicArticles({ limit: 8, exceptId: a.id }).filter((x) => !sameTopic.some((y) => y.id === x.id))].slice(0, 3);
     return page(
       view.articlePage({ article: a, sources: repo.getSources(a.id), revisions: repo.getRevisions(a.id), related, topics: topics() }),
       { track: { articleId: a.id } },
@@ -308,7 +317,7 @@ export function registerPublic(router) {
 
   router.get('/sitemap.xml', () => {
     const urls = [
-      ['/', ''], ['/explained', ''], ['/can-they-do-that', ''], ['/newsletter', ''], ['/workshops', ''], ['/legal-help', ''], ['/about', ''], ['/corrections', ''], ['/privacy', ''],
+      ['/', ''], ['/explained', ''], ['/court-edit', ''], ['/can-they-do-that', ''], ['/newsletter', ''], ['/workshops', ''], ['/legal-help', ''], ['/about', ''], ['/corrections', ''], ['/privacy', ''],
       ...topics().map((t) => [`/topics/${t}`, '']),
       ...repo.publicWorkshops().map((w) => [`/workshops/${w.slug}`, '']),
       ...repo.publicArticles({ limit: 5000 }).map((a) => [view.articleUrl(a), a.updated_at]),

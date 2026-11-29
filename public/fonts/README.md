@@ -1,8 +1,7 @@
 # Fonts
 
-These are the same font files lawgistics.my serves, so the two sites render identically:
+All three families are distributed under the SIL Open Font License 1.1 (licence texts in this folder). They are self-hosted Latin subsets, packaged by Fontsource, so that no reader data is sent to a font service.
 
-- `Newsreader.woff2`, `Newsreader-Italic.woff2`: Newsreader (variable weight 300 to 600), by Production Type. SIL Open Font License 1.1.
-- `InstrumentSans.woff2`: Instrument Sans (variable weight 400 to 700), by Instrument. SIL Open Font License 1.1.
-
-They are self-hosted so that no reader data is sent to a font service. The licence text is at https://openfontlicense.org.
+- `LibreCaslonDisplay.woff2`: Libre Caslon Display, by Pablo Impallari. Headlines and the wordmark.
+- `Newsreader.woff2`, `Newsreader-Italic.woff2`: Newsreader (variable weight), by Production Type. Reading text.
+- `HankenGrotesk.woff2`: Hanken Grotesk (variable weight), by Alfredo Marco Pradil. Navigation, labels, annotations and forms.

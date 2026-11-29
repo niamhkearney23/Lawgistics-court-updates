@@ -5,15 +5,23 @@ import os from 'node:os';
 import path from 'node:path';
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lawgistics-test-'));
+const libraryFixture = path.join(dir, 'library-index.json');
+fs.writeFileSync(libraryFixture, JSON.stringify([
+  { t: 'Alpha Sdn Bhd v Beta', h: 'Claim dismissed with costs', c: 'High Court, Shah Alam', d: '1 November 2026', p: '2026-11-20', o: 'Claim dismissed', a: ['Contract'], u: '/court-updates/2026-11-20/alpha-v-beta/' },
+  { t: 'Gamma v Delta', h: 'Appeal allowed in part', c: 'Court of Appeal, Putrajaya', d: '2 November 2026', p: '2026-11-23', o: 'Appeal allowed in part', a: ['Tort'], u: '/court-updates/2026-11-23/gamma-v-delta/' },
+  { t: 'Planted entry', h: 'Should never appear', c: 'Nowhere', d: '', p: '2026-11-24', o: '', a: [], u: 'https://evil.test/x' },
+]));
 Object.assign(process.env, {
   NODE_ENV: 'test', DATA_DIR: dir, SITE_URL: 'http://site.test', DEMO_MODE: '0', MAIL_PROVIDER: 'none',
   ADMIN_EMAIL: 'editor@site.test', ADMIN_PASSWORD: 'a-long-test-password', ADMIN_NAME: 'Test Editor', ANTHROPIC_API_KEY: '',
+  LIBRARY_URL: 'https://library.test/court-updates/', LIBRARY_INDEX_FILE: libraryFixture,
 });
 
 const { openDb, q } = await import('../src/db.js');
 const { bootstrapAdmin } = await import('../src/auth.js');
 const { createApp } = await import('../src/app.js');
 const repo = await import('../src/repo.js');
+const { refreshLibrary } = await import('../src/library.js');
 
 let server;
 let base;
@@ -24,6 +32,7 @@ const UA = 'Mozilla/5.0 (test browser)';
 before(async () => {
   openDb(path.join(dir, 'test.db'));
   bootstrapAdmin();
+  await refreshLibrary();
   server = createApp();
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   base = `http://127.0.0.1:${server.address().port}`;
@@ -445,6 +454,17 @@ test('the hook line and court city appear on the article and lead the social cov
   assert.deepEqual(cover.lines.slice(0, 2), ['Paid parking. The car was stolen anyway.', 'Not responsible for theft?']);
   const long = repo.updateArticle(a.id, { hook: 'x'.repeat(100) }, 'T', { revisionKind: 'update', revisionNote: 'n' });
   assert.equal(long.ok, true);
+});
+
+test('the Court Edit lists library decisions, newest first, and only links into the library', async () => {
+  const pageRes = await get('/court-edit');
+  assert.equal(pageRes.status, 200);
+  const first = pageRes.text.indexOf('Appeal allowed in part');
+  const second = pageRes.text.indexOf('Claim dismissed with costs');
+  assert.ok(first > 0 && second > first, 'newest addition first');
+  assert.match(pageRes.text, /href="https:\/\/library\.test\/court-updates\/2026-11-23\/gamma-v-delta\/"/);
+  assert.doesNotMatch(pageRes.text, /evil\.test|Should never appear/);
+  assert.match((await get('/')).text, /The Court Edit/);
 });
 
 test('unknown pages and wrong methods fail cleanly', async () => {

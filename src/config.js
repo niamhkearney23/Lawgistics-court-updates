@@ -35,6 +35,9 @@ export const config = {
   },
   // The existing searchable library of case summaries, and the main Lawgistics site.
   libraryUrl: (env.LIBRARY_URL || 'https://lawgistics.my/court-updates/'),
+  // The library's machine-readable index, read for "The Court Edit". Set to "off" to disable. LIBRARY_INDEX_FILE reads a local copy instead.
+  libraryIndexUrl: env.LIBRARY_INDEX_URL === 'off' ? '' : (env.LIBRARY_INDEX_URL || `${(env.LIBRARY_URL || 'https://lawgistics.my/court-updates/').replace(/\/?$/, '/')}index.json`),
+  libraryIndexFile: env.LIBRARY_INDEX_FILE || '',
   mainSiteUrl: (env.MAIN_SITE_URL || 'https://lawgistics.my/'),
   timezone: 'Asia/Kuala_Lumpur',
 };

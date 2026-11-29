@@ -326,6 +326,17 @@ export function publicRevisions({ limit = 50 } = {}) {
   );
 }
 
+/** Edition number: how many distinct days have carried at least one published article (Malaysia time). */
+export function editionNumber() {
+  const rows = q.all(`SELECT published_at FROM articles WHERE ${visible()}`);
+  const days = new Set(rows.map((r) => new Intl.DateTimeFormat('en-CA', { timeZone: config.timezone }).format(new Date(r.published_at))));
+  return days.size;
+}
+
+export function topicCounts() {
+  return Object.fromEntries(q.all(`SELECT topic, COUNT(*) AS n FROM articles WHERE ${visible()} AND topic != '' GROUP BY topic`).map((r) => [r.topic, r.n]));
+}
+
 export function adminArticles() {
   return q.all(
     `SELECT a.*, (SELECT COUNT(*) FROM flags f WHERE f.article_id = a.id AND f.resolved = 0) AS open_flags,

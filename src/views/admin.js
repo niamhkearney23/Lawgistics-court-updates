@@ -453,17 +453,49 @@ export function socialPage({ user, csrf, article: a, drafts, lang, msg, problems
 
 export function carouselPreview({ article: a, draft, lang }) {
   const slides = parseSlides(draft.content);
+  const explainer = a.kind === 'explainer';
+  const reviewed = draft.review_status === 'reviewed';
+  const hasHook = Boolean(String(a.hook || '').trim());
+  // Cover lines, in order: the hook (when the article has one), the headline, then any small lines.
+  const treat = explainer ? 'cobalt' : { work: 'mono', business: 'mono', scams: 'mono' }[a.topic] || 'natural';
+  const cover = (lines) => {
+    const hook = hasHook && lines.length > 1 ? lines[0] : '';
+    const [headline = '', ...notes] = hook ? lines.slice(1) : lines;
+    const fit = headline.length > 80 ? ' cz__headline--xs' : headline.length > 52 ? ' cz__headline--s' : headline.length > 30 ? ' cz__headline--m' : '';
+    return html`${a.image_path ? html`<div class="cz__photo cz__photo--${treat}"><img src="${a.image_path}" alt=""></div>` : explainer ? html`<span class="cz__glyph" aria-hidden="true">?</span>` : html`<div class="cz__band" aria-hidden="true"></div>`}
+    <div class="cz__body">
+      ${hook ? html`<p class="cz__hook">${hook}</p>` : ''}
+      <p class="cz__headline${fit}">${headline}</p>
+      ${notes.length ? html`<div class="cz__notes">${notes.map((l) => html`<p>${l}</p>`)}</div>` : ''}
+    </div>`;
+  };
+  // Inner slides: the first line is the statement, the rest are small lines under the rule.
+  const inner = ([lead = '', ...notes], i) => html`<p class="cz__no" aria-hidden="true">${String(i).padStart(2, '0')}</p><div class="cz__body">
+      <p class="cz__lead${lead.length > 200 ? ' cz__lead--long' : ''}">${lead}</p>
+      ${notes.length ? html`<div class="cz__notes">${notes.map((l) => html`<p>${l}</p>`)}</div>` : ''}
+    </div>`;
   return html`<!doctype html><html lang="${lang === 'ms' ? 'ms' : 'en'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
-<title>Carousel preview</title><link rel="stylesheet" href="/assets/css/site.css"><link rel="stylesheet" href="/assets/css/carousel.css"></head>
-<body class="cz">
-<p class="cz__bar">${draft.review_status === 'reviewed' ? 'Reviewed draft.' : html`<strong>Unreviewed draft.</strong> Do not post.`} ${lang === 'ms' && !draft.translated ? html`<strong>Translation not complete.</strong>` : ''} ${slides.length} slides, 4:5. Preview for layout only; export from your design tool. <a href="/admin/articles/${a.id}/social?lang=${lang}">Back to drafts</a></p>
+<title>Carousel preview</title><link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/assets/css/carousel.css"></head>
+<body class="cz${explainer ? ' cz--explainer' : ''}">
+<header class="cz__top"><div class="cz__wrap cz__topin">
+  <a class="cz__site" href="/admin">Lawgistics<span class="cz__dot" aria-hidden="true"></span><span class="cz__desk">Editorial</span></a>
+  <a class="cz__back" href="/admin/articles/${a.id}/social?lang=${lang}">Back to drafts</a>
+</div></header>
+<main class="cz__wrap cz__main">
+<div class="cz__title">
+  <p class="cz__kick">${KINDS[a.kind]?.label} <span>${LANGS[lang] || ''}</span></p>
+  <h1>Carousel preview</h1>
+  <p class="cz__for">${a.title}</p>
+</div>
+<p class="cz__bar ${reviewed ? 'cz__bar--ok' : 'cz__bar--hold'}"><span class="cz__state">${reviewed ? 'Reviewed draft.' : html`<strong>Unreviewed draft.</strong> Do not post.`} ${lang === 'ms' && !draft.translated ? html`<strong>Translation not complete.</strong>` : ''}</span> <span class="cz__meta">${slides.length} slides, 4:5. Preview for layout only; export from your design tool.</span></p>
 <ol class="cz__grid">
-${slides.map((s, i) => html`<li class="cz__slide${i === 0 ? ' cz__slide--cover' : ''}${i === slides.length - 1 ? ' cz__slide--end' : ''}">
-  <p class="cz__label">${s.heading}</p>
-  <div class="cz__body">${s.lines.map((l, j) => html`<p class="${i === 0 && j === 0 ? 'cz__title' : ''}">${l}</p>`)}</div>
-  <p class="cz__foot"><span>Lawgistics Malaysia</span><span>${i + 1} / ${slides.length}</span></p>
-</li>`)}
-</ol></body></html>`;
+${slides.map((s, i) => html`<li class="cz__slide${i === 0 ? ' cz__slide--cover' : ''}${i > 0 && i === slides.length - 1 ? ' cz__slide--end' : ''}"><div class="cz__in">
+  <p class="cz__head"><span class="cz__brand">Lawgistics<span class="cz__sq" aria-hidden="true"></span></span><span class="cz__where">${s.heading}</span></p>
+  <p class="cz__count">${i + 1} / ${slides.length}</p>
+  ${i === 0 ? cover(s.lines) : inner(s.lines, i)}
+</div></li>`)}
+</ol>
+</main></body></html>`;
 }
 
 /* ---------- newsletter ---------- */
@@ -535,7 +567,7 @@ export function workshopsAdminPage({ user, csrf, workshops, interest, bookings, 
     ${bookings.length
       ? html`<div class="scroll scroll--wide"><table><thead><tr><th>Person</th><th>Workshop</th><th>Requested</th><th>Record payment</th></tr></thead><tbody>
           ${bookings.map((b) => html`<tr><td class="cell-main">${b.name}<br><span class="small">${b.email}</span></td><td>${b.workshop_title}<br><span class="small muted">List price ${rm(b.price_cents)}</span></td><td class="small">${fmtDateTime(b.created_at)}</td>
-            <td><form method="post" action="/admin/bookings/${b.id}" class="inline inline--tight">${csrfField(csrf)}
+            <td class="cell-form"><form method="post" action="/admin/bookings/${b.id}" class="inline">${csrfField(csrf)}
               <select name="status" aria-label="Status">${['requested', 'confirmed', 'cancelled', 'refunded'].map((s) => html`<option value="${s}"${sel(b.status === s)}>${s}</option>`)}</select>
               <input type="number" name="amount_myr" step="0.01" min="0" value="${b.amount_cents ? b.amount_cents / 100 : ''}" placeholder="RM received" aria-label="Amount received in ringgit">
               <input type="text" name="payment_ref" value="${b.payment_ref}" placeholder="Payment reference" aria-label="Payment reference">

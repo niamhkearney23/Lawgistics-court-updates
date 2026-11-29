@@ -7,6 +7,7 @@ const { visitState, classifySource } = await import('../src/analytics.js');
 const { renderText, fitSentences, plainText } = await import('../src/markdown.js');
 const { generateTemplateDrafts, draftWarnings, parseSlides, UNTRANSLATED_MARK } = await import('../src/social.js');
 const { html } = await import('../src/html.js');
+const { normaliseIndex, areaUrl } = await import('../src/library.js');
 
 const article = (over = {}) => ({
   kind: 'court_update', status: 'draft', title: 'A headline', dek: 'A summary.', what_happened: 'Something happened. Then more.',
@@ -153,4 +154,18 @@ test('Bahasa Malaysia template drafts are marked as untranslated', () => {
   assert.ok(ms.carousel.includes('APA YANG BERLAKU'));
   assert.ok(draftWarnings('carousel', ms.carousel).some((w) => /untranslated/.test(w)));
   assert.equal(draftWarnings('carousel', 'HOOK\nShort.').length, 0);
+});
+
+test('library index entries are validated, confined to the library and ordered by date added', () => {
+  const out = normaliseIndex([
+    { t: 'Old', u: '/court-updates/a/', p: '2026-11-01' },
+    { t: 'New', u: '/court-updates/b/', p: '2026-11-20', a: ['Land and property'] },
+    { t: 'Elsewhere', u: 'https://evil.test/c', p: '2026-11-30' },
+    { t: '', u: '/court-updates/d/' },
+    'nonsense',
+  ], 'https://lawgistics.my');
+  assert.deepEqual(out.map((x) => x.title), ['New', 'Old']);
+  assert.equal(out[0].url, 'https://lawgistics.my/court-updates/b/');
+  assert.deepEqual(normaliseIndex({ not: 'a list' }), []);
+  assert.match(areaUrl('Land and property'), /areas\/land-and-property\/$/);
 });
