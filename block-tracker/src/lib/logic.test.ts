@@ -4,7 +4,7 @@ import { formatRM, settingsForWeek, shareOf } from "./money.ts";
 import { isoWeekNumber, addDays, currentMonday, klMinutes, klToday, mondayOf, parseMonday, weekDates } from "./dates.ts";
 import { buildWeek, countStates, type BlockRow } from "./blocks.ts";
 import { assignRanks, nudge, ordinal, rankStandings } from "./standings.ts";
-import { feePace, overdueItems, planCoverage, weekFees, type DueItem } from "./fees.ts";
+import { feePace, overdueItems, planCoverage, triage, weekFees, type DueItem } from "./fees.ts";
 import { parseDate, parseDelimited, parseDueDates, parseFee, planImport } from "./csv.ts";
 
 
@@ -227,4 +227,29 @@ test("money: formatting, effective dating and share", () => {
   assert.equal(shareOf(8000, 5000, 20), 600);
   assert.equal(shareOf(3000, 5000, 20), 0); // below cost: no share
   assert.equal(shareOf(8000, 5000, null), null);
+});
+
+test("triage: fees, no-fee deadlines to decide, and fees with no deadline", () => {
+  const mon = "2026-11-30";
+  const today = "2026-12-02";
+  const items = [
+    item("A", "fee due", "2026-12-03", 2000),
+    item("B", "no fee", "2026-12-03", 0),
+    item("C", "no fee, chosen", "2026-12-04", 0),
+    item("D", "no fee, handed on", "2026-12-04", 0),
+    item("E", "money, no date", null, 1500),
+    item("F", "money, no date, bigger", null, 3000),
+    item("G", "next week", "2026-12-08", 0),
+    item("H", "overdue no fee", "2026-12-01", 0),
+  ];
+  items[2].decision = "do";
+  items[3].decision = "delegate";
+  const t = triage(items, mon, today);
+  assert.deepEqual(t.earns.map((i) => i.matter_no), ["A", "C"]);
+  assert.deepEqual(t.decide.map((i) => i.matter_no), ["H", "B"]);
+  assert.deepEqual(t.pullForward.map((i) => i.matter_no), ["F", "E"]);
+  assert.equal(t.pullForwardFees, 4500);
+  // A delegated item is off the lawyer's lists everywhere.
+  assert.ok(!overdueItems(items, today).some((i) => i.matter_no === "D"));
+  assert.ok(!weekFees(items, mon, 10000).dueOpen.some((i) => i.matter_no === "D"));
 });

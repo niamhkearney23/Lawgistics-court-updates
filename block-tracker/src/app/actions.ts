@@ -581,3 +581,27 @@ export async function completeMilestone(_prev: FormState, form: FormData): Promi
   const label = (data as { description?: string } | null)?.description ?? "Milestone";
   return { ok: done ? `Completed: ${label}${fee > 0 ? `. RM ${fee.toLocaleString("en-MY")} earned.` : "."}` : `Reopened: ${label}` };
 }
+
+/** Do, defer or delegate a deadline that carries no fee. */
+export async function decideMilestone(_prev: FormState, form: FormData): Promise<FormState> {
+  await requireProfile();
+  const id = text(form, "id");
+  const decision = text(form, "decision");
+  if (!id || !["do", "defer", "delegate", "clear"].includes(decision)) return { error: "Choose do, defer or delegate." };
+  const date = text(form, "date");
+  if (decision === "defer" && !isIsoDate(date)) return { error: "Choose the date to defer it to." };
+  const name = text(form, "name");
+  if (decision === "delegate" && !name) return { error: "Say who it is delegated to." };
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("decide_milestone", {
+    p_id: id,
+    p_decision: decision,
+    p_date: decision === "defer" ? date : null,
+    p_name: decision === "delegate" ? name : null,
+  });
+  if (error) return { error: error.message };
+  refresh();
+  const label = (data as { description?: string } | null)?.description ?? "Deadline";
+  const said = { do: "Doing", defer: "Deferred", delegate: `Delegated to ${name}`, clear: "Decision cleared" }[decision];
+  return { ok: decision === "delegate" ? `${said}: ${label}` : `${said}: ${label}` };
+}

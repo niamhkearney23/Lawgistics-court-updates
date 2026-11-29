@@ -766,3 +766,21 @@ a.slot--due:hover { box-shadow: inset 3px 0 0 var(--lg-accent), inset 0 0 0 1px 
 @container (min-width: 560px) {
   .ms { grid-template-columns: minmax(0, 1fr) 150px 130px 150px; grid-template-areas: "what due fee act"; }
 }
+
+/* Deadlines with no fee: decide */
+.decide-list { display: grid; }
+.decide { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--lg-2) var(--lg-3); padding: var(--lg-3) 0; border-bottom: 1px solid var(--lg-rule); }
+.decide-list .decide:first-child { border-top: 1px solid var(--lg-text); }
+.decide__what { display: grid; gap: 2px; min-width: 0; }
+.decide__act { display: flex; flex-wrap: wrap; gap: var(--lg-2); align-items: center; }
+.decide__act form { display: contents; }
+.decide__form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--lg-3); padding-top: var(--lg-1); }
+.decide__form .field { flex: 1 1 200px; }
+@media (min-width: 640px) {
+  .decide { grid-template-columns: minmax(0, 1fr) 140px auto; align-items: center; }
+  .decide__form { grid-column: 1 / -1; }
+}
+.ms--static { grid-template-areas: "what fee" "due due"; }
+@media (min-width: 640px) { .ms--static { grid-template-columns: minmax(0, 1fr) 150px 130px; grid-template-areas: "what due fee"; } }
+.decide__due { font-size: var(--lg-t-14); color: var(--lg-text-2); }
+.decide__due.is-negative { color: var(--lg-terracotta); }

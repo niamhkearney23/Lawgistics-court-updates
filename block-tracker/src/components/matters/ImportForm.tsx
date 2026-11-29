@@ -10,20 +10,39 @@ function Buttons({ canImport }: { canImport: boolean }) {
   const { pending } = useFormStatus();
   return (
     <div className="row">
-      <button type="submit" name="intent" value="preview" className="btn btn--quiet" disabled={pending}>
+      <button
+        type="submit"
+        name="intent"
+        value="preview"
+        className="btn btn--quiet"
+        disabled={pending}
+      >
         {pending ? "Reading" : "Preview"}
       </button>
-      <button type="submit" name="intent" value="import" className="btn" disabled={pending || !canImport}>
+      <button
+        type="submit"
+        name="intent"
+        value="import"
+        className="btn"
+        disabled={pending || !canImport}
+      >
         Import
       </button>
-      {!canImport ? <span className="secondary small">Preview first to see what will change.</span> : null}
+      {!canImport ? (
+        <span className="secondary small">
+          Preview first to see what will change.
+        </span>
+      ) : null}
     </div>
   );
 }
 
 /** Paste a Core Matter export (or choose a CSV), preview what it would do, then import. */
 export function ImportForm() {
-  const [state, action] = useActionState<ImportState, FormData>(adminImport, null);
+  const [state, action] = useActionState<ImportState, FormData>(
+    adminImport,
+    null,
+  );
   const [text, setText] = useState("");
   const [previewed, setPreviewed] = useState(false);
   const toast = useToast();
@@ -52,16 +71,31 @@ export function ImportForm() {
           }}
           rows={9}
           spellCheck={false}
-          placeholder={"Matter no\tDescription\tDue date\tFee\nKL-20301\tDefence filed\t3/12/2026\t3000"}
+          placeholder={
+            "Matter no\tDescription\tDue date\tFee\nKL-20301\tDefence filed\t3/12/2026\t3000"
+          }
         />
       </div>
       <div className="field">
         <label htmlFor="import-file">Or choose a CSV file</label>
-        <input id="import-file" name="file" type="file" accept=".csv,.tsv,.txt,text/csv,text/plain" className="input input--file" onChange={() => setPreviewed(false)} />
-        <span className="field__hint">A file takes the place of pasted text. Up to 2 MB.</span>
+        <input
+          id="import-file"
+          name="file"
+          type="file"
+          accept=".csv,.tsv,.txt,text/csv,text/plain"
+          className="input input--file"
+          onChange={() => setPreviewed(false)}
+        />
+        <span className="field__hint">
+          A file takes the place of pasted text. Up to 2 MB.
+        </span>
       </div>
 
-      <Buttons canImport={previewed && !!p && (p.newMilestones > 0 || p.newMatters > 0)} />
+      <Buttons
+        canImport={
+          previewed && !!p && (p.newMilestones > 0 || p.newMatters > 0)
+        }
+      />
 
       {state?.error ? (
         <p role="alert" className="form-error">
@@ -87,7 +121,9 @@ export function ImportForm() {
             <div className="figure">
               <p className="eyebrow">New matters</p>
               <p className="figure__value">{p.newMatters}</p>
-              <p className="figure__note">{p.existingMatters} already in the app</p>
+              <p className="figure__note">
+                {p.existingMatters} already in the app
+              </p>
             </div>
             <div className="figure">
               <p className="eyebrow">Already there</p>
@@ -96,14 +132,27 @@ export function ImportForm() {
             </div>
             <div className="figure">
               <p className="eyebrow">Cannot read</p>
-              <p className={p.invalid.length ? "figure__value is-negative" : "figure__value"}>{p.invalid.length}</p>
+              <p
+                className={
+                  p.invalid.length
+                    ? "figure__value is-negative"
+                    : "figure__value"
+                }
+              >
+                {p.invalid.length}
+              </p>
               <p className="figure__note">Of {p.rows} rows</p>
             </div>
           </div>
-          <p className="footnote">Columns read: {p.columns.join(", ")}. Dates are read as day/month/year.</p>
+          <p className="footnote">
+            Columns read: {p.columns.join(", ")}. Dates are read as
+            day/month/year.
+          </p>
           {p.unknownLawyers.length ? (
             <p className="footnote">
-              No account named {p.unknownLawyers.map((n) => `"${n}"`).join(", ")}. Those matters will be created without a lawyer; assign them afterwards.
+              No account named{" "}
+              {p.unknownLawyers.map((n) => `"${n}"`).join(", ")}. Those matters
+              will be created without a lawyer; assign them afterwards.
             </p>
           ) : null}
           {p.invalid.length ? (
@@ -113,7 +162,9 @@ export function ImportForm() {
                   <span className="mono">Row {r.line}</span> {r.message}
                 </li>
               ))}
-              {p.invalid.length > 20 ? <li>And {p.invalid.length - 20} more.</li> : null}
+              {p.invalid.length > 20 ? (
+                <li>And {p.invalid.length - 20} more.</li>
+              ) : null}
             </ul>
           ) : null}
         </section>

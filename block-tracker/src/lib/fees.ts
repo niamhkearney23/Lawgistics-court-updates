@@ -20,6 +20,10 @@ export type Milestone = {
   due_date: string | null;
   fee_amount: number;
   completed_on: string | null;
+  /** Only for deadlines with no fee: do (keep) or delegate. Defer simply moves the date. */
+  decision?: "do" | "delegate" | null;
+  delegated_to?: string | null;
+  original_due?: string | null;
   source: "manual" | "import";
 };
 
@@ -64,7 +68,7 @@ export function weekFees(items: DueItem[], monday: string, target: number): Week
     .filter((i) => i.completed_on && mondayOf(i.completed_on) === monday)
     .sort((a, b) => byDate(a.completed_on, b.completed_on) || a.matter_no.localeCompare(b.matter_no));
   const dueOpen = items
-    .filter((i) => !i.completed_on && i.due_date && mondayOf(i.due_date) === monday)
+    .filter((i) => !i.completed_on && i.decision !== "delegate" && i.due_date && mondayOf(i.due_date) === monday)
     .sort((a, b) => byDate(a.due_date, b.due_date) || a.matter_no.localeCompare(b.matter_no));
   const earned = completed.reduce((n, i) => n + Number(i.fee_amount), 0);
   const dueOpenFees = dueOpen.reduce((n, i) => n + Number(i.fee_amount), 0);
@@ -88,7 +92,7 @@ export function weekFees(items: DueItem[], monday: string, target: number): Week
 /** Not completed and due before today, wherever in the calendar they fall. */
 export function overdueItems(items: DueItem[], today: string): DueItem[] {
   return items
-    .filter((i) => !i.completed_on && i.due_date && i.due_date < today)
+    .filter((i) => !i.completed_on && i.decision !== "delegate" && i.due_date && i.due_date < today)
     .sort((a, b) => byDate(a.due_date, b.due_date) || a.matter_no.localeCompare(b.matter_no));
 }
 
@@ -162,4 +166,28 @@ export function dueLabel(due: string | null, today: string): string {
   if (due === addDays(today, 1)) return "Tomorrow";
   const day = `${formatWeekday(due)} ${formatDayMonth(due)}`;
   return due < today ? `Overdue, ${day}` : day;
+}
+
+export type Triage = {
+  /** Deadlines with a fee, plus no-fee deadlines the lawyer chose to do. Overdue first. */
+  earns: DueItem[];
+  /** Deadlines with no fee and no decision yet: defer or delegate, or choose to do. */
+  decide: DueItem[];
+  /** Fees waiting with no deadline, biggest first: what could be pulled forward to close a gap. */
+  pullForward: DueItem[];
+  pullForwardFees: number;
+};
+
+/** Sorts what is due (and overdue) into the three kinds of work. */
+export function triage(items: DueItem[], monday: string, today: string): Triage {
+  const due = items.filter(
+    (i) => !i.completed_on && i.decision !== "delegate" && i.due_date && (i.due_date < today || mondayOf(i.due_date) === monday),
+  );
+  const sorted = [...due].sort((a, b) => byDate(a.due_date, b.due_date) || a.matter_no.localeCompare(b.matter_no));
+  const earns = sorted.filter((i) => i.fee_amount > 0 || i.decision === "do");
+  const decide = sorted.filter((i) => i.fee_amount <= 0 && !i.decision);
+  const pullForward = items
+    .filter((i) => !i.completed_on && !i.due_date && i.fee_amount > 0)
+    .sort((a, b) => b.fee_amount - a.fee_amount || a.matter_no.localeCompare(b.matter_no));
+  return { earns, decide, pullForward, pullForwardFees: pullForward.reduce((n, i) => n + Number(i.fee_amount), 0) };
 }
