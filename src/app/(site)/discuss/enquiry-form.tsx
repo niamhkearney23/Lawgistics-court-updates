@@ -117,8 +117,10 @@ function FieldError({ id, message }: { id: string; message: string | undefined }
   if (!message) return null;
   return (
     <p className={styles.error} id={id}>
-      <span className="lg-vh">Error: </span>
-      {message}
+      <span className={styles.errorTag}>
+        Error<span className="lg-vh">:</span>
+      </span>
+      <span className={styles.errorText}>{message}</span>
     </p>
   );
 }
@@ -406,6 +408,7 @@ function EnquiryFields({
             </label>
             <p className={styles.hint} id="enquiry-mainProblem-hint">
               A sentence or two is enough. For example: enquiries come in on three people&rsquo;s phones and we only find out when the client chases.
+              <span className={styles.hintCaution}>Please leave out client names and confidential details. We do not need them to reply.</span>
             </p>
             <textarea
               id="enquiry-mainProblem"

@@ -9,19 +9,23 @@
 .bar {
   display: flex;
   align-items: center;
-  gap: var(--s-6);
+  gap: var(--s-2);
   height: var(--header-h);
-  container-type: normal;
 }
 
+/*
+ * The wordmark is 19px, and never wider than 5.5vw allows, so at 150% and 200% browser text the Menu button keeps
+ * its place on a phone. It is a logotype: the navigation and the button text beside it still scale.
+ */
 .wordmark {
   display: inline-flex;
   align-items: center;
+  min-width: 0;
   min-height: 44px;
   margin-right: auto;
   font-family: var(--f-display);
   font-stretch: var(--wide);
-  font-size: 1.1875rem;
+  font-size: min(1.1875rem, 5.5vw);
   font-weight: 800;
   letter-spacing: -0.03em;
   text-decoration: none;
@@ -35,6 +39,12 @@
 .links {
   display: flex;
   gap: var(--s-6);
+}
+
+/* Out-ranks .lgx .lg-btn, which lets buttons wrap: this one is a single line wherever it is shown. */
+.header .bar .action {
+  flex: none;
+  white-space: nowrap;
 }
 
 .links a {
@@ -54,7 +64,7 @@
 
 .links a[aria-current="page"] {
   text-decoration: underline;
-  text-decoration-color: var(--accent);
+  text-decoration-color: currentColor;
   text-decoration-thickness: 3px;
   text-underline-offset: 8px;
 }
@@ -63,6 +73,7 @@
 
 .menu {
   position: static;
+  flex: none;
 }
 
 .menuToggle {
@@ -96,6 +107,11 @@
   top: 100%;
   left: 0;
   right: 0;
+  /* On a short screen (a phone on its side, or large text) the panel scrolls instead of running off the bottom. */
+  max-height: calc(100vh - var(--header-h));
+  max-height: calc(100dvh - var(--header-h));
+  overflow-y: auto;
+  overscroll-behavior: contain;
   padding: var(--s-4) var(--margin) var(--s-6);
   background: var(--paper);
   border-bottom: 1.5px solid var(--ink);
@@ -123,7 +139,7 @@
 
 .menuPanel a[aria-current="page"]:not(:global(.lg-btn)) {
   text-decoration: underline;
-  text-decoration-color: var(--accent);
+  text-decoration-color: currentColor;
   text-decoration-thickness: 3px;
   text-underline-offset: 6px;
 }
@@ -133,6 +149,10 @@
 }
 
 @media (min-width: 56rem) {
+  .bar {
+    gap: var(--s-6);
+  }
+
   .header .bar .nav {
     display: inline-flex;
   }

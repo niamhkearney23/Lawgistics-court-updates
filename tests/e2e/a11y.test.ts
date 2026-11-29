@@ -23,7 +23,7 @@ describe("larger browser text (WCAG 1.4.4)", () => {
         const page = await context.newPage();
         const cdp = await context.newCDPSession(page);
         await cdp.send("Page.enable");
-        await cdp.send("Page.setFontSizes", { fontSizes: { standard: px, fixed: Math.round((px * 13) / 16), serif: px, sansSerif: px } });
+        await cdp.send("Page.setFontSizes", { fontSizes: { standard: px, fixed: Math.round((px * 13) / 16) } });
         await page.goto(path, { waitUntil: "networkidle" });
         await page.evaluate(async () => {
           for (let y = 0; y < document.body.scrollHeight; y += 700) {

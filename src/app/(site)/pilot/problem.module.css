@@ -50,12 +50,14 @@
 /* Five hypotheses, each set under a dashed rule: dashed is the drawing's mark for "to be confirmed". */
 .problem .list {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(13.5rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(13.5rem, 100%), 1fr));
   gap: var(--s-6) var(--s-5);
 }
 
 .problem .item {
   display: block;
+  min-width: 0;
+  overflow-wrap: anywhere;
   padding-top: var(--s-4);
   border-top: 2px dashed var(--ink);
 }

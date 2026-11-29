@@ -1,11 +1,6 @@
-import Link from "next/link";
-import { StatusTag } from "@/components/status-tag";
 import { afterwards, timeline } from "@/content/pilot";
 import shared from "./shared.module.css";
 import styles from "./after.module.css";
-
-/** The route that ends in Lawgistics OS is the one we draw dashed: the software is in development. */
-const isOs = (title: string) => title.includes("Lawgistics OS");
 
 export function After() {
   const last = timeline.at(-1);
@@ -28,26 +23,13 @@ export function After() {
           </div>
 
           <ul className={styles.list}>
-            {afterwards.map((route) => {
-              const os = isOs(route.title);
-              return (
-                <li key={route.title} className={`${styles.route} ${os ? styles.dashed : ""}`}>
-                  <span className={styles.branch} aria-hidden="true" />
-                  <h3 className={styles.routeTitle}>{route.title}</h3>
-                  {os ? (
-                    <span className={styles.tag}>
-                      <StatusTag status="testing" label="In development" />
-                    </span>
-                  ) : null}
-                  <p className={styles.routeText}>{route.detail}</p>
-                  {os ? (
-                    <Link className="lg-link" href="/os">
-                      Where Lawgistics OS stands
-                    </Link>
-                  ) : null}
-                </li>
-              );
-            })}
+            {afterwards.map((route) => (
+              <li key={route.title} className={styles.route}>
+                <span className={styles.branch} aria-hidden="true" />
+                <h3 className={styles.routeTitle}>{route.title}</h3>
+                <p className={styles.routeText}>{route.detail}</p>
+              </li>
+            ))}
           </ul>
         </div>
       </div>

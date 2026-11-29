@@ -106,13 +106,25 @@
   margin-top: var(--s-7);
 }
 
-.hero .lede {
+.hero .ledeBlock {
   grid-column: 1 / 8;
+}
+
+.hero .lede {
   max-width: 28em;
   font-size: clamp(min(1.25rem, 5.8cqi), 2.1cqi, 1.875rem);
   font-weight: 500;
   letter-spacing: -0.012em;
   line-height: 1.3;
+}
+
+/* The aim is an intent. The line under it says what tests it. */
+.hero .honesty {
+  max-width: 28em;
+  margin-top: var(--s-4);
+  color: var(--ink-2);
+  font-size: var(--t-body);
+  line-height: 1.5;
 }
 
 .hero .actions {
@@ -125,6 +137,7 @@
 
 .hero .actions :global(.lg-btn) {
   width: 100%;
+  white-space: normal;
 }
 
 /* The title block: who, how long, on what, and the basis of the fee. */
@@ -173,7 +186,7 @@
 }
 
 @media (max-width: 62rem) {
-  .hero .lede {
+  .hero .ledeBlock {
     grid-column: 1 / -1;
   }
 

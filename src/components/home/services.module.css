@@ -1,7 +1,13 @@
-/* Section 3: five drawings on a staggered sheet. */
+/*
+ * Section 3: what we do, and how far along each part is.
+ *
+ * The line style is the layout. What can be bought today (solid) is two large panels under a 2px solid rule. What cannot
+ * yet is a ledger beneath: each row sits under the rule for its own status, dashed for in development and preview,
+ * dotted for by conversation. Every left edge (panels, drawings, names) falls on a column line of the 12-column grid.
+ */
 
 .services {
-  padding: var(--s-10) 0;
+  padding: var(--s-9) 0;
 }
 
 .services .title {
@@ -16,17 +22,26 @@
   text-wrap: auto;
 }
 
-.services .items {
-  display: grid;
-  grid-template-columns: repeat(12, minmax(0, 1fr));
-  column-gap: var(--gutter);
-  row-gap: var(--s-9);
-  align-items: start;
-  margin-top: var(--s-9);
-}
-
 .services .item {
   min-width: 0;
+}
+
+.services .head {
+  min-width: 0;
+}
+
+.services .status {
+  margin-bottom: var(--s-3);
+}
+
+.services .name {
+  font-family: var(--f-display);
+  font-stretch: 118%;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.04;
+  overflow-wrap: anywhere;
+  text-wrap: auto;
 }
 
 .services .drawing {
@@ -34,144 +49,186 @@
 }
 
 .services .words {
-  max-width: 30rem;
-  margin-top: var(--s-5);
-}
-
-.services .status {
-  margin-bottom: 14px;
-}
-
-.services .name {
-  font-family: var(--f-display);
-  font-stretch: 118%;
-  font-size: var(--t-h3);
-  font-weight: 700;
-  letter-spacing: -0.025em;
-  line-height: 1.08;
-  text-wrap: auto;
+  min-width: 0;
 }
 
 .services .line {
-  margin-top: 12px;
-  font-size: 1.0625rem;
+  font-size: var(--t-lead);
   font-weight: 500;
-  line-height: 1.4;
+  line-height: 1.3;
 }
 
 .services .detail {
-  margin-top: 8px;
+  max-width: 34rem;
+  margin-top: var(--s-2);
   color: var(--ink-2);
-  font-size: 1rem;
+  font-size: var(--t-body);
   line-height: 1.5;
 }
 
 .services .link {
-  margin-top: 6px;
+  margin-top: var(--s-1);
 }
 
-/* placements */
+/* ------------------------------------------------------------ tier A: available now */
 
-.services .starting {
-  grid-column: 1 / 6;
-}
-
-.services .improving {
-  grid-column: 7 / 13;
-  margin-top: var(--s-9);
-}
-
-.services .technology {
+.services .today {
   display: grid;
-  grid-column: 1 / -1;
-  grid-template-columns: subgrid;
-  align-items: end;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  grid-template-rows: auto auto auto;
+  column-gap: var(--gutter);
+  margin-top: var(--s-8);
 }
 
-.services .technology .drawing {
-  grid-column: 1 / 9;
+.services .today .item {
+  display: grid;
+  grid-row: span 3;
+  grid-template-rows: subgrid;
+  padding-top: var(--s-4);
+  border-top: 2px solid var(--ink);
 }
 
-.services .technology .words {
-  grid-column: 9 / 13;
-  margin-top: 0;
-  padding-bottom: 8px;
+.services .today .starting {
+  grid-column: 1 / 7;
+}
+
+.services .today .improving {
+  grid-column: 7 / 13;
+}
+
+.services .today .name {
+  font-size: clamp(min(1.75rem, 8cqi), 3cqi, 2.75rem);
+}
+
+/* the two drawings share the same proportions, so the words under them start level */
+.services .today .drawing {
+  align-self: start;
+  margin-top: var(--s-5);
+}
+
+.services .today .words {
+  margin-top: var(--s-5);
+}
+
+/* ------------------------------------------------------------ tier B: not yet */
+
+.services .ledger {
+  margin-top: var(--s-8);
+}
+
+.services .ledger .item {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  grid-template-rows: auto 1fr;
+  column-gap: var(--gutter);
+  padding: var(--s-5) 0 var(--s-7);
+  border-top: 2px dashed var(--ink);
+}
+
+.services .ledger .planned {
+  border-top: 2px dotted var(--ink-3);
+}
+
+.services .ledger .item:last-child {
+  padding-bottom: 0;
+}
+
+.services .ledger .head {
+  grid-column: 7 / 13;
+  grid-row: 1;
+}
+
+.services .ledger .drawing {
+  grid-column: 1 / 6;
+  grid-row: 1 / 3;
+  align-self: start;
+}
+
+.services .ledger .words {
+  grid-column: 7 / 13;
+  grid-row: 2;
+  margin-top: var(--s-4);
+}
+
+.services .ledger .name {
+  font-size: clamp(min(1.5rem, 7cqi), 2.4cqi, 2.125rem);
+}
+
+.services .ledger .line {
+  font-size: 1.125rem;
 }
 
 .services .pair {
   display: grid;
-  grid-template-columns: 420fr 220fr;
-  column-gap: var(--s-6);
+  grid-template-columns: minmax(0, 400fr) minmax(0, 220fr);
+  column-gap: var(--s-5);
   align-items: end;
 }
 
-.services .training {
-  grid-column: 2 / 8;
-}
-
-.services .growth {
-  grid-column: 9 / 13;
-  margin-top: var(--s-10);
-}
+/* ------------------------------------------------------------ tablet */
 
 @media (max-width: 1099px) {
-  .services .starting {
+  .services .ledger .drawing {
     grid-column: 1 / 7;
-  }
-
-  .services .improving {
-    grid-column: 7 / 13;
-    margin-top: var(--s-8);
-  }
-
-  .services .technology .drawing {
-    grid-column: 1 / 13;
-  }
-
-  .services .technology .words {
-    grid-column: 1 / 9;
-    margin-top: var(--s-5);
-    padding-bottom: 0;
-  }
-
-  .services .training {
-    grid-column: 1 / 7;
-  }
-
-  .services .growth {
-    grid-column: 7 / 13;
-    margin-top: var(--s-9);
   }
 }
 
+/* ------------------------------------------------------------ phone: one column, the same order */
+
 @media (max-width: 719px) {
-  .services .items {
+  .services {
+    padding: var(--s-8) 0;
+  }
+
+  .services .today {
     display: block;
-    margin-top: var(--s-8);
+    margin-top: var(--s-7);
   }
 
-  .services .item {
+  .services .today .item {
     display: block;
   }
 
-  .services .item + .item {
+  .services .today .item + .item {
     margin-top: var(--s-8);
   }
 
-  .services .improving,
-.services .growth {
-    margin-top: var(--s-8);
+  .services .today .name {
+    font-size: 1.75rem;
   }
 
-  .services .words,
-.services .technology .words {
-    max-width: none;
+  .services .today .drawing {
     margin-top: var(--s-4);
-    padding-bottom: 0;
   }
 
-  .services .name {
+  .services .today .words,
+  .services .ledger .words {
+    margin-top: var(--s-4);
+  }
+
+  .services .ledger {
+    margin-top: var(--s-8);
+  }
+
+  .services .ledger .item {
+    display: block;
+    padding: var(--s-4) 0 var(--s-6);
+  }
+
+  .services .ledger .item + .item {
+    margin-top: var(--s-4);
+  }
+
+  .services .ledger .name {
     font-size: 1.5rem;
+  }
+
+  .services .ledger .drawing {
+    margin-top: var(--s-4);
+  }
+
+  .services .ledger .line {
+    font-size: var(--t-lead);
   }
 
   .services .pair {

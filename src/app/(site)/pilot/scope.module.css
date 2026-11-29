@@ -122,7 +122,9 @@
 }
 
 .scope .tag > span {
+  max-width: 100%;
   font-size: var(--t-mono);
+  white-space: normal;
 }
 
 .scope .mark {

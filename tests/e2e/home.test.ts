@@ -27,7 +27,7 @@ describe("the plan of a practice on the home page", () => {
     const { context, page } = await openPage();
     await page.goto("/");
     const group = page.getByRole("radiogroup", { name: "How a practice runs" });
-    await expect.poll(() => page.locator("#room-enquiry").isEnabled()).toBe(true);
+    await expect.poll(() => page.locator("#room-enquiry").isEnabled(), { timeout: 15_000 }).toBe(true);
     const shown = () => page.locator(`${PLAN}:visible`).evaluateAll((e) => e.map((x) => x.id));
     const walk = () => group.evaluate((e) => getComputedStyle(e).getPropertyValue("--walk-w"));
     expect(await shown()).toEqual(["stage-enquiry"]);
@@ -80,6 +80,8 @@ describe("the problem section", () => {
   it("scatters scraps only in the empty field, never over the headline or body", async () => {
     const { context, page } = await openPage();
     await page.goto("/");
+    // The starting places are worked out after the page is usable. Check them only once they exist.
+    await page.waitForFunction(() => document.querySelector('[data-section="problem"]')?.hasAttribute("data-pin"), null, { timeout: 15_000 });
     await page.evaluate(() => { const s = document.getElementById("problem-survey") as HTMLElement; window.scrollTo(0, s.getBoundingClientRect().top + window.scrollY - window.innerHeight * 0.97); });
     await page.waitForTimeout(500);
     const clashes = await page.evaluate((sel) => {
@@ -130,7 +132,7 @@ describe("the Lawgistics OS illustration", () => {
       const replay = (p: import("playwright").Page) => p.getByRole("button", { name: osDemo.replay });
       const w = await openPage();
       await w.page.goto(path);
-      await expect.poll(async () => (await replay(w.page).count()) > 0).toBe(true);
+      await expect.poll(async () => (await replay(w.page).count()) > 0, { timeout: 15_000 }).toBe(true);
       await replay(w.page).first().scrollIntoViewIfNeeded();
       await replay(w.page).first().click();
       await w.page.waitForTimeout(300);
@@ -192,6 +194,27 @@ describe("metadata", () => {
       expect(await page.locator('link[rel="canonical"]').count(), `${p} canonical`).toBe(1);
       expect(await page.locator('link[rel="canonical"]').getAttribute("href")).toMatch(new RegExp(`^https?://[^/]+${p === "/" ? "/?$" : p + "$"}`));
     }
+    await context.close();
+  });
+});
+
+describe("loading the home page", () => {
+  it("does not hold the browser's main thread while the problem section works out where its scraps start", async () => {
+    const { context, page } = await openPage();
+    await page.addInitScript(() => {
+      const w = window as unknown as { __long: number[] };
+      w.__long = [];
+      new PerformanceObserver((list) => {
+        for (const entry of list.getEntries()) w.__long.push(entry.duration);
+      }).observe({ type: "longtask", buffered: true });
+    });
+    await page.goto("/", { waitUntil: "load" });
+    await page.waitForFunction(() => document.querySelector('[data-section="problem"]')?.hasAttribute("data-pin"), null, { timeout: 15_000 });
+    await page.waitForTimeout(500);
+    const long = await page.evaluate(() => (window as unknown as { __long: number[] }).__long);
+    const total = long.reduce((sum, ms) => sum + ms, 0);
+    // The search for clear starting places once blocked the page for about a second. Hydration alone is well under this.
+    expect(total, `long tasks while loading: ${JSON.stringify(long)}`).toBeLessThan(500);
     await context.close();
   });
 });

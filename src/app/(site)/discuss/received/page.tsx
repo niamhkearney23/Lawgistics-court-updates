@@ -30,6 +30,7 @@ export async function generateMetadata(props: PageProps<"/discuss/received">): P
   const found = await isReceived(reference).catch(() => null);
   return {
     title: found === null ? "Your enquiry" : found ? "We have your enquiry" : "Enquiry reference not found",
+    description: "The reference for an enquiry sent to Lawgistics.",
     robots: { index: false, follow: false },
   };
 }
@@ -74,7 +75,7 @@ export default async function ReceivedPage(props: PageProps<"/discuss/received">
           <h1 id="received-title" className={`lg-display ${styles.receivedTitle}`}>
             We have your enquiry
           </h1>
-          <p className={`${styles.lede} ${styles.receivedLede}`}>It is safely saved. There is nothing more you need to do for now.</p>
+          <p className={`${styles.lede} ${styles.receivedLede}`}>Your enquiry is saved. There is nothing more you need to do for now.</p>
         </div>
       </section>
 

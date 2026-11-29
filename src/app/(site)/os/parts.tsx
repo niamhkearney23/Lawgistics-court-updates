@@ -1,6 +1,6 @@
 import { StatusTag } from "@/components/status-tag";
 import type { Capability } from "@/content/os";
-import { os } from "@/content/os";
+import { os, securityCaveat, sequence } from "@/content/os";
 import { pilot } from "@/content/pilot";
 import styles from "./os.module.css";
 
@@ -69,7 +69,10 @@ export function CapabilityMap({ items }: { items: readonly Capability[] }) {
       <article className={styles.slab}>
         <p className={styles.slabNote}>Under everything</p>
         <h3 className={styles.slabTitle}>{access.title}</h3>
-        <p className={styles.blockDetail}>{access.detail}</p>
+        <div className={styles.slabText}>
+          <p className={styles.blockDetail}>{access.detail}</p>
+          <p className={styles.slabCaveat}>{securityCaveat}</p>
+        </div>
         <div className={styles.blockStatus}>
           <StatusTag status={access.status} label={access.label} />
         </div>
@@ -101,25 +104,11 @@ export function PlannedWing({ items }: { items: readonly Capability[] }) {
   );
 }
 
-/** "enquiry, conflict check, client, matter" out of the first line of os.relationToPilot. */
-function sequenceFrom(line: string | undefined): string[] {
-  const after = line?.split(":")[1] ?? "";
-  return after
-    .replace(/\.\s*$/, "")
-    .split(",")
-    .map((part) => part.trim())
-    .filter(Boolean)
-    .map((part) => part.charAt(0).toUpperCase() + part.slice(1));
-}
-
 /**
  * Two separate routes through the same sequence. The pilot is drawn solid, because it is available now; the
  * software is drawn dashed, because it is not. Nothing joins them: the pilot does not lead to the software.
  */
 export function Tracks() {
-  const sequence = sequenceFrom(os.relationToPilot[0]);
-  if (sequence.length < 2) return null;
-
   return (
     <figure className={styles.tracks}>
       <div className={styles.tracksGrid}>

@@ -1,4 +1,5 @@
 import type { Status } from "@/components/status-tag";
+import { cloakCaveat, courtUpdatesCaveat } from "@/content/proof";
 
 /**
  * The words on the home page.
@@ -10,6 +11,10 @@ import type { Status } from "@/components/status-tag";
  * today, each service carries its real status, Lawgistics OS is never presented as available, and no price,
  * client, statistic or guarantee appears. The fragments in the "problem" section are an illustration of a
  * pattern to be checked in each practice, and the page says so.
+ *
+ * Two tools carry a safety caveat wherever they are named at any length: Cloak (it will miss things) and Court
+ * Updates (AI-drafted, pending lawyer verification). The sentences are written once in src/content/proof.ts and
+ * built into the strings below, so the home page and About cannot drift apart. tests/content.test.ts checks it.
  */
 
 export const hero = {
@@ -51,7 +56,7 @@ export const practiceStages: readonly PracticeStage[] = [
     today: {
       offer: "Practice Operations Pilot",
       short: "Pilot",
-      detail: "One register, one conflict check, one way of opening a file.",
+      detail: "One register, one conflict-check log, one way of opening a file.",
       status: "now",
       label: "Available today",
       link: { label: "The pilot", href: "/pilot" },
@@ -89,10 +94,10 @@ export const practiceStages: readonly PracticeStage[] = [
     today: {
       offer: "Cloak",
       short: "Cloak, in beta",
-      detail: "Takes client-identifying details out of a document, on your own machine.",
+      detail: `Takes client-identifying details out of a document, on your own machine. ${cloakCaveat}`,
       status: "now",
       label: "Available, in beta",
-      link: { label: "About Cloak", href: "https://lawgistics.my/cloak" },
+      link: { label: "About Cloak, on lawgistics.my", href: "https://lawgistics.my/cloak" },
     },
     os: {
       short: "OS: part built",
@@ -108,7 +113,7 @@ export const practiceStages: readonly PracticeStage[] = [
     today: {
       offer: "Practice Operations Pilot",
       short: "Pilot option",
-      detail: "The pilot can take time-to-invoice as its one workflow, if that is where your practice leaks.",
+      detail: "If that is where your practice leaks, the pilot can take getting time recorded so it can be billed as its one workflow.",
       status: "now",
       label: "Available today",
       link: { label: "The pilot", href: "/pilot" },
@@ -124,19 +129,22 @@ export const practiceStages: readonly PracticeStage[] = [
     id: "growth",
     name: "Growth",
     happens: "The practice takes on more without losing its grip.",
+    // Only the pilot can be bought today, so this room is drawn and labelled "by conversation", not "available today".
+    // The detail names Court Updates, so it carries the Court Updates caveat.
     today: {
       offer: "Support and training",
-      short: "Support",
-      detail: "Optional monthly support after the pilot. Court Updates. The Litigation Academy, in preview.",
-      status: "now",
-      label: "Available today",
+      short: "On request",
+      detail: `Optional monthly support after the pilot, by conversation. Court Updates are ${courtUpdatesCaveat} The Litigation Academy is in preview.`,
+      status: "planned",
+      label: "By conversation",
       link: { label: "What else we run", href: "/about" },
     },
     os: { short: "OS: planned", detail: "Reporting across the practice.", status: "planned", label: "Planned" },
   },
 ];
 
-export const practiceLegend = { today: "Available today", os: "Lawgistics OS, in development" } as const;
+/** The key to the plan: solid is available today, dashed is Lawgistics OS, dotted is by conversation. */
+export const practiceLegend = { today: "Available today", os: "Lawgistics OS, in development", byConversation: "By conversation" } as const;
 
 export type FragmentKind = "message" | "email" | "document" | "spreadsheet" | "note" | "call" | "task";
 
@@ -165,8 +173,9 @@ export const workflowSteps = ["Enquiry recorded", "Conflict checked", "Engagemen
 
 export const problem = {
   kicker: "The problem",
-  headline: "Most practices run on memory.",
-  headlineLines: ["Most practices", "run on memory."],
+  // A practice "can" run on memory: there is no count of practices behind a "most", so none is claimed.
+  headline: "A practice can run on memory.",
+  headlineLines: ["A practice can", "run on memory."],
   body: "An enquiry on one phone. The engagement letter in someone's sent items. The file opened when somebody remembers. Nothing is lost, exactly, and nothing is anywhere you can count on.",
   resolution: "One path. Every enquiry takes it.",
   /** The first part is set in the accent: it is the route. */
@@ -200,8 +209,8 @@ export const serviceAreas: readonly ServiceArea[] = [
     name: "Improving an existing practice",
     status: "now",
     label: "Available now",
-    line: "Fix the workflow everything else depends on.",
-    detail: "For a firm of up to about 15 people. We review how work comes in, fix one workflow properly, train the team, and check that it held.",
+    line: "One workflow, set up properly.",
+    detail: "For a firm of up to about 15 people. We review how work comes in, set up one workflow, train the team, and check how it went.",
     link: { label: "The pilot, for a firm", href: "/pilot" },
   },
   {
@@ -211,7 +220,7 @@ export const serviceAreas: readonly ServiceArea[] = [
     label: "In development",
     line: "Lawgistics OS, and Cloak.",
     detail:
-      "Lawgistics OS puts enquiries, matters, documents, time and billing in one place. It is built and in testing, and not yet available to firms. Cloak, a desktop redaction tool, is in beta now.",
+      `Lawgistics OS puts enquiries, matters, documents, time and billing in one place. It is built and in testing, and not yet available to firms. Cloak, a desktop redaction tool, is in beta now. ${cloakCaveat}`,
     link: { label: "Where the software stands", href: "/os" },
   },
   {
@@ -220,7 +229,7 @@ export const serviceAreas: readonly ServiceArea[] = [
     status: "testing",
     label: "Preview",
     line: "For you, and for your team.",
-    detail: "Court Updates are published now. The Litigation Academy is in preview. Every pilot includes training for your own team.",
+    detail: `Court Updates are published now. They are ${courtUpdatesCaveat} The Litigation Academy is in preview. Every pilot includes training for your own team.`,
     link: { label: "What else we run", href: "/about" },
   },
   {
@@ -253,13 +262,13 @@ export const serviceDrawings = {
     stops: ["Review", "Fix", "Train", "Check"],
   },
   technology: {
-    alt: "Two drawings. First, five layers drawn in dashed outline and stacked into one: enquiries, matters, documents, time and billing, labelled Lawgistics OS, in testing. Second, drawn solid, a page with lines blacked out, labelled Cloak, in beta.",
+    alt: `Two drawings. First, five layers drawn in dashed outline and stacked into one: enquiries, matters, documents, time and billing, labelled Lawgistics OS, in testing. Second, drawn solid, a page with lines blacked out, labelled Cloak, in beta. ${cloakCaveat}`,
     layers: ["Enquiries", "Matters", "Documents", "Time", "Billing"],
     os: "Lawgistics OS, in testing",
     cloak: "Cloak, in beta",
   },
   training: {
-    alt: "Seating plan of a lecture room with three arcs of seats facing a lectern. The back arc, drawn solid: Court Updates, published now. The middle arc, drawn dashed: the Litigation Academy, in preview. A few seats at the front: your own team, in every pilot.",
+    alt: "Seating plan of a lecture room with three arcs of seats facing a lectern. The back arc, drawn solid: Court Updates, published now, AI-drafted and pending lawyer verification. The middle arc, drawn dashed: the Litigation Academy, in preview. A few seats at the front: your own team, in every pilot.",
     courtUpdates: "Court Updates",
     academy: "Academy, in preview",
     team: "Your own team",
@@ -271,14 +280,17 @@ export const serviceDrawings = {
   },
 } as const;
 
-/** The six things a practice keeps from the pilot, placed at the week they arrive. */
+/**
+ * The six things a practice keeps from the pilot, placed at the week they arrive. Each row's `id` is the id of the
+ * deliverable in pilot.ts it describes, in the same order; tests/content.test.ts fails if the two lists drift apart.
+ */
 export const pilotArtifacts = [
-  { week: 1, name: "Map of the current path", form: "One page" },
-  { week: 2, name: "Agreed workflow", form: "One page" },
-  { week: 2, name: "Enquiry form, register and folder structure", form: "In your accounts" },
-  { week: 2, name: "Templates and a written procedure", form: "A few pages" },
-  { week: 2, name: "Quick reference", form: "One for each desk" },
-  { week: 6, name: "Written review", form: "With your next step" },
+  { id: "review", week: 1, name: "Map of the current path", form: "One page" },
+  { id: "workflow", week: 2, name: "Agreed workflow", form: "One page" },
+  { id: "tools", week: 2, name: "Enquiry form, register and folder structure", form: "In your accounts" },
+  { id: "templates", week: 2, name: "Templates and a written procedure", form: "A few pages" },
+  { id: "training", week: 2, name: "Quick reference", form: "One for each desk" },
+  { id: "run", week: 6, name: "Written review", form: "With your next step" },
 ] as const;
 
 export const pilotHome = {
@@ -286,8 +298,8 @@ export const pilotHome = {
   title: "The Practice Operations Pilot",
   titleLines: ["The Practice", "Operations Pilot"],
   statusLabel: "Available now",
-  /** The first two are set large, the last two at reading size. */
-  facts: ["Six weeks.", "One workflow.", "A fixed fee, quoted in writing.", "Runs in your own Microsoft 365 or Google Workspace."],
+  /** The four facts share one treatment. The first is the pilot's own duration (pilot.duration), hedged the same way. */
+  facts: ["About six weeks.", "One workflow.", "A fixed fee, quoted in writing.", "Runs in the Microsoft 365 or Google Workspace account you already use."],
   journeyKey: "What you keep, placed at the week it arrives",
   checkIn: "Check-in",
   meantToChangeHeading: "What it is meant to change",

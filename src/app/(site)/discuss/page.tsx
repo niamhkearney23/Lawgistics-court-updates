@@ -5,7 +5,7 @@ import { site } from "@/content/site";
 import { HONEYPOT_FIELD } from "@/lib/intake";
 import { LIMITS } from "@/lib/validation";
 import { EnquiryForm } from "./enquiry-form";
-import { NextSteps } from "./next-steps";
+import { NextSteps, NextStepsBrief } from "./next-steps";
 import styles from "./discuss.module.css";
 
 export const metadata: Metadata = {
@@ -34,6 +34,7 @@ export default function DiscussPage() {
             Discuss your practice
           </h1>
           <p className={styles.lede}>Tell us about your practice and the main thing you want fixed. We read every enquiry and reply {site.replyPromise}.</p>
+          <NextStepsBrief />
         </div>
       </section>
 

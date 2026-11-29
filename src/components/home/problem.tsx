@@ -1,22 +1,22 @@
-import type { CSSProperties } from "react";
 import { fragments, problem, workflowSteps, type Fragment } from "@/content/home";
 import styles from "./problem.module.css";
 import { SurveyMotion } from "./survey-motion";
 
 /**
- * Where each scrap starts when the section is scrolled into view, and how it tilts.
- * fx and fy are fractions of the empty field above the route (so a scrap can never land on the headline or the body);
- * mx and mr are how far, and at what angle, a scrap comes in from the side on a phone. All of it is only the start of
- * the movement: the markup, and the page without scripts, show every scrap already in its place.
+ * Where each scrap would like to start when the section scrolls into view, and how it tilts. fx and fy are fractions of
+ * the empty field above the route (so a scrap can never land on the headline or the body); mx and mr are how far, and at
+ * what angle, a scrap comes in from the side on a phone. These are only first choices: the script that moves the scraps
+ * measures the drawing, and moves a start position when it would let one scrap touch another on its way to its place.
+ * All of it is only the start of the movement: the markup, and the page without scripts, show every scrap in its place.
  */
 const START: Record<string, { fx: number; fy: number; r: number; mx: number; mr: number }> = {
-  whatsapp: { fx: 0.9, fy: 0.02, r: 5, mx: 34, mr: 4 },
-  call: { fx: 0.72, fy: 0.84, r: -6, mx: 46, mr: -5 },
-  email: { fx: 0.06, fy: 0.62, r: -7, mx: 40, mr: -6 },
-  note: { fx: 0.5, fy: 0.72, r: 7, mx: 30, mr: 5 },
-  letter: { fx: 0.3, fy: 0, r: 9, mx: 38, mr: -5 },
-  sheet: { fx: 0.62, fy: 0.04, r: -10, mx: 44, mr: 4 },
-  task: { fx: 0.93, fy: 0.86, r: -4, mx: 36, mr: -3 },
+  whatsapp: { fx: 0.74, fy: 0.06, r: 5, mx: 34, mr: 3 },
+  call: { fx: 0.4, fy: 0.9, r: -6, mx: 46, mr: -3 },
+  email: { fx: 0.05, fy: 0.46, r: -7, mx: 40, mr: -3 },
+  note: { fx: 0.62, fy: 0.62, r: 7, mx: 30, mr: 3 },
+  letter: { fx: 0.3, fy: 0.04, r: 9, mx: 38, mr: -5 },
+  sheet: { fx: 0.96, fy: 0.46, r: -10, mx: 44, mr: 4 },
+  task: { fx: 0.18, fy: 0.9, r: -4, mx: 36, mr: -3 },
 };
 
 function Scrap({ fragment }: { fragment: Fragment }) {
@@ -110,53 +110,59 @@ function Scrap({ fragment }: { fragment: Fragment }) {
 /**
  * Section 2: the problem. Scraps of one enquiry are scattered across the page; as the visitor scrolls, they are drawn
  * onto one route through five steps. In the markup, without scripts and with reduced motion, the route is already drawn.
+ * The track and the stage change nothing until the script has measured the screen: on a screen wide and tall enough it
+ * pins the stage for a stretch of scrolling, so the scattered pieces and the headline are seen together first.
  */
 export function Problem() {
   return (
     <section className={styles.problem} data-section="problem" id="problem" aria-labelledby="problem-title">
       <div className="lg-wrap">
-        <header className={styles.intro}>
-          <p className={`lg-label ${styles.kicker}`}>{problem.kicker}</p>
-          <h2 className={styles.title} id="problem-title">
-            {problem.headlineLines.map((line, i) => (
-              <span key={line}>
-                {i > 0 ? " " : null}
-                <span className={styles.line}>{line}</span>
-              </span>
-            ))}
-          </h2>
-          <p className={styles.body}>{problem.body}</p>
-        </header>
+        <div className={styles.track} data-track>
+          <div className={styles.stage} data-stage>
+            <header className={styles.intro}>
+              <p className={`lg-label ${styles.kicker}`}>{problem.kicker}</p>
+              <h2 className={styles.title} id="problem-title">
+                {problem.headlineLines.map((line, i) => (
+                  <span key={line}>
+                    {i > 0 ? " " : null}
+                    <span className={styles.line}>{line}</span>
+                  </span>
+                ))}
+              </h2>
+              <p className={styles.body}>{problem.body}</p>
+            </header>
 
-        <div className={styles.survey} id="problem-survey" style={{ "--finds-h": "340px" } as CSSProperties}>
-          <div className={styles.route} aria-hidden="true" data-route>
-            <span className={styles.routeBase} />
-            <span className={styles.routeLive} />
+            <div className={styles.survey} id="problem-survey">
+              <div className={styles.route} aria-hidden="true" data-route>
+                <span className={styles.routeBase} />
+                <span className={styles.routeLive} />
+              </div>
+              <ol className={styles.stations}>
+                {workflowSteps.map((step, i) => (
+                  <li key={step} className={styles.station} data-station={i}>
+                    <p className={styles.stationName}>
+                      <span className={styles.dot} data-dot aria-hidden="true" />
+                      {step}
+                    </p>
+                    <ul className={styles.finds}>
+                      {fragments
+                        .filter((fragment) => fragment.settles === i)
+                        .map((fragment) => (
+                          <Scrap key={fragment.id} fragment={fragment} />
+                        ))}
+                    </ul>
+                  </li>
+                ))}
+              </ol>
+            </div>
+
+            <div className={styles.outro} data-outro>
+              <p className={styles.resolve}>
+                <span className={styles.live}>{problem.resolutionParts[0]}</span> {problem.resolutionParts[1]}
+              </p>
+              <p className={styles.smallPrint}>{problem.smallPrint}</p>
+            </div>
           </div>
-          <ol className={styles.stations}>
-            {workflowSteps.map((step, i) => (
-              <li key={step} className={styles.station} data-station={i}>
-                <p className={styles.stationName}>
-                  <span className={styles.dot} data-dot aria-hidden="true" />
-                  {step}
-                </p>
-                <ul className={styles.finds}>
-                  {fragments
-                    .filter((fragment) => fragment.settles === i)
-                    .map((fragment) => (
-                      <Scrap key={fragment.id} fragment={fragment} />
-                    ))}
-                </ul>
-              </li>
-            ))}
-          </ol>
-        </div>
-
-        <div className={styles.outro} data-outro>
-          <p className={styles.resolve}>
-            <span className={styles.live}>{problem.resolutionParts[0]}</span> {problem.resolutionParts[1]}
-          </p>
-          <p className={styles.smallPrint}>{problem.smallPrint}</p>
         </div>
       </div>
       <SurveyMotion rootId="problem-survey" />

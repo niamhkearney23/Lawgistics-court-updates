@@ -17,16 +17,15 @@ export const os = {
   name: "Lawgistics OS",
   summary:
     "A practice operations platform for independent lawyers and small firms: enquiries, conflict checks, matters, documents, tasks, time and billing in one place.",
-  standing: [
-    "Built, and tested on sample data.",
-    "Not yet used on live client work.",
-    "Not yet available to firms. A small trial with a few firms comes first.",
-  ],
-  /** The pilot is sold on its own merits and must never be presented as a route into the software. */
+  standing: ["Built, and tested on sample data.", "Not yet used on live client work.", "Not yet available to firms."],
+  /**
+   * The pilot is sold on its own merits and must never be presented as a route into the software. Keep these two
+   * lines free of any "prepares for", "same ground" or "commit" wording, and say "If", never "When", about
+   * availability: nothing here promises that the software will be offered.
+   */
   relationToPilot: [
-    "The pilot and the software follow the same sequence: enquiry, conflict check, client, matter.",
-    "The workflow we agree with you, the fields in your enquiry register and your file-opening checklist cover the same ground the software is built around.",
-    "Doing the pilot does not commit you to the software, and you do not need the software to benefit from the pilot.",
+    "The pilot does not include the software and does not depend on it.",
+    "If the software is made available to firms, this page will say so.",
   ],
 } as const;
 
@@ -108,7 +107,14 @@ export const notYetTrue = [
   "It has not been used by a firm on live work. When it has, this page will say so.",
 ] as const;
 
-export const designedFor = "It is designed to be hosted in Malaysia.";
+/**
+ * The stations the pilot and the software both pass through, drawn as two separate routes. Kept as its own list so
+ * the drawing never has to parse prose.
+ */
+export const sequence = ["Enquiry", "Conflict check", "Client", "Matter"] as const;
+
+/** Said once beside the security features and once in the hero, so no feature list reads as an assurance. */
+export const securityCaveat = "None of this has had an independent security review.";
 
 export interface Screenshot {
   /** Path under /public. */

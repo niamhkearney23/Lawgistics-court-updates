@@ -202,7 +202,10 @@
   stroke-linecap: round;
 }
 
-/* a hyphenated word stays whole: "Check-ins" never breaks as "Check-" and "ins" */
+/* a hyphenated word stays whole: "Check-ins" never breaks as "Check-" and "ins". At very large text sizes a word wider than its
+   label may break inside itself rather than run out of the drawing. */
 .fig .word {
   display: inline-block;
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }

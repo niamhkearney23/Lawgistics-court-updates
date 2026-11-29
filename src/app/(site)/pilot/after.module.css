@@ -15,8 +15,8 @@
 }
 
 /*
- * Three routes leave one junction. The way in is the live route (the accent). The two routes that exist today
- * leave in solid line; the one that ends in software still in development leaves dashed.
+ * Two routes leave one junction, both solid because both are things you can have today. The way in is the live
+ * route (the accent): it arrives from the left edge and meets the trunk between the two branches.
  */
 .after .routes {
   --from: clamp(min(14rem, 64.4cqi), 31cqi, 26rem);
@@ -25,7 +25,10 @@
   margin-top: var(--s-9);
 }
 
-/* Equal rows put the junction exactly level with the middle route. */
+/*
+ * Two rows of equal height. The trunk runs from the first branch to the second, a row apart, so the junction
+ * sits half a row below the first branch: a quarter of the list's height, plus the branch offset.
+ */
 .after .list {
   display: grid;
   grid-auto-rows: 1fr;
@@ -34,7 +37,7 @@
 
 .after .from {
   position: absolute;
-  top: calc(100% / 3 + var(--y));
+  top: calc(100% / 4 + var(--y));
   left: 0;
   width: var(--from);
   padding: var(--s-5) var(--s-6) 0 0;
@@ -110,10 +113,6 @@
   height: var(--y);
 }
 
-.after .dashed::before {
-  border-left-style: dashed;
-}
-
 /* The branch, and the dot where it ends. */
 .after .branch {
   position: absolute;
@@ -134,17 +133,9 @@
   background: var(--ink);
 }
 
-.after .dashed .branch {
-  border-top-style: dashed;
-}
-
-.after .dashed .branch::after {
-  border: 2px dashed var(--ink);
-  background: var(--white);
-}
-
 .after .routeTitle {
-  max-width: 14em;
+  max-width: min(14em, 100%);
+  overflow-wrap: anywhere;
   margin-top: calc(var(--y) - 0.55em);
   font-family: var(--f-display);
   font-size: clamp(min(1.5rem, 6.9cqi), 3.4cqi, 3.25rem);
@@ -154,53 +145,12 @@
   line-height: 1;
 }
 
-.after .route :global(.lg-link) {
-  margin-top: var(--s-3);
-}
-
-.after .tag {
-  margin-top: var(--s-3);
-}
-
-.after .tag > span {
-  font-size: var(--t-mono);
-}
-
 .after .routeText {
-  max-width: 34rem;
+  max-width: min(34rem, 100%);
   margin-top: var(--s-4);
   color: var(--ink-2);
   font-size: var(--t-body);
   line-height: 1.55;
-}
-
-/* Where subgrid is available the rows take their own height and the junction sits level with the middle route. */
-@supports (grid-template-rows: subgrid) {
-  @media (min-width: 62rem) {
-    .after .routes {
-      display: grid;
-      grid-template-columns: var(--from) minmax(0, 1fr);
-      grid-template-rows: auto auto auto;
-    }
-
-    .after .list {
-      grid-column: 2;
-      grid-row: 1 / 4;
-      grid-template-rows: subgrid;
-      grid-auto-rows: auto;
-      margin-left: 0;
-    }
-
-    .after .from {
-      position: relative;
-      top: auto;
-      left: auto;
-      grid-column: 1;
-      grid-row: 2;
-      width: auto;
-      margin-top: var(--y);
-    }
-  }
 }
 
 @media (max-width: 62rem) {

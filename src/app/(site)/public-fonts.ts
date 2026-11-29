@@ -9,6 +9,10 @@ export const archivo = localFont({
   src: [{ path: "../fonts/Archivo-Variable.woff2", weight: "100 900", style: "normal" }],
   variable: "--font-archivo",
   display: "swap",
+  // The file's own width axis runs 62% to 125% (checked in its fvar table). Browsers clamp the used font-stretch to
+  // the @font-face range, and a face that declares none is treated as 100% only, so every wide display headline
+  // would render at normal width in a browser that applies that rule. Declare the range the file really has.
+  declarations: [{ prop: "font-stretch", value: "62% 125%" }],
   fallback: ["Helvetica Neue", "Helvetica", "Arial", "sans-serif"],
 });
 

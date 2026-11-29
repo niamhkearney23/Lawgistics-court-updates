@@ -27,43 +27,52 @@ export function Deliverables() {
           <p className={shared.sub}>Six things. Each one ends in something you keep.</p>
         </div>
 
-        <ol className={styles.sheets}>
-          {deliverables.map((item) => {
-            const week = ARRIVES[item.id];
-            return (
-              <li key={item.id} className={styles.sheet}>
-                <article className={styles.card} aria-labelledby={`sheet-${item.id}`}>
-                  <div className={styles.top}>
-                    <h3 id={`sheet-${item.id}`} className={styles.title}>
-                      {item.title}
-                    </h3>
+        {/* A schedule, as on a drawing: one ruled row for each thing, in the order it is handed over. The weeks are drawn out in full below. */}
+        <div className={styles.ledger}>
+          <p className={styles.heads} aria-hidden="true">
+            <span>Arrives</span>
+            <span>What you keep</span>
+            <span>What we do</span>
+          </p>
+
+          <ol className={styles.rows}>
+            {deliverables.map((item) => {
+              const week = ARRIVES[item.id];
+              return (
+                <li key={item.id} className={styles.row}>
+                  <div className={styles.plate}>
+                    {week ? (
+                      <p className={styles.arrives}>
+                        <span className={styles.gauge} aria-hidden="true">
+                          {WEEKS.map((n) => (
+                            <i key={n} data-on={n === week ? "true" : undefined} />
+                          ))}
+                        </span>
+                        <span>{when(week)}</span>
+                      </p>
+                    ) : null}
                     <SheetArt id={item.id} />
                   </div>
 
-                  <p className={`lg-label ${styles.workLabel}`}>What we do</p>
-                  <p className={styles.work}>{item.work}</p>
-
-                  <div className={styles.keep}>
-                    <div className={styles.keepHead}>
-                      <p className={styles.keepLabel}>You keep</p>
-                      {week ? (
-                        <p className={styles.arrives}>
-                          <span className={styles.gauge} aria-hidden="true">
-                            {WEEKS.map((n) => (
-                              <i key={n} data-on={n === week ? "true" : undefined} />
-                            ))}
-                          </span>
-                          {when(week)}
-                        </p>
-                      ) : null}
-                    </div>
-                    <p className={styles.keepText}>{item.keep}</p>
+                  <div className={styles.keepCell}>
+                    <h3 className={styles.title}>{item.title}</h3>
+                    <p className={styles.keepText}>
+                      <span className={styles.cellLabel}>You keep: </span>
+                      {item.keep}
+                    </p>
                   </div>
-                </article>
-              </li>
-            );
-          })}
-        </ol>
+
+                  <div className={styles.workCell}>
+                    <p className={styles.work}>
+                      <span className={styles.cellLabel}>What we do: </span>
+                      {item.work}
+                    </p>
+                  </div>
+                </li>
+              );
+            })}
+          </ol>
+        </div>
       </div>
     </section>
   );

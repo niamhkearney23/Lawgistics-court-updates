@@ -15,6 +15,7 @@
 .root .readout {
   grid-column: 10 / 13;
   min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 /* ------------------------------------------------------------ heading and key */
@@ -74,7 +75,7 @@
   align-items: center;
   gap: 8px;
   min-height: 24px;
-  white-space: nowrap;
+  white-space: normal;
 }
 
 /* ------------------------------------------------------------ the drawing */
@@ -349,6 +350,11 @@
   border-top: 1.5px dashed var(--ink-2);
 }
 
+/* Only the pilot is bought today. A room whose "today" is by conversation draws its strip dotted, as the key says. */
+.root .today:not([data-status="now"]) {
+  border-top-style: dotted;
+}
+
 /* dimension-line ticks at the start of each cell (and at the end of the last) */
 .root .today::before,
 .root .os::before {
@@ -371,7 +377,7 @@
 }
 
 .root .radio:checked + .room .name {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .root .radio:checked + .room .today {
@@ -446,7 +452,7 @@
   font-weight: 500;
 }
 
-.root .noteToday dt :global(.lg-swatch) {
+.root .noteToday[data-status="now"] dt :global(.lg-swatch) {
   border-top-color: var(--accent);
   border-top-width: 3px;
 }
@@ -468,7 +474,9 @@
 }
 
 .root .chip > span {
+  max-width: 100%;
   font-size: var(--t-mono);
+  white-space: normal;
 }
 
 .root .noteOffer {
@@ -547,6 +555,7 @@
     padding: 0;
     border-top: 0;
     line-height: 1.5;
+    white-space: normal;
   }
 
   .root .today::before,
@@ -562,6 +571,10 @@
     border-top: 1.5px dashed var(--ink-2);
   }
 
+  .root .today:not([data-status="now"])::before {
+    border-top-style: dotted;
+  }
+
   .root .growth .today::after,
 .root .growth .os::after {
     content: none;
@@ -573,6 +586,10 @@
 
   .root .radio:checked + .room .today::before {
     border-top: 3px solid var(--accent);
+  }
+
+  .root .radio:checked + .room .today:not([data-status="now"])::before {
+    border-top-style: dotted;
   }
 }
 
@@ -594,6 +611,11 @@
   .root .planCol,
   .root .readout {
     grid-column: 1 / -1;
+  }
+
+  /* when a tap on a room brings the readout into view, it stops below the sticky header, with a little air */
+  .root .readout {
+    scroll-margin-block: calc(var(--header-h) + 12px) 16px;
   }
 
   .root .readout .noteRoom {

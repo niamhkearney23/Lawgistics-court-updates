@@ -59,15 +59,14 @@ export function PilotSection() {
             ))}
           </h2>
           <p className={styles.lede}>{pilot.outcome}</p>
+          <ul className={styles.facts}>
+            {pilotHome.facts.map((fact) => (
+              <li key={fact} className={styles.fact}>
+                {fact}
+              </li>
+            ))}
+          </ul>
         </header>
-
-        <ul className={styles.facts}>
-          {pilotHome.facts.map((fact, i) => (
-            <li key={fact} className={cx(styles.fact, i < 2 && styles.factBig)}>
-              {fact}
-            </li>
-          ))}
-        </ul>
 
         <div className={styles.build}>
           <p className={styles.key}>
@@ -128,20 +127,23 @@ export function PilotSection() {
         <div className={styles.close}>
           <div className={styles.intent}>
             <h3 className="lg-label">{pilotHome.meantToChangeHeading}</h3>
-            <ul className={styles.intentList}>
+            <ul className={styles.changes}>
               {pilotHome.meantToChange.map((line) => (
                 <li key={line}>{line}</li>
               ))}
             </ul>
             <p className={styles.honest}>{pilotHome.honesty}</p>
           </div>
-          <div className={styles.side}>
-            <h3 className="lg-label">{pilotHome.isNotHeading}</h3>
-            <ul className={styles.isNot}>
-              {pilotHome.isNot.map((line) => (
-                <li key={line}>{line}</li>
-              ))}
-            </ul>
+
+          <div className={styles.foot}>
+            <div className={styles.isNotBlock}>
+              <h3 className="lg-label">{pilotHome.isNotHeading}</h3>
+              <ul className={styles.isNot}>
+                {pilotHome.isNot.map((line) => (
+                  <li key={line}>{line}</li>
+                ))}
+              </ul>
+            </div>
             <div className={styles.actions}>
               <Link href={primaryAction.href} data-cta="enquiry" className="lg-btn lg-btn--large">
                 {primaryAction.label}

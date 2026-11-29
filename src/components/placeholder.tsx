@@ -7,7 +7,7 @@
 export function Placeholder({ title, children }: { title: string; children: React.ReactNode }) {
   if (process.env.NODE_ENV === "production") return null;
   return (
-    <aside className="placeholder" data-placeholder>
+    <aside className="placeholder" data-placeholder aria-label={`Not shown to the public: ${title}`}>
       <strong>Not shown to the public: {title}</strong>
       {children}
     </aside>

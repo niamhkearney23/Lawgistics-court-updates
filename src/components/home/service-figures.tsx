@@ -26,6 +26,7 @@ export function StartingFigure() {
     <Figure
       w={420}
       h={330}
+      crop={6}
       alt={d.alt}
       labels={[
         { x: 40, y: 108, text: d.client, anchor: "middle", w: 70 },
@@ -57,6 +58,7 @@ export function ImprovingFigure() {
     <Figure
       w={460}
       h={300}
+      padY={33}
       alt={d.alt}
       labels={d.stops.map((text, i) => ({ x: stops[i] as number, y: i % 2 === 0 ? 90 : 134, text, anchor: "middle" as const }))}
     >
@@ -80,6 +82,7 @@ export function ImprovingFigure() {
       {stops.map((x) => (
         <circle key={x} className={styles.stop} cx={x} cy="112" r="6" />
       ))}
+      <path className={styles.thin} d="M12,-21h12M18,-27v12M436,-21h12M442,-27v12M12,321h12M18,315v12M436,321h12M442,315v12" />
     </Figure>
   );
 }
@@ -95,10 +98,11 @@ export function OsStackFigure() {
     <Figure
       w={420}
       h={336}
+      crop={20}
       alt={d.alt}
       labels={[
         ...d.layers.map((text, i) => ({ x: 272, y: ys[i] as number, text })),
-        { x: 20, y: 294, text: d.os, muted: true, w: 300 },
+        { x: 20, y: 286, text: d.os, muted: true, w: 300, v: "top" },
       ]}
     >
       <path className={styles.post} d={`M${cx - a},${ys[0]}V${ys[4]}M${cx + a},${ys[0]}V${ys[4]}`} />
@@ -137,6 +141,7 @@ export function TrainingFigure() {
     <Figure
       w={420}
       h={262}
+      crop={4}
       alt={d.alt}
       labels={[
         { x: 316, y: 74, text: d.courtUpdates, w: 104 },
@@ -161,6 +166,7 @@ export function GrowthFigure() {
     <Figure
       w={420}
       h={300}
+      crop={15}
       alt={d.alt}
       labels={[
         { x: 16, y: 190, text: d.start, w: 100, muted: true },

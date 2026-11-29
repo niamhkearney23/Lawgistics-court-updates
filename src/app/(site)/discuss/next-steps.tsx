@@ -12,21 +12,47 @@ import styles from "./discuss.module.css";
 const STEPS = [
   {
     lead: "We read it",
+    short: "We read it",
     body: "Your enquiry goes to the people at Lawgistics who handle enquiries. It is not added to a mailing list.",
   },
   {
     lead: `We reply ${site.replyPromise}`,
+    short: `We reply ${site.replyPromise}`,
     body: "By email, to the address in your enquiry.",
   },
   {
     lead: `A ${site.firstCallLength} call`,
+    short: `A ${site.firstCallLength} call, if the pilot could suit you`,
     body: "If the pilot looks like it could suit your practice, we arrange a call.",
   },
   {
     lead: "A written proposal, if it fits",
+    short: "A written proposal, if it fits",
     body: "You receive a proposal with a fixed fee, quoted in writing before any work starts. If the pilot is not right for you, we say so.",
   },
 ] as const;
+
+/**
+ * The same four steps in one line each, for a phone, above the form: a visitor deciding whether to fill in
+ * five parts should know what follows before they start. The full version, with its detail, stays below the form.
+ * Hidden from 40rem up, where the route in the margin or across the page is already in view.
+ */
+export function NextStepsBrief() {
+  return (
+    <div className={styles.brief}>
+      <p className={`lg-label ${styles.briefLabel}`} id="brief-label">
+        After you send it
+      </p>
+      <ol className={styles.briefList} aria-labelledby="brief-label">
+        {STEPS.map((step, index) => (
+          <li key={step.lead} className={`${styles.briefStop} ${index === STEPS.length - 1 ? styles.briefEnd : ""}`}>
+            {step.short}
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}
 
 /**
  * `margin` is the route beside the form: down the page on a phone and on a desktop, across it on a tablet.

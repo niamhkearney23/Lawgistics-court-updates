@@ -78,6 +78,73 @@
   }
 }
 
+/* The route in one line a step, for a phone only: a drawn stop beside each line and a line running down to the next. */
+:global(.lgx) .brief {
+  margin: var(--s-2) 0 0;
+}
+
+:global(.lgx) .briefLabel {
+  margin: 0 0 var(--s-3);
+}
+
+:global(.lgx) .briefList {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+:global(.lgx) .briefStop {
+  position: relative;
+  min-width: 0;
+  padding: 0.1em 0 var(--s-3) 2.1em;
+  font-size: var(--t-small);
+  font-weight: 600;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+:global(.lgx) .briefStop:last-child {
+  padding-bottom: 0;
+}
+
+:global(.lgx) .briefStop::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.2em;
+  width: 0.95em;
+  height: 0.95em;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background: var(--paper);
+}
+
+:global(.lgx) .briefStop::after {
+  content: "";
+  position: absolute;
+  left: calc(0.475em - 1px);
+  top: 1.25em;
+  bottom: 0;
+  border-left: 2px solid var(--ink);
+}
+
+:global(.lgx) .briefStop:last-child::after {
+  display: none;
+}
+
+/* The end of the route is a square, as in the full route below the form. */
+:global(.lgx) .briefEnd::before {
+  border-radius: 0;
+  background: var(--ink);
+}
+
+@media (min-width: 40rem) {
+  :global(.lgx) .brief {
+    display: none;
+  }
+}
+
 /* ------------------------------------------------------------ the sheet: form and route */
 
 :global(.lgx) .sheet {
@@ -263,6 +330,14 @@
   line-height: 1.45;
 }
 
+/* The one caution on the form: said on its own line, in ink and semibold, so it is read before the box is. */
+:global(.lgx) .hintCaution {
+  display: block;
+  margin-top: var(--s-2);
+  color: var(--ink);
+  font-weight: 600;
+}
+
 :global(.lgx) .input,
 :global(.lgx) .textarea {
   display: block;
@@ -299,21 +374,52 @@
   resize: vertical;
 }
 
+/*
+ * An answer that needs attention: a heavier solid ink border and a bar down the left edge. The extra border
+ * is taken out of the padding, so the text does not move when the state appears.
+ */
 :global(.lgx) .input[aria-invalid="true"],
 :global(.lgx) .textarea[aria-invalid="true"] {
-  border-color: var(--accent);
-  border-left-width: 6px;
+  border-width: 3px 3px 3px 9px;
+  border-color: var(--ink);
+  padding-left: calc(var(--s-4) - 7.5px);
 }
 
-/* The message under a field. The bar and the word "Error" say it is a problem without the colour. */
+/*
+ * The message under a field. The vermilion accent is for the live route and the one action, so a problem is
+ * drawn in ink and in shape: a bar down the left edge, the word "Error" in a solid tag, and the message in
+ * semibold. None of it depends on colour, and all of it survives forced colours (the tag keeps a border).
+ */
 :global(.lgx) .error {
+  display: flex;
+  align-items: baseline;
+  gap: var(--s-3);
   margin: 0;
-  padding: 2px 0 2px var(--s-3);
-  border-left: 3px solid var(--accent);
-  color: #a82b08;
+  padding: 3px 0 3px var(--s-3);
+  border-left: 4px solid var(--ink);
+  color: var(--ink);
   font-size: var(--t-small);
   font-weight: 600;
   line-height: 1.4;
+}
+
+:global(.lgx) .errorTag {
+  flex: none;
+  padding: 1px 6px;
+  border: 1.5px solid var(--ink);
+  background: var(--ink);
+  color: var(--paper);
+  font-family: var(--f-mono);
+  font-size: var(--t-mono);
+  font-weight: 500;
+  letter-spacing: var(--track-mono);
+  line-height: 1.3;
+  text-transform: uppercase;
+}
+
+:global(.lgx) .errorText {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 /* A fieldset's legend is laid out apart from the rest of its box, so it floats clear to take a full row. */
@@ -358,8 +464,8 @@
 }
 
 :global(.lgx) .choicesInvalid {
-  border-color: var(--accent);
-  border-left-width: 6px;
+  border-width: 3px 3px 3px 9px;
+  border-color: var(--ink);
 }
 
 :global(.lgx) .choice {
@@ -424,7 +530,11 @@
   outline-offset: -5px;
 }
 
-/* The drawn box. A radio holds a small square, a checkbox fills solid and shows a tick. */
+/*
+ * The drawn box. A radio is a circle holding a round mark, a checkbox is a square that fills solid and shows
+ * a tick. The circle is the one round shape on the sheet, kept on purpose: it tells "choose one" from "tick
+ * any" while the box is still empty.
+ */
 :global(.lgx) .box {
   position: relative;
   flex: none;
@@ -441,8 +551,13 @@
   opacity: 0;
 }
 
+:global(.lgx) .radio .box {
+  border-radius: 50%;
+}
+
 :global(.lgx) .radio .box::after {
   inset: 5px;
+  border-radius: 50%;
   background: var(--ink);
 }
 
@@ -458,6 +573,38 @@
 
 :global(.lgx) .choice input:checked + .box::after {
   opacity: 1;
+}
+
+/*
+ * Forced colours (Windows high contrast) turn every background to the canvas colour, so a state carried by a
+ * background alone vanishes. The round mark in a selected radio and the bar down a selected row are both
+ * backgrounds: paint them with system colours. System colour keywords are honoured in this mode, so no
+ * forced-color-adjust is needed. The checkbox tick and the invalid borders are borders, which survive.
+ */
+@media (forced-colors: active) {
+  :global(.lgx) .radio input:checked + .box::after {
+    background: CanvasText;
+  }
+
+  :global(.lgx) .choice:has(input:checked)::before {
+    background: Highlight;
+  }
+
+  /* The end of the route and the stop the route has reached are backgrounds too. */
+  :global(.lgx) .stopEnd .mark,
+  :global(.lgx) .briefEnd::before {
+    background: CanvasText;
+  }
+
+  :global(.lgx) .stopNow .mark::after {
+    background: Highlight;
+  }
+
+  /* The word "Error" sits in a solid tag; without its fill it keeps the border. */
+  :global(.lgx) .errorTag {
+    background: Canvas;
+    color: CanvasText;
+  }
 }
 
 :global(.lgx) .check input:checked + .box {
@@ -497,8 +644,8 @@
 :global(.lgx) .problem {
   margin: 0 0 var(--s-7);
   padding: var(--s-5) var(--s-5) var(--s-3);
-  border: 1.5px solid var(--ink);
-  border-left: 8px solid var(--accent);
+  border: 3px solid var(--ink);
+  border-left-width: 10px;
   border-radius: 0;
   background: var(--white);
   color: var(--ink);
@@ -620,8 +767,9 @@
 }
 
 :global(.lgx) .consentInvalid {
-  border-color: var(--accent);
-  border-left-width: 6px;
+  border-width: 3px 3px 3px 9px;
+  border-color: var(--ink);
+  padding-left: calc(var(--s-4) - 7.5px);
 }
 
 /* A link on its own line, tall enough to tap. */

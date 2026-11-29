@@ -50,22 +50,32 @@ export interface Service {
 }
 
 /**
+ * The safety caveats on the two tools a lawyer is most likely to rely on without thinking. They are written once,
+ * here, and every page that names the tool builds its sentence from these (About, and the home page in
+ * src/content/home.ts), so the warning cannot be dropped from one place and kept in another. Both are
+ * Lawgistics' own published caveats from lawgistics.my. tests/content.test.ts checks that wherever a longer
+ * string names Cloak or Court Updates, the caveat comes with it.
+ */
+/** A whole sentence about Cloak, which stands on its own after a sentence that says what Cloak does. */
+export const cloakCaveat = "It will miss things, and it does not discharge any professional obligation.";
+/** Completes "Court Updates are ..." and "They are ...". It ends the sentence. */
+export const courtUpdatesCaveat = "AI-drafted and pending lawyer verification, so read the judgment before relying on one.";
+
+/**
  * Other things Lawgistics runs for the legal community, as described on lawgistics.my when this was written.
  * Each line repeats that site's own caveats. Confirm they are still accurate before launch.
  */
 export const otherServices: readonly Service[] = [
   {
     name: "Cloak",
-    detail:
-      "A desktop tool that takes client-identifying details out of a document on your own machine, with nothing uploaded. It will miss things, and it does not discharge any professional obligation.",
+    detail: `A desktop tool that takes client-identifying details out of a document on your own machine, with nothing uploaded. ${cloakCaveat}`,
     status: "now",
     label: "Available, in beta",
     href: "https://lawgistics.my/cloak",
   },
   {
     name: "Court Updates",
-    detail:
-      "Summaries of recent Malaysian court decisions. They are AI-drafted and pending lawyer verification, so read the judgment before relying on one.",
+    detail: `Summaries of recent Malaysian court decisions. They are ${courtUpdatesCaveat}`,
     status: "now",
     label: "Available",
     href: "https://lawgistics.my/court-updates",
@@ -80,12 +90,23 @@ export const otherServices: readonly Service[] = [
 ];
 
 export const about = {
-  /** The owner's own description of the business. */
-  purpose: "Lawgistics helps lawyers establish, operate and grow their practices through technology, operational support, training and community.",
+  /**
+   * The owner's own description of the business, less two parts that cannot yet be supported. "Grow" is left out
+   * because business growth is by conversation and is not a packaged service (see serviceAreas in home.ts), and
+   * "community" because no event or community activity is recorded (`activities` above is empty). Put either back
+   * only when it is true. The About page splits this sentence at " through ", so keep that word.
+   */
+  purpose: "Lawgistics helps lawyers establish and operate their practices through technology, operational support and training.",
   /** Lawgistics' published position at lawgistics.my/terms. */
   notALawFirm:
     "Lawgistics is not a law firm. We do not practise law, give legal advice or hold client money. What we provide to lawyers are business and support services.",
-  noShare: "We are paid a fee for the support we provide. We do not share in, or take a commission on, any lawyer's professional fees.",
+  /**
+   * Lawgistics' published position at lawgistics.my/for-lawyers and /terms (the same sentence as feeStatement.noShare
+   * in pilot.ts). An earlier draft began "We are paid a fee for the support we provide". Nothing in these files
+   * verifies that anyone has paid, and no firm has completed the pilot, so it was removed.
+   */
+  noShare: "We do not share in, or take a commission on, any lawyer's professional fees.",
+  /** True on the day it was written: no firm has completed the pilot. Change it the day that stops being so. */
   noTestimonialsYet:
-    "The pilot is new, so there are no client stories to show you yet. We will publish them when a client has said them and agreed to their being shown.",
+    "No firm has completed the pilot yet, so there are no client stories to show. We will publish one when a client has said it and agreed to its being shown.",
 } as const;

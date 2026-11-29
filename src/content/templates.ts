@@ -60,7 +60,7 @@ From your enquiry: "{{mainProblem}}"
 
 A Practice Operations Pilot for {{firmName}}, covering one workflow: [FIRST ENQUIRY TO OPEN MATTER, OR THE WORKFLOW AGREED ON THE CALL].
 
-At the end you will have {{outcome}}
+In short, {{outcome}}
 
 ## What you receive
 

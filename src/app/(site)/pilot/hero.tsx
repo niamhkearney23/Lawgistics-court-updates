@@ -1,4 +1,5 @@
 import { StatusTag } from "@/components/status-tag";
+import { pilotHome } from "@/content/home";
 import { customers, pilot } from "@/content/pilot";
 import { EnquiryLink } from "./enquiry-link";
 import styles from "./hero.module.css";
@@ -41,19 +42,18 @@ export function Hero() {
           <p className="lg-label">The offer</p>
         </div>
 
+        {/* Each line is one string, so the heading reads "The Practice Operations Pilot" and no two words run together. */}
         <h1 id="pilot-title" className={styles.title}>
-          <span className={styles.line}>
-            The {first}
-          </span>{" "}
-          <span className={styles.line}>
-            {second} {third}
-          </span>
+          <span className={styles.line}>{`The ${first}`}</span> <span className={styles.line}>{`${second} ${third}`}</span>
         </h1>
 
         <ScaleBar />
 
         <div className={styles.deck}>
-          <p className={styles.lede}>{pilot.outcome}</p>
+          <div className={styles.ledeBlock}>
+            <p className={styles.lede}>{pilot.outcome}</p>
+            <p className={styles.honesty}>{pilotHome.honesty}</p>
+          </div>
           <div className={styles.actions}>
             <EnquiryLink />
             <a className="lg-link" href="#scope">
@@ -62,7 +62,7 @@ export function Hero() {
           </div>
         </div>
 
-        <dl className={styles.block} aria-label="The pilot at a glance">
+        <dl className={styles.block} aria-label={`The ${pilot.name} at a glance`}>
           <div className={styles.cell}>
             <dt className="lg-label">For</dt>
             <dd>

@@ -14,6 +14,7 @@
 :global(.lgx) .title {
   margin: 0 0 0 -0.02em;
   font-size: clamp(min(2.2rem, 10.1cqi), 10.6cqi, 4.5rem);
+  overflow-wrap: anywhere;
 }
 
 :global(.lgx) .lede {
@@ -21,6 +22,7 @@
   margin: var(--s-5) 0 0;
   font-size: 1.1875rem;
   line-height: 1.45;
+  overflow-wrap: anywhere;
 }
 
 :global(.lgx) .lede a {

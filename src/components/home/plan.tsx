@@ -12,6 +12,12 @@ import { useHydrated } from "./use-hydrated";
 
 const ids = practiceStages.map((stage) => stage.id as RoomId);
 
+/** What is printed under a room says "OS: in testing"; spoken, after "Lawgistics OS," it must not say "OS" twice. */
+const withoutOs = (short: string) => short.replace(/^OS:\s*/, "");
+
+/** Today's status in words, for the spoken label: only a "now" status is "available today". */
+const todaySpoken = (stage: PracticeStage) => (stage.today.status === "now" ? practiceLegend.today : practiceLegend.byConversation);
+
 function Readout({ stage, hidden }: { stage: PracticeStage; hidden: boolean }) {
   const { today, os } = stage;
   return (
@@ -19,9 +25,9 @@ function Readout({ stage, hidden }: { stage: PracticeStage; hidden: boolean }) {
       <h3 className={styles.noteRoom}>{stage.name}</h3>
       <p className={styles.noteWhat}>{stage.happens}</p>
       <dl className={styles.noteList}>
-        <div className={cx(styles.noteRow, styles.noteToday)}>
+        <div className={cx(styles.noteRow, styles.noteToday)} data-status={today.status}>
           <dt>
-            <span className="lg-swatch lg-swatch--live" aria-hidden="true" />
+            <span className={cx("lg-swatch", today.status === "now" ? "lg-swatch--live" : "lg-swatch--dotted")} aria-hidden="true" />
             {planCopy.today}
           </dt>
           <dd>
@@ -71,8 +77,21 @@ export function Plan() {
   const [selected, setSelected] = useState<RoomId>("enquiry");
   const live = useHydrated();
   const group = useRef<HTMLDivElement>(null);
+  const readout = useRef<HTMLDivElement>(null);
 
   const choose = (id: RoomId) => setSelected(id);
+
+  /**
+   * On a phone the readout sits under the plan, out of sight of the room that was just chosen. A deliberate tap or click
+   * on a room (not a key press, and never on load) brings it into view, by the least scrolling that does it. It follows
+   * the visitor's motion setting: smooth only when they have not asked for less.
+   */
+  const reveal = () => {
+    if (!window.matchMedia("(max-width: 719px)").matches) return;
+    const behavior: ScrollBehavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+    // after React has swapped the readout in
+    requestAnimationFrame(() => readout.current?.scrollIntoView({ block: "nearest", behavior }));
+  };
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.key !== "Home" && event.key !== "End") return;
@@ -103,6 +122,10 @@ export function Plan() {
               <span className="lg-swatch lg-swatch--dashed" aria-hidden="true" />
               {practiceLegend.os}
             </li>
+            <li>
+              <span className="lg-swatch lg-swatch--dotted" aria-hidden="true" />
+              {practiceLegend.byConversation}
+            </li>
           </ul>
         </div>
 
@@ -129,16 +152,19 @@ export function Plan() {
                 disabled={!live}
                 onChange={() => choose(stage.id as RoomId)}
               />
-              <label className={styles.room} htmlFor={`room-${stage.id}`}>
+              <label className={styles.room} htmlFor={`room-${stage.id}`} onClick={reveal}>
                 <span className={styles.name}>{stage.name}</span>
+                <span className="lg-vh">. </span>
                 <span className={styles.status}>
-                  <span className={styles.today}>
-                    <span className="lg-vh">Available today: </span>
+                  <span className={styles.today} data-status={stage.today.status}>
+                    <span className="lg-vh">{todaySpoken(stage)}: </span>
                     {stage.today.short}
+                    <span className="lg-vh">. </span>
                   </span>
                   <span className={styles.os}>
-                    <span className="lg-vh">Lawgistics OS: </span>
-                    {stage.os.short}
+                    <span className="lg-vh">Lawgistics OS, </span>
+                    <span aria-hidden="true">{stage.os.short}</span>
+                    <span className="lg-vh">{withoutOs(stage.os.short)}.</span>
                   </span>
                 </span>
               </label>
@@ -147,7 +173,7 @@ export function Plan() {
         </div>
       </div>
 
-      <div className={styles.readout} aria-live="polite">
+      <div className={styles.readout} aria-live="polite" ref={readout}>
         {practiceStages.map((stage) => (
           <Readout key={stage.id} stage={stage} hidden={live && stage.id !== selected} />
         ))}

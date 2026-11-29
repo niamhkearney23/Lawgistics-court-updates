@@ -5,51 +5,56 @@
 }
 
 .inner {
-  container-type: normal;
   padding-block: var(--s-9) var(--s-7);
 }
 
 .top {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--s-7);
   padding-bottom: var(--s-8);
   border-bottom: 1px solid var(--night-line);
 }
 
-.wordmark {
+.footer .wordmark {
   color: var(--on-night);
   font-family: var(--f-display);
   font-stretch: var(--wide);
-  font-size: clamp(2.5rem, 8vw, 4.5rem);
+  /* One column: 40px floor, but never wider than the screen allows at large text sizes (the word is about 6.3em). */
+  font-size: clamp(min(2.5rem, 12vw), 8vw, 4.5rem);
   font-weight: 800;
   letter-spacing: -0.04em;
   line-height: 1.05;
   padding-bottom: 0.08em;
+  /* Archivo's left side bearing at this width and weight is about 0.055em: pull it back so the L sits on the margin. */
+  margin-left: -0.055em;
 }
 
-.line {
+.footer .line {
   max-width: 36ch;
   margin-top: var(--s-4);
   line-height: 1.5;
 }
 
-.col h2 {
+.footer .col h2 {
   margin-bottom: var(--s-4);
   font-weight: 400;
   font-stretch: 100%;
   line-height: 1.4;
 }
 
-.col a {
+.footer .col a {
   display: inline-flex;
   align-items: center;
+  min-width: 44px;
   min-height: 44px;
+  overflow-wrap: anywhere;
   color: var(--on-night);
   text-decoration-thickness: 1px;
   text-underline-offset: 5px;
 }
 
-.col a:hover {
+.footer .col a:hover {
   text-decoration-thickness: 2px;
 }
 
@@ -61,7 +66,7 @@
   line-height: 1.6;
 }
 
-.base p {
+.footer .base p {
   max-width: 78ch;
 }
 
@@ -69,5 +74,14 @@
   .top {
     grid-template-columns: minmax(0, 6fr) minmax(0, 3fr) minmax(0, 3fr);
     column-gap: var(--gutter);
+  }
+
+  /*
+   * Three columns: the wordmark has to fit its own 6fr column, which is a fixed share of the screen, so it scales
+   * continuously with the viewport. 6.4vw keeps it clear of the links beside it from 768px upwards; it reaches the
+   * 72px cap at about 1125px. Tuned to the width of Archivo at 125% and weight 800: measure again if that changes.
+   */
+  .footer .wordmark {
+    font-size: clamp(min(2.5rem, 6.4vw), 6.4vw, 4.5rem);
   }
 }

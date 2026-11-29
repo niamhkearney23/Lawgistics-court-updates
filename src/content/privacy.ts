@@ -1,3 +1,4 @@
+import { confirmed } from "@/content/launch";
 import { site } from "@/content/site";
 
 /**
@@ -5,15 +6,23 @@ import { site } from "@/content/site";
  *
  * STATUS: DRAFT, NOT LEGALLY REVIEWED. It describes what this site actually does with an enquiry. It must be
  * reviewed by a Malaysian lawyer against the Personal Data Protection Act 2010 as amended before launch,
- * including the Bahasa Malaysia version, the data protection officer position and the wording on storage
- * outside Malaysia. Every statement here must stay true to how the code behaves: if the code changes,
- * change this.
+ * including the data protection officer position, the wording on storage outside Malaysia (the consent line on
+ * the form does not itself name it) and whether a Bahasa Malaysia version is required. Every statement here must
+ * stay true to how the code behaves: if the code changes, change this.
+ *
+ * The notice does NOT say a Bahasa Malaysia version exists, because none does. The sentence comes back, and the
+ * last heading goes back to "Changes and other languages", when `confirmed.bahasaMalaysiaNotice` in
+ * src/content/launch.ts is set to true. Flip that flag only when the Bahasa Malaysia notice has been prepared,
+ * reviewed and published.
  *
  * Bump `version` whenever the wording changes. The version in force is stored with each enquiry.
+ *   2026-11-draft-2: removed the Bahasa Malaysia sentence; described the campaign details kept with an enquiry,
+ *   the real life of rate-limit counts, what is required on the form, and storage outside Malaysia without
+ *   saying the visitor "agrees" to it.
  */
 
 export const privacy = {
-  version: "2026-11-draft-1",
+  version: "2026-11-draft-2",
   lastUpdated: "29 November 2026",
 
   /** Kept with each enquiry exactly as the person saw it. */
@@ -53,7 +62,14 @@ export interface NoticeSection {
  * The notice itself. Each statement describes what this codebase does:
  *  - the form collects exactly the fields listed (src/lib/validation.ts, publicEnquirySchema);
  *  - nothing is sent to a mailing list or an advertiser, and no analytics is installed;
- *  - rate-limit counters hold a keyed hash of the network address, cleared on a rolling basis (src/lib/ratelimit.ts);
+ *  - rate-limit counters hold a keyed hash of the network address, and a count more than two days old is deleted
+ *    only when a later submission happens to run the clean-up (a 2% chance each time a counter is touched, so
+ *    it is not on a fixed schedule) (src/lib/ratelimit.ts);
+ *  - where a visitor arrived from (utm_source, utm_medium, utm_campaign or from in the address) is read in the
+ *    browser, so only with JavaScript, and up to 200 characters of it are kept with the enquiry
+ *    (src/app/(site)/discuss/enquiry-form.tsx, src/lib/intake.ts);
+ *  - every question on the form is required unless it says "optional": phone, the tools ticked and the tools
+ *    typed are optional, and the consent box is required (src/app/(site)/discuss/enquiry-form.tsx);
  *  - the only cookie is the staff session cookie (src/lib/auth/session.ts);
  *  - fonts are served from this site (src/app/layout.tsx).
  */
@@ -70,11 +86,11 @@ export function noticeSections(): NoticeSection[] {
     {
       id: "collect",
       heading: "What we collect",
-      paragraphs: ["We collect only what you give us in the enquiry form:"],
+      paragraphs: ["From the enquiry form we collect:"],
       items: [
         "your name, and the name of your firm or proposed practice;",
         "your email address, and a phone number if you choose to give one;",
-        "the size of your team and the tools you use;",
+        "the size of your team, and the tools you use if you choose to tell us;",
         "what you tell us about the problem you want solved, and when you would like to start.",
       ],
     },
@@ -82,9 +98,10 @@ export function noticeSections(): NoticeSection[] {
       id: "collect-more",
       heading: "What else is recorded",
       paragraphs: [
+        "If you arrive from a link that carries campaign details (such as utm_source), we keep those details with your enquiry.",
         "If we go on to work with you, we keep the records of that work: notes of our conversations, the proposal, and what was agreed and paid.",
         "Our hosting provider keeps standard server logs, which include network addresses, for security and troubleshooting.",
-        "To limit automated submissions we keep a count of recent submissions against a scrambled value derived from your network address. It cannot be turned back into your address, and it is cleared on a rolling basis within a few days.",
+        "To limit automated submissions we keep a count of recent submissions against a scrambled value derived from your network address. It cannot be turned back into your address. Counts more than two days old are deleted when a later submission runs the clean-up, which is not on a fixed schedule, so a count can stay longer on a quiet site.",
       ],
     },
     {
@@ -99,7 +116,7 @@ export function noticeSections(): NoticeSection[] {
       id: "consent",
       heading: "Your consent",
       paragraphs: [
-        "You give us these details voluntarily, and we ask for your consent when you send the form. Without the details marked as required, we cannot reply to your enquiry.",
+        "You give us these details voluntarily, and we ask for your consent when you send the form. Every question is required unless it says optional. The form cannot be sent without the required answers, and without your email address we cannot reply.",
         "You may withdraw your consent at any time by writing to us. We will then stop using your details and delete them, unless the law requires us to keep a record.",
       ],
     },
@@ -116,7 +133,7 @@ export function noticeSections(): NoticeSection[] {
       id: "where",
       heading: "Where it is kept",
       paragraphs: [
-        "Enquiries are stored with our hosting provider, whose systems may be located outside Malaysia. By sending the form you agree to your details being stored and processed there.",
+        "Enquiries are stored with our hosting provider, whose systems may be located outside Malaysia.",
       ],
     },
     {
@@ -153,10 +170,11 @@ export function noticeSections(): NoticeSection[] {
     },
     {
       id: "changes",
-      heading: "Changes and other languages",
+      // The Bahasa Malaysia sentence is true only once a version exists. See the header of this file.
+      heading: confirmed.bahasaMalaysiaNotice ? "Changes and other languages" : "Changes",
       paragraphs: [
         "We will update this page when what we do changes. The date at the top shows the last change.",
-        "A Bahasa Malaysia version of this notice is available on request.",
+        ...(confirmed.bahasaMalaysiaNotice ? ["A Bahasa Malaysia version of this notice is available on request."] : []),
       ],
     },
   ];

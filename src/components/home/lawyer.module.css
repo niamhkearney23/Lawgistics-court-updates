@@ -1,19 +1,20 @@
 /* Section 6: the independent lawyer. Type only. */
 
 .lawyer {
-  padding: var(--s-11) 0 var(--s-11);
+  padding: var(--s-10) 0;
 }
 
 .lawyer .title {
+  max-width: 12.5em;
   margin-top: var(--s-6);
   margin-left: -0.04em;
   font-family: var(--f-display);
   font-stretch: var(--wide);
-  font-size: clamp(min(1.9rem, 8.7cqi), 4.7cqi, 4.6rem);
+  font-size: clamp(min(2.5rem, 10.4cqi), 6.2cqi, 5.5rem);
   font-weight: 700;
   letter-spacing: var(--track-display);
-  line-height: 1.02;
-  text-wrap: auto;
+  line-height: 0.98;
+  text-wrap: balance;
 }
 
 .lawyer .heavy {
@@ -22,27 +23,31 @@
 
 .lawyer .light {
   display: block;
+  margin-top: 0.12em;
   font-weight: 300;
 }
 
-/* three paragraphs, each set further across than the last */
+/*
+ * The text is composed on the grid: the opening line in columns 4 to 10, then two paragraphs side by side in columns 1 to 5
+ * and 7 to 11 under identical rules, so their tops and their left edges are drawn, not left to chance.
+ */
 .lawyer .text {
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
   column-gap: var(--gutter);
-  margin-top: var(--s-9);
+  margin-top: var(--s-8);
 }
 
 .lawyer .lead {
-  grid-column: 4 / 12;
-  font-size: clamp(min(1.5rem, 6.9cqi), 2.55cqi, 2.4rem);
+  grid-column: 4 / 11;
+  font-size: clamp(min(1.5rem, 6.9cqi), 2.45cqi, 2.4rem);
   font-weight: 400;
   letter-spacing: -0.015em;
   line-height: 1.2;
 }
 
-.lawyer .second {
-  grid-column: 1 / 5;
+.lawyer .second,
+.lawyer .third {
   margin-top: var(--s-8);
   padding-top: 18px;
   border-top: 1px solid var(--ink);
@@ -51,16 +56,16 @@
   line-height: 1.6;
 }
 
+.lawyer .second {
+  grid-column: 1 / 6;
+}
+
 .lawyer .third {
   grid-column: 7 / 12;
-  margin-top: var(--s-9);
-  color: var(--ink-2);
-  font-size: 1.125rem;
-  line-height: 1.6;
 }
 
 .lawyer .close {
-  margin-top: var(--s-10);
+  margin-top: var(--s-9);
   margin-left: -0.02em;
   font-family: var(--f-display);
   font-stretch: var(--wide);
@@ -94,15 +99,15 @@
 
 @media (max-width: 1099px) {
   .lawyer .lead {
-    grid-column: 2 / 13;
+    grid-column: 3 / 13;
   }
 
   .lawyer .second {
-    grid-column: 1 / 6;
+    grid-column: 1 / 7;
   }
 
   .lawyer .third {
-    grid-column: 6 / 13;
+    grid-column: 7 / 13;
   }
 }
 
@@ -112,6 +117,7 @@
   }
 
   .lawyer .title {
+    max-width: none;
     margin-top: var(--s-5);
     font-size: clamp(min(1.7rem, 7.8cqi), 8.4cqi, 3rem);
     line-height: 1;
@@ -136,14 +142,10 @@
     font-size: 1.4375rem;
   }
 
-  .lawyer .second {
+  .lawyer .second,
+  .lawyer .third {
     margin-top: var(--s-6);
     padding-top: 16px;
-    font-size: 1.0625rem;
-  }
-
-  .lawyer .third {
-    margin-top: var(--s-5);
     font-size: 1.0625rem;
   }
 

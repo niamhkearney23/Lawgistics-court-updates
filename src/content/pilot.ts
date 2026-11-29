@@ -18,9 +18,12 @@ export const pilot = {
   problem:
     "Enquiries reach a small practice by WhatsApp, email, phone and referral, and whether each one is recorded, conflict-checked, engaged and opened as a file depends on who remembers.",
 
-  /** What the customer has at the end, in one sentence. */
+  /**
+   * What the pilot aims for, in one sentence. It is an intent, never a promise: the four weeks in use are there to
+   * test it. src/lib/drafts.ts lower-cases the first letter to set it inside a sentence of the proposal.
+   */
   outcome:
-    "One dependable way of turning an enquiry into an open matter, set up in tools you already pay for and followed by your team without us.",
+    "The aim is one dependable way of turning an enquiry into an open matter, set up in the Microsoft 365 or Google Workspace account you already use and followed by your team without us.",
 
   duration: "About six weeks",
   durationDetail: "Two weeks to review and set up, four weeks in use",
@@ -190,6 +193,7 @@ export const goodFit = [
   "You are opening your own practice within six months, or you own a firm of up to about 15 people.",
   "You can name a recent enquiry that was lost, answered late or opened without a step you would normally take.",
   "The practice runs on email, WhatsApp, Word and shared folders, with or without a practice system on top.",
+  "You already have a Microsoft 365 or Google Workspace account.",
   "The principal or a partner can give this about an hour a week for six weeks.",
 ] as const;
 
@@ -200,7 +204,7 @@ export const notYet = [
   "You are looking for legal, tax or accounting advice. We do not give it.",
 ] as const;
 
-/** What happens when the six weeks end. One clear next step, chosen by the customer. */
+/** What happens when the six weeks end. Two clear next steps, chosen by the customer. */
 export const afterwards = [
   {
     title: "Run it yourselves",
@@ -210,15 +214,11 @@ export const afterwards = [
     title: "Add monthly support",
     detail: "An optional fixed monthly fee for check-ins, adjustments, inducting new staff and taking on a second workflow. Quoted separately, and you can stop it.",
   },
-  {
-    title: "Ask to be considered for Lawgistics OS",
-    detail: "The software is not yet available to firms. If you would like to be considered when it opens, tell us. There is no obligation in either direction.",
-  },
 ] as const;
 
 export const feeStatement = {
   basis:
-    "The fee is fixed and quoted in writing after the first conversation. It depends on the size of your team and whether you are already trading. There is no hourly billing.",
+    "The fee is fixed and quoted in writing after the first conversation.",
   /** Already Lawgistics' published position at lawgistics.my/for-lawyers and /terms. */
   noShare: "Lawgistics does not share in, or take a commission on, any lawyer's professional fees.",
   whyNoPrice: "We do not publish a price yet. The pilot is new, and we would rather quote for your practice than guess at it.",
@@ -233,7 +233,7 @@ export const faqs: readonly Faq[] = [
   {
     question: "Do we need to buy new software?",
     answer: [
-      "No. Everything is set up in the Microsoft 365 or Google Workspace account you already use.",
+      "No, as long as you already have a Microsoft 365 or Google Workspace account. Everything is set up in the account you already use.",
       "If the review suggests you would be better served by something else, we will say so and explain why. The decision, and any subscription, stays with you.",
     ],
   },
@@ -252,16 +252,13 @@ export const faqs: readonly Faq[] = [
     ],
   },
   {
-    question: "Does the pilot include Lawgistics OS?",
-    answer: [
-      "No. Lawgistics OS is still in testing and is not yet available to firms, so the pilot does not depend on it.",
-      "If you would like to be considered when it opens, tell us. There is no obligation either way.",
-    ],
+    question: "Does the Practice Operations Pilot include Lawgistics OS?",
+    answer: ["No. Lawgistics OS is in development and is not yet available to firms, so the pilot does not depend on it."],
   },
   {
     question: "We are not open yet. Can we still do this?",
     answer: [
-      "Yes. We design the workflow with you in place of reviewing an existing one, and set it up before your first client. The four weeks in use begin when you open.",
+      "Yes. We design the workflow with you in place of reviewing an existing one, and set it up before your first client. The four weeks in use begin when you open. Set-up takes two weeks, so the total is longer than six weeks if you open later.",
     ],
   },
   {
@@ -287,7 +284,7 @@ export const faqs: readonly Faq[] = [
   {
     question: "What happens when the six weeks end?",
     answer: [
-      "You choose. Keep running the process yourselves, add optional monthly support, or ask to be considered for Lawgistics OS when it opens to more firms. Whatever you choose, everything we set up stays in your accounts.",
+      "You choose. Keep running the process yourselves or add optional monthly support. Whatever you choose, everything we set up stays in your accounts.",
     ],
   },
 ];

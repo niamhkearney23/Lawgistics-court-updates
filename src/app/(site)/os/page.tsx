@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Placeholder } from "@/components/placeholder";
 import { StatusTag } from "@/components/status-tag";
-import { built, designedFor, notYetTrue, os, planned, screenshots } from "@/content/os";
+import { built, notYetTrue, os, planned, screenshots, securityCaveat } from "@/content/os";
 import { primaryAction } from "@/content/site";
 import { CapabilityMap, PlannedWing, Tracks } from "./parts";
 import { Screenshots } from "./screenshots";
@@ -41,12 +41,11 @@ export default function OsPage() {
           <div className={styles.heroLow}>
             <div className={styles.heroText}>
               <p className={styles.summary}>{os.summary}</p>
-              <p className={styles.designed}>{designedFor}</p>
             </div>
             <div className={styles.standing}>
               <h2 className="lg-vh">Where it stands</h2>
               <ul>
-                {os.standing.map((line) => (
+                {[...os.standing, securityCaveat].map((line) => (
                   <li key={line}>{line}</li>
                 ))}
               </ul>
@@ -151,9 +150,9 @@ export default function OsPage() {
       <section className={`lg-night ${styles.night} ${styles.sec}`} data-night data-section="relation" aria-labelledby="os-relation-title">
         <div className="lg-wrap">
           <div className={styles.relationHead}>
-            <p className="lg-label">The pilot and the software</p>
-            <h2 id="os-relation-title" className={styles.h2}>
-              How the software supports the service
+            <p className="lg-label">How they relate</p>
+            <h2 id="os-relation-title" className={`${styles.h2} ${styles.relationTitle}`}>
+              The Practice Operations Pilot and the software are separate
             </h2>
           </div>
           <Tracks />
@@ -172,17 +171,14 @@ export default function OsPage() {
         </div>
       </section>
 
-      {/* The one way in. */}
+      {/* The one way in: an enquiry about the pilot, which is the only thing that can be had today. */}
       <section className={`${styles.paper} ${styles.sec}`} data-section="enquiry" aria-labelledby="os-enquiry-title">
         <div className="lg-wrap">
           <h2 id="os-enquiry-title" className={styles.enquiryTitle}>
-            Interested in the software? Say so in the enquiry form.
+            The pilot is what is available today.
           </h2>
           <div className={styles.enquiryBody}>
-            <p>
-              The way to register interest in the software is to mention it in the enquiry form. The pilot stands on its own: you do not need the
-              software to benefit from it.
-            </p>
+            <p>The Practice Operations Pilot stands on its own. You do not need the software to benefit from it.</p>
             <Link href={primaryAction.href} data-cta="enquiry" className="lg-btn lg-btn--live lg-btn--large">
               {primaryAction.label}
             </Link>

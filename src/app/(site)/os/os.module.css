@@ -4,7 +4,8 @@
  * A night plate: the software is in development, so the page is drawn dark and in outline. The convention is the
  * site's own. Solid linework means available today; dashed means built but in development; dotted means only
  * planned. Nothing on this page is solid except the person's lane in the illustration and the annotation lines.
- * The single vermilion route is the enquiry's path through the illustration, and the one button is the enquiry link.
+ * The route through the illustration is dashed and drawn in --on-night, like the one in the home page's OS section,
+ * because the software is not live. Nothing on this page uses the accent except the enquiry button.
  *
  * Every selector sits under .os so it outweighs the shared element rules in lgx.css (for example `.lgx h2`).
  * Written mobile first: the desktop drawings are added from 62rem up, and phones get their own redrawn versions.
@@ -33,9 +34,11 @@
   border-top-color: var(--on-night);
 }
 
-/* The status chip is the shared one. Here it is set at the 13px floor every label on the site keeps. */
+/* The status chip is the shared one. Here it is set at the 13px floor every label on the site keeps, and it may wrap at larger text sizes. */
 .os :is(.blockStatus, .heroTop, .trackHead) > span {
+  max-width: 100%;
   font-size: var(--t-mono);
+  white-space: normal;
 }
 
 /* ---------- Headings ---------- */
@@ -166,12 +169,6 @@
   line-height: 1.4;
 }
 
-.os .designed {
-  margin-top: var(--s-5);
-  color: var(--on-night-2);
-  font-size: var(--t-small);
-}
-
 .os .standing li {
   padding-block: var(--s-4);
   border-top: 1.5px dashed var(--on-night-2);
@@ -299,7 +296,7 @@
   width: 28px;
   height: 28px;
   place-items: center;
-  border: 3px solid var(--accent);
+  border: 2px solid var(--on-night);
   border-radius: 50%;
   background: var(--night-2);
   color: var(--on-night);
@@ -314,28 +311,29 @@
 }
 
 .os .last .node {
-  background: var(--accent);
-  color: var(--white);
+  background: var(--on-night);
+  color: var(--night);
 }
 
+/* The route is dashed: the software is in development. A dashed line needs a border, so the boxes have no thickness of their own. */
 .os .lineOut,
 .os .lineIn {
   position: absolute;
   z-index: 1;
-  background: var(--accent);
 }
 
 /* The route down this step's own rail. */
 .os .lineOut {
   top: 0;
   bottom: 0;
-  left: 12.5px;
-  width: 3px;
+  left: 13px;
+  width: 0;
+  border-left: 2px dashed var(--on-night);
   transform-origin: top;
 }
 
 .os .stepSoftware .lineOut {
-  left: 52.5px;
+  left: 53px;
 }
 
 .os .first .lineOut {
@@ -349,14 +347,16 @@
 
 /* The jog across to the other rail, at the top of each step after the first. */
 .os .lineIn {
-  top: -1.5px;
+  top: -1px;
   left: 13px;
   width: 41px;
-  height: 3px;
+  height: 0;
+  border-top: 2px dashed var(--on-night);
   transform-origin: left;
 }
 
-.os .first .lineIn {
+.os .first .lineIn,
+.os .stay .lineIn {
   display: none;
 }
 
@@ -574,6 +574,17 @@
   margin-bottom: var(--s-3);
 }
 
+/* The caveat sits with the security features it qualifies, in the stronger tone, so the list never reads as an assurance. */
+.os .slabCaveat {
+  margin-top: var(--s-4);
+  padding-top: var(--s-3);
+  border-top: 1.5px dashed var(--on-night-2);
+  color: var(--on-night);
+  font-size: var(--t-body);
+  font-weight: 600;
+  line-height: 1.4;
+}
+
 /* The dev-only marker for missing screenshots sits under the drawing. */
 .os .builtSec :global(.placeholder) {
   margin-top: var(--s-7);
@@ -672,6 +683,12 @@
 
 .os .relationHead {
   display: grid;
+}
+
+/* The heading names the pilot in full, so it runs longer than the others and is set a size down. */
+.os .relationTitle {
+  max-width: 14em;
+  font-size: clamp(min(1.9rem, 8.6cqi), 9.4cqi, 3.2rem);
 }
 
 .os .tracks {
@@ -793,6 +810,7 @@
 
 .os .enquiryBody {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--s-6);
   margin-top: var(--s-7);
 }
@@ -806,6 +824,7 @@
 
 .os .enquiryBody :global(.lg-btn) {
   width: 100%;
+  white-space: normal;
 }
 
 /* ---------- Screenshots, when there are any ---------- */
@@ -942,6 +961,10 @@
 
   .os .h2Quiet {
     font-size: clamp(min(2.2rem, 10.1cqi), 5.6cqi, 5.2rem);
+  }
+
+  .os .relationTitle {
+    font-size: clamp(min(2.2rem, 10cqi), 5cqi, 5rem);
   }
 
   .os .limitsTitle,
@@ -1105,14 +1128,22 @@
 
   .os .step .lineIn,
   .os .step .lineOut {
-    top: 26.5px;
+    top: 27px;
     bottom: auto;
-    height: 3px;
+    height: 0;
+    border-top: 2px dashed var(--on-night);
+    border-left: 0;
+    background: none;
   }
 
   .os .step .lineIn {
     left: 0;
     width: 30px;
+  }
+
+  /* Two steps in the same lane in a row: the route runs straight through, so this one keeps its lead-in. */
+  .os .stay .lineIn {
+    display: block;
   }
 
   .os .step .lineOut {
@@ -1137,11 +1168,11 @@
   .os .hop::after {
     content: "";
     position: absolute;
-    top: 26.5px;
-    right: -1.5px;
-    width: 3px;
+    top: 27px;
+    right: -1px;
+    width: 0;
     height: 100%;
-    background: var(--accent);
+    border-left: 2px dashed var(--on-night);
     transform-origin: top;
   }
 
@@ -1333,9 +1364,12 @@
     font-size: 1.75rem;
   }
 
-  .os .slab .blockDetail {
+  .os .slabText {
     grid-column: 2;
     grid-row: 1 / 4;
+  }
+
+  .os .slab .blockDetail {
     margin-top: 0;
     font-size: var(--t-body);
   }

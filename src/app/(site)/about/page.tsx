@@ -39,10 +39,12 @@ export default function AboutPage() {
 
   const [purposeLead, purposeMeans] = splitPurpose(about.purpose);
 
-  // "Lawgistics is not a law firm." leads. What follows is sorted into what the business is and what it is not.
-  const [notLawFirm = about.notALawFirm, ...rest] = [...sentences(about.notALawFirm), ...sentences(about.noShare)];
+  // "Lawgistics is not a law firm." leads. The sentences after it become the labels on a small plan: what stays
+  // outside the practice, what Lawgistics provides across the line, and what is never paid across it.
+  const [notLawFirm = about.notALawFirm, ...rest] = sentences(about.notALawFirm);
   const negatives = rest.filter((sentence) => /\bnot\b/i.test(sentence));
   const positives = rest.filter((sentence) => !/\bnot\b/i.test(sentence));
+  const fees = sentences(about.noShare);
 
   return (
     <div className={styles.about}>
@@ -65,27 +67,32 @@ export default function AboutPage() {
           <h2 id="about-position-title" className={styles.positionTitle}>
             {notLawFirm}
           </h2>
-          <div className={styles.wall}>
-            <div className={styles.side}>
-              <h3 className={`lg-label ${styles.sideHead}`}>
-                <span className={styles.markIs} aria-hidden="true" />
-                What we are
-              </h3>
-              {positives.map((sentence) => (
+          {/* Drawn as a plan: the practice is the solid wall with a door, Lawgistics stands outside it, and the line between them is what Lawgistics provides. */}
+          <div className={styles.plan}>
+            <div className={styles.us}>
+              <p className={`lg-label ${styles.node}`}>{site.name}</p>
+              {negatives.map((sentence) => (
                 <p key={sentence} className={styles.statement}>
                   {sentence}
                 </p>
               ))}
             </div>
-            <div className={`${styles.side} ${styles.sideNot}`}>
-              <h3 className={`lg-label ${styles.sideHead}`}>
-                <svg className={styles.markNot} viewBox="0 0 16 16" aria-hidden="true" focusable="false">
-                  <path d="M2 2L14 14M14 2L2 14" />
-                </svg>
-                What we are not
-              </h3>
-              {negatives.map((sentence) => (
-                <p key={sentence} className={styles.statement}>
+            <div className={styles.link}>
+              {positives.map((sentence) => (
+                <p key={sentence} className={styles.linkLabel}>
+                  {sentence}
+                </p>
+              ))}
+              <span className={styles.linkLine} aria-hidden="true" />
+            </div>
+            <div className={styles.practice}>
+              <span className={styles.door} aria-hidden="true" />
+              <p className={styles.practiceLabel}>The practice</p>
+            </div>
+            <div className={styles.dim}>
+              <span className={styles.dimLine} aria-hidden="true" />
+              {fees.map((sentence) => (
+                <p key={sentence} className={styles.dimLabel}>
                   {sentence}
                 </p>
               ))}
@@ -115,13 +122,19 @@ export default function AboutPage() {
 
       <section className={`${styles.sec} ${styles.clients}`} data-section="clients" aria-labelledby="about-clients-title">
         <div className={`lg-wrap ${styles.clientsGrid}`}>
-          <div>
-            <p className="lg-label">Client stories</p>
-            <h2 id="about-clients-title" className={`${styles.h2} ${styles.h2Small}`}>
-              What clients say
-            </h2>
-          </div>
-          {testimonials.length > 0 ? <Testimonials items={testimonials} /> : <p className={styles.quiet}>{about.noTestimonialsYet}</p>}
+          <h2 id="about-clients-title" className={`${styles.h2} ${styles.clientsTitle}`}>
+            <span className={`lg-label ${styles.kicker}`}>Client stories</span>
+            <span className="lg-vh">: </span>
+            None yet.
+          </h2>
+          {testimonials.length > 0 ? (
+            <Testimonials items={testimonials} />
+          ) : (
+            /* A slot kept open on purpose: dotted is the drawing's mark for planned. */
+            <div className={styles.slot}>
+              <p className={styles.quiet}>{about.noTestimonialsYet}</p>
+            </div>
+          )}
         </div>
       </section>
 

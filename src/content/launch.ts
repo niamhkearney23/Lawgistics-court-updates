@@ -84,14 +84,15 @@ export function launchItems(): LaunchItem[] {
       id: "privacy-review",
       title: "Privacy notice reviewed by a Malaysian lawyer",
       detail:
-        "src/content/privacy.ts and the /privacy page are a draft describing what the site does. They need review against the PDPA 2010 as amended: the data controller's identity, the data protection officer position, retention, and the statement that data may be held outside Malaysia.",
+        "src/content/privacy.ts and the /privacy page are a draft describing what the site does. They need review against the PDPA 2010 as amended: the data controller's identity, the data protection officer position, retention, and the statement that data may be held outside Malaysia. The consent line on the enquiry form refers to the notice but does not itself name storage outside Malaysia, so the lawyer should decide whether it must.",
       blocking: true,
       done: confirmed.privacyNoticeReviewed,
     },
     {
       id: "privacy-bm",
       title: "Bahasa Malaysia privacy notice",
-      detail: "The notice currently says a Bahasa Malaysia version is available on request. Have one prepared and reviewed, so that statement is true.",
+      detail:
+        "The notice no longer mentions a Bahasa Malaysia version, because none exists. One is still needed: the PDPA is believed to require the notice in both Bahasa Malaysia and English, so \"available on request\" may not be enough even once a version exists. The reviewing lawyer should confirm what is required. Once a version is prepared, reviewed and published, set confirmed.bahasaMalaysiaNotice to true in this file and the notice says so again (the \"Changes and other languages\" heading and the sentence in src/content/privacy.ts), then add a link to the Bahasa Malaysia page.",
       blocking: true,
       done: confirmed.bahasaMalaysiaNotice,
     },

@@ -19,6 +19,10 @@
   --ink-3: #596180;
   --line: #c4c9d6;
   --accent: #d2380f;
+  /* Accent for text of 13px to 16px. #d2380f is for fills and linework: on paper it is 4.5:1 and on paper-3 only
+     3.96:1. This one is 5.15:1 on paper and 4.53:1 on paper-3. Use --accent-ink for error text. */
+  --accent-text: #c2330b;
+  --accent-ink: #a82b08;
   --night: #0b1433;
   --night-2: #131d45;
   --night-line: #3b4569;
@@ -103,7 +107,25 @@
  */
 html:has(.lgx),
 body:has(.lgx) {
-  background: #f5f6f8;
+  background: #f5f6f8; /* the same value as --paper, which is scoped to .lgx and so cannot be read here */
+}
+
+/*
+ * Nothing outside .lgx shows text, but the browser still fetches the document's own font (Instrument Sans, which
+ * globals.css sets for the staff pipeline) for the line metrics of <body>. A plain stack here keeps that file off
+ * every public page. The public families are set on .lgx itself.
+ */
+body:has(.lgx) {
+  font-family: "Helvetica Neue", Helvetica, sans-serif;
+}
+
+/*
+ * The older global stylesheet gives the whole document a scroll-padding-top of 5.5rem, and every public section
+ * that is an anchor target already sets its own scroll-margin-top for the sticky header. Left alone the two
+ * stack, and #pilot, #os and the form-error jump land about 87px too low (and 176px at a 32px root font).
+ */
+html:has(.lgx) {
+  scroll-padding-top: 0;
 }
 
 /* The older global tokens, remapped, so unconverted markup inherits the new palette and type. */
@@ -120,7 +142,6 @@ body:has(.lgx) {
   --muted: var(--ink-2);
   --rule: var(--line);
   --rule-strong: var(--ink);
-  --accent-text: var(--accent);
   --on-dark: var(--on-night);
   --on-dark-muted: var(--on-night-2);
   --rule-on-dark: var(--night-line);
@@ -164,6 +185,11 @@ body:has(.lgx) {
   text-wrap: balance;
 }
 
+/* A safety net for large browser text sizes: a long word may break mid-word, but it is never cut off. */
+.lgx :is(h1, h2, h3, h4, .lg-display) {
+  overflow-wrap: anywhere;
+}
+
 .lgx ul,
 .lgx ol {
   padding: 0;
@@ -192,6 +218,12 @@ body:has(.lgx) {
 .lgx [data-night] :focus-visible,
 .lgx .lg-night :focus-visible {
   outline-color: var(--on-night);
+}
+
+/* <main> is tabIndex -1: it takes focus only when the skip link is followed, and is never a keyboard stop. */
+.lgx main:focus,
+.lgx main:focus-visible {
+  outline: none;
 }
 
 .lgx ::selection {
@@ -275,7 +307,7 @@ body:has(.lgx) {
   justify-content: center;
   gap: 12px;
   min-height: 48px;
-  padding: 0 22px;
+  padding: 8px 22px;
   border: 1.5px solid var(--ink);
   border-radius: var(--r-1);
   background: var(--ink);
@@ -286,8 +318,9 @@ body:has(.lgx) {
   font-weight: 600;
   letter-spacing: 0;
   line-height: 1.2;
+  text-align: center;
   text-decoration: none;
-  white-space: nowrap;
+  white-space: normal;
   cursor: pointer;
   transition: background-color var(--fast) var(--ease), color var(--fast) var(--ease), border-color var(--fast) var(--ease);
 }
@@ -324,13 +357,13 @@ body:has(.lgx) {
 
 .lgx .lg-btn--small {
   min-height: 44px;
-  padding: 0 18px;
+  padding: 6px 18px;
   font-size: 0.875rem;
 }
 
 .lgx .lg-btn--large {
   min-height: 72px;
-  padding: 0 32px;
+  padding: 10px 32px;
   font-size: 1.125rem;
 }
 
@@ -469,7 +502,7 @@ body:has(.lgx) {
 }
 
 .lgx .error {
-  color: #a82b08;
+  color: var(--accent-ink);
 }
 
 .lgx .choice input {

@@ -18,6 +18,12 @@
   margin-bottom: 22px;
 }
 
+/* the status chip may wrap inside its border at large text sizes */
+.os .kicker > span {
+  max-width: 100%;
+  white-space: normal;
+}
+
 /* An outline, to match the Lawgistics OS page: the software is not filled in yet. The 2.4px stroke keeps it legible. */
 .os .title {
   grid-column: 1 / -1;
@@ -255,6 +261,7 @@
 }
 
 .os .stepTitle {
+  overflow-wrap: anywhere;
   color: var(--on-night);
   font-family: var(--f-display);
   font-stretch: 118%;
@@ -266,6 +273,7 @@
 }
 
 .os .stepDetail {
+  overflow-wrap: anywhere;
   margin-top: 6px;
   color: var(--on-night);
   font-size: var(--t-small);
@@ -274,12 +282,14 @@
 
 /* the sheets: drawn dashed, set in mono, every value a sample */
 .os .sheet {
+  min-width: 0;
   padding: 16px 16px 18px;
   border: 1px dashed var(--on-night-2);
   color: var(--on-night);
   font-family: var(--f-mono);
   font-size: var(--t-mono);
   line-height: 1.5;
+  overflow-wrap: anywhere;
 }
 
 .os .sTag {
@@ -304,6 +314,7 @@
 
 .os .sRows li {
   display: grid;
+  min-width: 0;
   grid-template-columns: minmax(0, 1fr) 12px;
   column-gap: 8px;
   padding: 8px 0;
@@ -414,7 +425,6 @@
 
 .os .sNumber {
   margin-bottom: 12px;
-  white-space: nowrap;
   font-family: var(--f-display);
   font-stretch: var(--wide);
   font-size: 1.25rem;
@@ -445,6 +455,7 @@
 
 /* ------------------------------------------------------------ where it stands */
 
+/* The three lines run down the left, and "Plainly" sits under them in the left half: the right half stays empty. */
 .os .foot {
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
@@ -454,7 +465,8 @@
 }
 
 .os .standing {
-  grid-column: 1 / 9;
+  grid-column: 1 / 11;
+  grid-row: 1;
 }
 
 .os .standingList {
@@ -462,9 +474,10 @@
 }
 
 .os .standingList li {
+  overflow-wrap: anywhere;
   font-family: var(--f-display);
   font-stretch: var(--wide);
-  font-size: clamp(min(1.5rem, 6.9cqi), 2.9cqi, 2.8rem);
+  font-size: clamp(min(1.5rem, 6.9cqi), 3.3cqi, 3.4rem);
   font-weight: 600;
   letter-spacing: -0.03em;
   line-height: 1.1;
@@ -475,7 +488,11 @@
 }
 
 .os .plainly {
-  grid-column: 9 / 13;
+  grid-column: 1 / 7;
+  grid-row: 2;
+  margin-top: var(--s-8);
+  padding-top: var(--s-5);
+  border-top: 1px dashed var(--night-line);
 }
 
 .os .plainly p {
@@ -574,6 +591,15 @@
     left: 27px;
   }
 
+  /* Each step is drawn as it reaches the reader (see os-illustration.tsx), so nothing here waits on a clock. */
+  .os .node {
+    transition-delay: 0s;
+  }
+
+  .os .body {
+    transition-delay: 140ms;
+  }
+
   .os .seg {
     top: 10px;
     right: auto;
@@ -585,7 +611,7 @@
     border-top: 0;
     border-left: 2px dashed var(--on-night);
     clip-path: inset(0 -4px 0 -4px);
-    transition: clip-path 520ms var(--ease) calc(var(--i) * 520ms);
+    transition: clip-path 520ms var(--ease);
   }
 
   .os .step[data-lane="software"] .seg {
@@ -668,6 +694,21 @@
   .os .fig[data-phase="reset"] .seg {
     clip-path: inset(0 -4px 100% -4px);
   }
+
+  .os .fig[data-phase="reset"] .step[data-seen] .seg {
+    clip-path: inset(0 -4px 0 -4px);
+    transition: clip-path 520ms var(--ease);
+  }
+
+  .os .fig[data-phase="reset"] .step[data-seen] .node {
+    opacity: 1;
+    transition: opacity 300ms var(--ease);
+  }
+
+  .os .fig[data-phase="reset"] .step[data-seen] .body {
+    opacity: 1;
+    transition: opacity 500ms var(--ease) 140ms;
+  }
 }
 
 @media (max-width: 719px) {
@@ -728,5 +769,17 @@
 
   .os .standingList li {
     font-size: 1.5rem;
+  }
+}
+
+/*
+ * Forced colours (Windows high contrast) turn every background to the page colour. The filled marks here carry meaning:
+ * a person's step is a filled dot, the software's an empty one, and the chosen answer is a filled dot. Keep them filled.
+ */
+@media (forced-colors: active) {
+  .os .step[data-lane="person"] .node,
+  .os .lanePerson::before,
+  .os .sChoice .sOn::before {
+    background: CanvasText;
   }
 }
