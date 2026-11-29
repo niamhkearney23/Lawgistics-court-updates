@@ -37,6 +37,8 @@ export type FirmTotals = {
   profit: number;
   /** Sum of 10 x block value: estimated revenue if every block were confirmed. */
   fullWeekRevenue: number;
+  /** Sum of each lawyer's full-week profit target: (10 x block value) - weekly cost. */
+  fullWeekProfit: number;
   confirmed: number;
   late: number;
   missed: number;
@@ -48,7 +50,7 @@ export type FirmTotals = {
 
 export function firmTotals(rows: LawyerSummary[]): FirmTotals {
   const t: FirmTotals = {
-    estimatedRevenue: 0, costs: 0, profit: 0, fullWeekRevenue: 0, confirmed: 0, late: 0, missed: 0,
+    estimatedRevenue: 0, costs: 0, profit: 0, fullWeekRevenue: 0, fullWeekProfit: 0, confirmed: 0, late: 0, missed: 0,
     elapsed: 0, capacity: rows.length * BLOCKS_PER_WEEK, pastBreakEven: 0, withSettings: 0,
   };
   for (const r of rows) {
@@ -61,6 +63,7 @@ export function firmTotals(rows: LawyerSummary[]): FirmTotals {
       t.estimatedRevenue += r.money.billed;
       t.costs += r.money.cost;
       t.fullWeekRevenue += r.money.fullWeekRevenue;
+      t.fullWeekProfit += r.money.fullWeekTarget;
       if (r.money.breakEvenPercent >= 100) t.pastBreakEven += 1;
     }
   }

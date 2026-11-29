@@ -101,7 +101,7 @@ export default async function AdminWeekPage({ params }: { params: Promise<{ mond
                   {t.pastBreakEven} of {t.withSettings} lawyers past their own break-even.
                 </p>
               </div>
-              <BreakEvenTrack revenue={t.estimatedRevenue} cost={t.costs} fullWeek={t.fullWeekRevenue} />
+              <BreakEvenTrack revenue={t.estimatedRevenue} cost={t.costs} fullWeek={t.fullWeekRevenue} fullWeekProfit={t.fullWeekProfit} />
               <p className="footnote">Estimated from confirmed blocks. Not invoiced revenue or payment collected.</p>
             </div>
           </section>

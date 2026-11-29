@@ -66,7 +66,7 @@ export function FinanceOverview({ money }: { money: MoneyModel }) {
                   : ""}
           </p>
         </div>
-        <BreakEvenTrack revenue={money.billed} cost={money.cost} fullWeek={money.fullWeekRevenue} />
+        <BreakEvenTrack revenue={money.billed} cost={money.cost} fullWeek={money.fullWeekRevenue} fullWeekProfit={money.fullWeekTarget} />
       </div>
     </>
   );
@@ -112,6 +112,17 @@ export function FinanceStatement({ money, settings, confirmed }: { money: MoneyM
             </dd>
           </div>
         )}
+        <div className="statement__row">
+          <dt>
+            Full-week profit target
+            <small>
+              {BLOCKS_PER_WEEK} blocks &times; {formatRM(settings.block_value)} &minus; {formatRM(money.cost)}
+            </small>
+          </dt>
+          <dd>
+            <Money value={money.fullWeekTarget} flat />
+          </dd>
+        </div>
         {money.share !== null ? (
           <div className="statement__row">
             <dt>

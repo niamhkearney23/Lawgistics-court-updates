@@ -78,7 +78,7 @@ const rm = new Intl.NumberFormat("en-MY", { minimumFractionDigits: 2, maximumFra
 
 export function formatRM(amount: number): string {
   const sign = amount < 0 ? "-" : "";
-  return `${sign}RM ${rm.format(Math.abs(amount))}`;
+  return `${sign}RM\u00a0${rm.format(Math.abs(amount))}`;
 }
 
 export function formatPercent(value: number): string {
@@ -89,5 +89,5 @@ const rmWhole = new Intl.NumberFormat("en-MY", { maximumFractionDigits: 0 });
 
 /** Whole ringgit, for axis labels and captions: "RM 5,000". */
 export function formatRMShort(amount: number): string {
-  return `${amount < 0 ? "-" : ""}RM ${rmWhole.format(Math.abs(Math.round(amount)))}`;
+  return `${amount < 0 ? "-" : ""}RM\u00a0${rmWhole.format(Math.abs(Math.round(amount)))}`;
 }

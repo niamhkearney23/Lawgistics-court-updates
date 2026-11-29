@@ -82,19 +82,31 @@ export function WeekSegments({ cells }: { cells: Cell[] }) {
  * Estimated revenue against cost on a full-week scale. The marker is break-even;
  * anything past it is drawn in the success tone.
  */
-export function BreakEvenTrack({ revenue, cost, fullWeek }: { revenue: number; cost: number; fullWeek: number }) {
+export function BreakEvenTrack({
+  revenue,
+  cost,
+  fullWeek,
+  fullWeekProfit,
+}: {
+  revenue: number;
+  cost: number;
+  /** Full-week estimated revenue: sets the scale of the track. */
+  fullWeek: number;
+  /** Full-week profit target, named at the right-hand end (revenue less cost). */
+  fullWeekProfit: number;
+}) {
   const scale = Math.max(fullWeek, cost, revenue, 1);
   const pct = (n: number) => Math.max(0, Math.min(100, (n / scale) * 100));
   const marker = pct(cost);
   const below = pct(Math.min(revenue, cost));
   const over = pct(revenue) - marker;
   const nearEnd = marker > 68;
-  const nearStart = marker < 22;
+  const nearStart = marker < 32;
   return (
     <div
       className="track"
       role="img"
-      aria-label={`Estimated revenue ${formatRMShort(revenue)}. Break-even at ${formatRMShort(cost)}. Full week ${formatRMShort(fullWeek)}.`}
+      aria-label={`Estimated revenue ${formatRMShort(revenue)}. Break-even at ${formatRMShort(cost)}. Full-week profit target ${formatRMShort(fullWeekProfit)}.`}
     >
       <div className="track__bar">
         <div className="track__fill" style={{ width: `${below}%`, borderRadius: over > 0 ? "999px 0 0 999px" : undefined }} />
@@ -105,11 +117,11 @@ export function BreakEvenTrack({ revenue, cost, fullWeek }: { revenue: number; c
         <span>{nearStart ? "" : "RM 0"}</span>
         <span
           className="track__be"
-          style={nearEnd ? { right: 0 } : nearStart ? { left: 0 } : { left: `${marker}%`, transform: "translateX(-50%)" }}
+          style={nearEnd ? { right: 0 } : { left: `max(0px, calc(${marker}% - 58px))` }}
         >
           Break-even {formatRMShort(cost)}
         </span>
-        <span>{nearEnd ? "" : `Full week ${formatRMShort(fullWeek)}`}</span>
+        <span>{nearEnd ? "" : `Full week ${formatRMShort(fullWeekProfit)} profit`}</span>
       </div>
     </div>
   );

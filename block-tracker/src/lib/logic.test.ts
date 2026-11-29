@@ -51,7 +51,7 @@ test("money: blocks to break-even", () => {
 
 test("money: share only when set", () => {
   assert.equal(computeMoney(6, { ...std, share_percent: 25 }).share, 1000);
-  assert.equal(formatRM(7500), "RM 7,500.00");
+  assert.equal(formatRM(7500), "RM\u00a07,500.00");
 });
 
 test("settings: effective dating", () => {
