@@ -61,6 +61,7 @@ function readiness() {
     { ok: mailConfigured(), label: 'Email sending configured (confirmation emails, double opt-in)', how: 'Set MAIL_PROVIDER, RESEND_API_KEY and MAIL_FROM on the server, and verify the sending domain.' },
     { ok: config.siteUrl.startsWith('https://'), label: 'Site address uses https', how: 'Set SITE_URL to the public https:// address.' },
     { ok: !config.demoMode, label: 'Preview mode off', how: 'Unset DEMO_MODE on the production server.' },
+    { ok: Boolean(s.independence_statement), optional: true, label: 'Independence statement written', how: 'Optional. Shown on About and For lawyers once written in Settings. Until then those pages make no promise about independence.' },
     { ok: helpOpen(s), optional: true, label: 'Legal help enquiries open, with the recipient and their connection to Lawgistics named', how: 'Optional. Until then the page lists public bodies only.' },
     { ok: config.ai.enabled, optional: true, label: 'AI drafting and Bahasa Malaysia translation', how: 'Optional. Set ANTHROPIC_API_KEY. Drafts still need human review.' },
   ];
@@ -374,6 +375,7 @@ export function registerAdmin(router) {
     const text = (k, max = 600) => String(b[k] || '').trim().slice(0, max);
     const next = {
       org_name: text('org_name', 200),
+      independence_statement: text('independence_statement', 800),
       contact_email: b.contact_email ? repo.normaliseEmail(b.contact_email) : '',
       help_enabled: b.help_enabled === '1' ? '1' : '0',
       help_recipient: text('help_recipient'),

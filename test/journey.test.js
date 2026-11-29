@@ -388,7 +388,7 @@ test('legal help: closed until the recipient and their connection to Lawgistics 
   assert.match(page.text, /The editor of Lawgistics Malaysia\. Not a law firm\./);
   assert.match(page.text, /Connection to Lawgistics/);
   assert.match(page.text, /Enquiries are not passed to lawyers in its network\./);
-  assert.match(page.text, /refers matters to lawyers in its network/);
+  assert.match(page.text, /href="\/about#who"/);
   assert.doesNotMatch(page.text, /not paid for introductions/);
   assert.match(page.text, /not passed to any law firm/);
   assert.doesNotMatch(page.text, /name="consent_share"/);
@@ -496,17 +496,24 @@ test('lawyers: a page of their own, reader type on signup, the practitioner edit
   const page = await get('/for-lawyers');
   assert.equal(page.status, 200);
   assert.match(page.text, /href="https:\/\/library\.test\/court-updates\/2026-11-23\/gamma-v-delta\/"/, 'shows The Court Edit');
-  assert.match(page.text, /A separate business/);
-  assert.match(page.text, /no bearing on what we report/);
+  assert.match(page.text, /Also from Lawgistics/);
+  assert.match(page.text, /<aside class="apart" aria-labelledby="fl-platform">/);
+  assert.doesNotMatch(page.text, /no bearing on what we report/, 'no independence promise until the publisher writes one');
   assert.match(page.text, /<option value="lawyer">A lawyer or legal professional<\/option>/);
   assert.doesNotMatch(page.text, /value="lawyer" (checked|selected)/, 'nothing is chosen for the reader');
   // A mistake on this page's form is shown on this page.
   const bad = await post('/newsletter/subscribe', { email: 'nope', consent: '1', audience: 'lawyer', src: '/for-lawyers' });
   assert.equal(bad.status, 422);
-  assert.match(bad.text, /The practitioner edition/);
+  assert.match(bad.text, /Subscribe as a lawyer/);
   assert.match(bad.text, /<option value="lawyer" selected>/, 'the choice is kept');
   assert.match((await get('/')).text, /href="\/for-lawyers"/);
-  assert.match((await get('/about')).text, /refers matters to lawyers in its network/);
+  const about = (await get('/about')).text;
+  assert.match(about, /refers matters to lawyers in its network/);
+  assert.match(about, /practising litigation firm/);
+  await adminPost('/admin/settings', { independence_statement: 'We do not accept payment for coverage.' });
+  assert.match((await get('/about')).text, /We do not accept payment for coverage\./);
+  assert.match((await get('/for-lawyers')).text, /We do not accept payment for coverage\./);
+  await adminPost('/admin/settings', { independence_statement: '' });
   assert.match((await get('/sitemap.xml')).text, /\/for-lawyers/);
 
   let res = await post('/newsletter/subscribe', { email: 'counsel@firm.test', consent: '1', audience: 'lawyer', src: '/for-lawyers' });

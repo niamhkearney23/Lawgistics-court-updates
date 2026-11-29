@@ -110,7 +110,7 @@ function inLibrary(url) {
   }
 }
 
-/** "I am reading as": optional, so lawyers can be sent the practitioner edition and readers counted by type. */
+/** "I am reading as": optional; tells the publisher who is reading, so lawyers can be sent what suits them. */
 function audienceField({ name, value = '', idPrefix, compact = false, allowNone = false }) {
   if (compact) {
     return html`<div class="field field--audience field--compact">
@@ -122,7 +122,7 @@ function audienceField({ name, value = '', idPrefix, compact = false, allowNone 
     </div>`;
   }
   return html`<fieldset class="field field--audience">
-    <legend>I am reading as <span class="hint">Optional.${compact ? '' : ' Lawyers can receive The Court Edit with their edition.'}</span></legend>
+    <legend>I am reading as <span class="hint">Optional.</span></legend>
     <div class="chips chips--sm">
       ${Object.entries(AUDIENCES).map(([k, label]) => html`<label class="chip"><input type="radio" name="${name}" value="${k}"${checked(value === k)}> <span>${label}</span></label>`)}
       ${allowNone ? html`<label class="chip"><input type="radio" name="${name}" value=""${checked(!value)}> <span>Prefer not to say</span></label>` : ''}
@@ -452,15 +452,15 @@ export function courtEditPage({ edit, stats }) {
 }
 
 /** For lawyers: what the publication offers practitioners, and the separate practice platform, clearly apart. */
-export function forLawyersPage({ edit = [], stats = {}, values = {}, problems = [] }) {
+export function forLawyersPage({ edit = [], stats = {}, values = {}, problems = [], settings = {} }) {
   return layout({
     path: '/for-lawyers',
     title: 'For lawyers',
-    description: 'What Lawgistics offers lawyers: The Court Edit, the case library and a practitioner edition of the newsletter.',
+    description: 'What Lawgistics offers lawyers: The Court Edit, the case library and the newsletter.',
     body: html`${pageHead({
       label: 'For lawyers',
-      title: 'The decisions, and what your clients are reading about them',
-      intro: 'Lawgistics is written for the public and for lawyers. The explainers show how a decision is being told to the people it affects. The case library and The Court Edit give you the decisions themselves.',
+      title: 'The decisions, and how they are explained to the public',
+      intro: 'Lawgistics is written for the public and for lawyers. The explainers set out decisions for the people they affect. The case library and The Court Edit give you the decisions themselves.',
     })}
       ${row({
         label: 'The Court Edit', heading: 'The latest decisions, at a glance', id: 'fl-edit',
@@ -474,18 +474,24 @@ export function forLawyersPage({ edit = [], stats = {}, values = {}, problems = 
           <p>${readMore(config.libraryUrl, 'Open the case library')}</p>`,
       })}
       ${row({
-        label: 'The newsletter', heading: 'The practitioner edition', id: 'fl-nl', cls: 'row--form',
-        body: html`<p class="row__lede">Tell us you are a lawyer when you subscribe, and your edition can include The Court Edit: the latest decisions added to the library, with the outcome and area of law.</p>
+        label: 'The newsletter', heading: 'Subscribe as a lawyer', id: 'fl-nl', cls: 'row--form',
+        body: html`<p class="row__lede">Tell us you are a lawyer when you subscribe. It shows us who is reading, and helps us decide what to send lawyers, such as The Court Edit.</p>
           ${newsletterForm({ values, problems, src: '/for-lawyers', mode: 'compact', idPrefix: 'law' })}`,
       })}
-      ${row({
-        label: 'Lawgistics for lawyers', heading: 'Practising under your own name', id: 'fl-platform',
-        body: html`<div class="apart">
-            <p class="apart__label"><span class="sq sq--ink" aria-hidden="true"></span>A separate business</p>
-            <p>Lawgistics also runs a platform for lawyers who want to practise under their own name, with the systems, marketing and support a firm runs on. It is separate from this publication. Whether a lawyer or firm works with it has no bearing on what we report or how.</p>
-            <p>${readMore(config.mainSiteUrl, 'Visit lawgistics.my')}</p>
-          </div>`,
-      })}
+      <section class="row" aria-labelledby="fl-platform">
+        <div class="wrap row__grid">
+          <div class="row__label"><p class="label label--quiet">Also from Lawgistics</p></div>
+          <div class="row__body">
+            <aside class="apart" aria-labelledby="fl-platform">
+              <p class="apart__label"><span class="sq sq--ink" aria-hidden="true"></span>Also from Lawgistics</p>
+              <h2 class="apart__h" id="fl-platform">A practice platform for lawyers</h2>
+              <p>Lawgistics also runs a platform for lawyers who want to practise under their own name, with the systems, marketing and support a firm runs on. <a href="/about#who">How it relates to this publication</a>.</p>
+              ${settings.independence_statement ? html`<p>${settings.independence_statement}</p>` : ''}
+              <p>${readMore(config.mainSiteUrl, 'Visit lawgistics.my')}</p>
+            </aside>
+          </div>
+        </div>
+      </section>
       ${row({
         label: 'Standards', heading: 'Seen something we got wrong?', id: 'fl-standards',
         body: html`<p class="row__lede">Tell us. We correct mistakes openly, on the article and on our <a href="/corrections">corrections page</a>. <a href="/about">How we report</a> sets out our standards.</p>`,
@@ -898,7 +904,7 @@ export function legalHelpPage({ settings, values = {}, problems = [] }) {
         body: open
           ? html`<dl class="terms">
                 <div><dt>Who receives this</dt><dd>${settings.help_recipient}</dd></div>
-                <div><dt>Connection to Lawgistics</dt><dd>${settings.help_connection}<span class="terms__note">Lawgistics also runs a practice platform for lawyers, which refers matters to lawyers in its network. <a href="/about">More on how we work</a>.</span></dd></div>
+                <div><dt>Connection to Lawgistics</dt><dd>${settings.help_connection}<span class="terms__note"><a href="/about#who">Who is behind Lawgistics</a></span></dd></div>
                 <div><dt>What happens next</dt><dd>${settings.help_process || 'Someone will read your message and reply by email. A reply is not legal advice and does not make anyone your lawyer.'}</dd></div>
                 <div><dt>Sharing</dt><dd>${share ? 'Your details are passed to a lawyer or law firm only if you tick the second box below.' : 'Your details are not passed to any law firm or other third party.'}</dd></div>
                 <div><dt>Cost</dt><dd>Sending an enquiry is free.</dd></div>
@@ -935,7 +941,7 @@ export function aboutPage({ settings }) {
     description: 'What Lawgistics court explainers are, how we report court decisions, and how we correct mistakes.',
     content: html`
       <h2>What we do</h2>
-      <p>Lawgistics reads Malaysian court decisions and explains them for the people they affect: employees, tenants, homebuyers, consumers, families and small business owners. It is written for the public and for lawyers, who read it for the decisions themselves and for what their clients will be reading. These explainers are free to read.</p>
+      <p>Lawgistics reads Malaysian court decisions and explains them for the people they affect: employees, tenants, homebuyers, consumers, families and small business owners. It is written for the public and for lawyers. These explainers are free to read.</p>
       <p>We also publish <a href="/can-they-do-that">Can they do that?</a>, a series that answers everyday questions using made-up situations. Those explainers are always labelled as hypothetical.</p>
       <p>For the decisions themselves, the <a href="${config.libraryUrl}">case library</a> holds plain-language summaries checked against the full judgments. <a href="/for-lawyers">For lawyers</a> explains what is here for practitioners.</p>
       ${settings.org_name ? html`<p>Lawgistics is published by ${settings.org_name}.</p>` : ''}
@@ -951,9 +957,11 @@ export function aboutPage({ settings }) {
       <p>We are not your lawyer, and nothing here is legal advice. If you need help with your own situation, see <a href="/legal-help">where to get legal help</a>.</p>
       <h2>Corrections</h2>
       <p>If we get something wrong, we fix it and say so on the article. Corrections and significant updates are listed on our <a href="/corrections">corrections page</a>.${settings.contact_email ? html` To report an error, write to <a href="mailto:${settings.contact_email}">${settings.contact_email}</a>.` : ''}</p>
-      <h2>How we are funded, and who else we work with</h2>
-      <p>Court updates are free. We plan to offer paid workshops on subjects readers ask about most. We do not accept payment for coverage.</p>
-      <p>Lawgistics also runs a separate business for lawyers at <a href="${config.mainSiteUrl}">lawgistics.my</a>: a platform that gives lawyers the systems, marketing and support to practise under their own name, and that refers matters to lawyers in its network. Whether a lawyer or firm works with that platform has no bearing on what we report or how. If an enquiry from this site is ever passed to a lawyer, the <a href="/legal-help">legal help page</a> says beforehand who receives it and how they are connected to Lawgistics, and nothing is passed on without your separate consent.</p>`,
+      <h2 id="who">Who is behind Lawgistics, and how we are funded</h2>
+      <p>Court updates are free. We plan to offer paid workshops on subjects readers ask about most.</p>
+      <p>Lawgistics also runs a platform for lawyers at <a href="${config.mainSiteUrl}">lawgistics.my</a>. It gives lawyers the systems, marketing and support to practise under their own name, and refers matters to lawyers in its network. Lawgistics is built with a practising litigation firm in Kuala Lumpur, which lawgistics.my names.</p>
+      ${settings.independence_statement ? html`<p>${settings.independence_statement}</p>` : ''}
+      <p>If an enquiry sent through this site is ever passed to a lawyer, the <a href="/legal-help">legal help page</a> shows you beforehand who receives it and the connection to Lawgistics that we have stated. Nothing is passed on without your separate consent.</p>`,
   });
 }
 

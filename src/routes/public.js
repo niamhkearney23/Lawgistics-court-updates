@@ -85,7 +85,7 @@ export function registerPublic(router) {
 
   router.get('/court-edit', () => page(view.courtEditPage({ edit: courtEdit(40), stats: libraryStats() }), { track: true }));
 
-  router.get('/for-lawyers', () => page(view.forLawyersPage({ edit: courtEdit(5), stats: libraryStats(), values: {} }), { track: true }));
+  router.get('/for-lawyers', () => page(view.forLawyersPage({ edit: courtEdit(3), stats: libraryStats(), values: {}, settings: repo.allSettings() }), { track: true }));
 
   const listing = (kind, path, title, intro, eyebrow) => (ctx) => {
     const n = Math.max(1, Number(ctx.query.get('page')) || 1);
@@ -146,7 +146,7 @@ export function registerPublic(router) {
     // A problem with the form on the For lawyers page is shown on that page, not on the general newsletter page.
     const again = (list, status = 422) => ({
       status,
-      body: src === '/for-lawyers' ? view.forLawyersPage({ edit: courtEdit(5), stats: libraryStats(), values, problems: list }) : view.newsletterPage({ topics: topics(), values, problems: list }),
+      body: src === '/for-lawyers' ? view.forLawyersPage({ edit: courtEdit(3), stats: libraryStats(), values, problems: list, settings: repo.allSettings() }) : view.newsletterPage({ topics: topics(), values, problems: list }),
     });
     if (problems.length) return again(problems);
     const res = await subscribe({ email: form.email, topics: form.topics, audience: form.audience, src });

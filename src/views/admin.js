@@ -543,7 +543,7 @@ export function newsletterAdminPage({ user, csrf, subscribers, articles, selecte
     <p class="small">Export one group: ${byAudience.map(([k, label, c], i) => html`${i ? ' · ' : ''}<a href="/admin/subscribers.csv?audience=${k}">${label}</a> (${c})`)}</p>
 
     <h2>Compose an edition</h2>
-    <p class="muted">Pick published articles. The edition uses each article's reviewed English newsletter paragraph where one exists. For the practitioner edition, add The Court Edit and send it to the lawyers export.</p>
+    <p class="muted">Pick published articles. The edition uses each article's reviewed English newsletter paragraph where one exists. For an edition for lawyers, add The Court Edit and send it to the lawyers export.</p>
     <form method="get" action="/admin/newsletter" class="stack">
       ${articles.length
         ? html`<ul class="picklist">${articles.map((a) => html`<li><label class="check"><input type="checkbox" name="a" value="${a.id}"${chk(selected.includes(a.id))}> <span>${a.title} <span class="small muted">${fmtDate(a.published_at)}${a.is_demo ? ' · Sample' : ''}</span></span></label></li>`)}</ul>
@@ -693,6 +693,7 @@ export function settingsPage({ user, csrf, settings: s, msg, problems = [] }) {
       <h2>Publisher</h2>
       <label>Legal name of the publisher <span class="hint">Shown on the About and Privacy pages.</span><input type="text" name="org_name" value="${s.org_name || ''}"></label>
       <label>Public contact email <span class="hint">For corrections and personal data requests.</span><input type="email" name="contact_email" value="${s.contact_email || ''}"></label>
+      <label>Independence statement <span class="hint">Shown on the About and For lawyers pages, word for word. Write only what is true and will stay true, for example: "We do not accept payment for coverage, and whether a lawyer or firm works with the Lawgistics platform has no bearing on what we report." Leave empty to make no statement.</span><textarea name="independence_statement" rows="3">${s.independence_statement || ''}</textarea></label>
 
       <h2>Legal help enquiries</h2>
       ${s.help_enabled === '1' && !helpOpen(s) ? html`<p class="notice">The enquiry form is closed. It opens only when the recipient and their connection to Lawgistics are both filled in below. Introductions stay off while the form is closed.</p>` : ''}
