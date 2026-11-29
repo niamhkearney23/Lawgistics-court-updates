@@ -37,7 +37,8 @@
     "role": "lawyer",
     "block_value": 1500,
     "weekly_cost": 5000,
-    "weekly_target": 10000
+    "weekly_target": 10000,
+    "share_percent": 15
   },
   {
     "name": "Kimberley",

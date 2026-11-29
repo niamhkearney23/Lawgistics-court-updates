@@ -23,7 +23,7 @@ split into milestones. No single matter takes the whole week.
 | States | Planned, confirmed, missed. Missed if not confirmed by the end of its day; can still be confirmed, then flagged late. |
 | Kinds of work | A deadline with a fee (do it, it earns), a deadline with no fee (the lawyer decides), and a fee with no deadline (could be pulled forward to close a gap to the target). |
 | No-fee deadline | Do it, Defer to a later date (the original date is kept) or Delegate to a named person. A delegated item leaves the lawyer's lists. Until decided it gets no block on the plan page, and admin sees how many are undecided. |
-| Share | Optional per lawyer: a percentage of fees beyond the weekly cost (15% for Sadya, Frantasia and Ferhat, 30% for Kimberley on the deferred scheme in the example seed). RM 11,000 beyond cost at 15% is RM 1,650. Shown only when set. |
+| Share | Optional per lawyer: a percentage of fees beyond the weekly cost (15% for Sadya, Frantasia, Chyi and Ferhat, 30% for Kimberley on the deferred scheme in the example seed). RM 11,000 beyond cost at 15% is RM 1,650. Shown only when set. |
 | Undo | A lawyer can reopen a milestone completed the same day. After that only admin can. |
 
 Check-in times are set in two places that must agree: `CHECK_IN_OPENS` in `src/lib/dates.ts`
