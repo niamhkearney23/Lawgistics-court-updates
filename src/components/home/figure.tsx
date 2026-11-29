@@ -11,6 +11,8 @@ export interface FigureLabel {
   anchor?: "start" | "middle" | "end";
   /** A width, in drawing units, for labels that may wrap. */
   w?: number;
+  /** Whether y is the middle of the label (the default) or its top edge. */
+  v?: "middle" | "top";
   muted?: boolean;
 }
 
@@ -50,7 +52,7 @@ export function Figure({
           width: label.w ? `${(label.w / w) * 100}%` : undefined,
         };
         return (
-          <span key={`${label.text}-${label.x}-${label.y}`} className={cx(styles.tag, label.muted && styles.muted)} data-a={label.anchor ?? "start"} data-wrap={label.w ? "" : undefined} style={style} aria-hidden="true">
+          <span key={`${label.text}-${label.x}-${label.y}`} className={cx(styles.tag, label.muted && styles.muted)} data-a={label.anchor ?? "start"} data-v={label.v} data-wrap={label.w ? "" : undefined} style={style} aria-hidden="true">
             {label.text}
           </span>
         );

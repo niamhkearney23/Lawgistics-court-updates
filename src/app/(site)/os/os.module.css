@@ -429,6 +429,10 @@
   text-underline-offset: 5px;
 }
 
+.os .replay:hover {
+  text-decoration-thickness: 2px;
+}
+
 .os .replayMark {
   width: 14px;
   height: 14px;

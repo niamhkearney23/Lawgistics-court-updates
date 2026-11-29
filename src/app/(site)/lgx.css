@@ -96,6 +96,16 @@
   }
 }
 
+/*
+ * The page behind everything. The older global stylesheet paints the whole document cream, and that colour
+ * shows on overscroll and behind short pages. Public pages sit on the sheet's own off-white instead.
+ * (The staff pipeline has no .lgx wrapper and keeps its own ground.)
+ */
+html:has(.lgx),
+body:has(.lgx) {
+  background: #f5f6f8;
+}
+
 /* The older global tokens, remapped, so unconverted markup inherits the new palette and type. */
 .lgx {
   --ivory: var(--paper);

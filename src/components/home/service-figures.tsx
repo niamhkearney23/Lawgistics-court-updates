@@ -94,11 +94,11 @@ export function OsStackFigure() {
   return (
     <Figure
       w={420}
-      h={304}
+      h={336}
       alt={d.alt}
       labels={[
         ...d.layers.map((text, i) => ({ x: 272, y: ys[i] as number, text })),
-        { x: 20, y: 292, text: d.os, muted: true },
+        { x: 20, y: 294, text: d.os, muted: true, w: 300 },
       ]}
     >
       <path className={styles.post} d={`M${cx - a},${ys[0]}V${ys[4]}M${cx + a},${ys[0]}V${ys[4]}`} />
@@ -114,7 +114,7 @@ export function OsStackFigure() {
 export function CloakFigure() {
   const d = copy.technology;
   return (
-    <Figure w={220} h={304} alt="" labels={[{ x: 100, y: 292, text: d.cloak, anchor: "middle", w: 200 }]}>
+    <Figure w={220} h={336} alt="" labels={[{ x: 100, y: 288, text: d.cloak, anchor: "middle", w: 190, v: "top" }]}>
       <path className={styles.sheet} d="M30,40h104l36,36v196H30z" />
       <path className={styles.thin} d="M134,40v36h36M48,110h84M48,146h40M48,164h84M48,200h84M48,218h30M48,236h84" />
       <path className={styles.redact} d="M48,120h56v10h-56zM96,139h36v10h-36zM48,175h70v10h-70zM88,211h46v10h-46z" />

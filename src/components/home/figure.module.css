@@ -29,6 +29,10 @@
   transform: translate(var(--tx, 0), -50%);
 }
 
+.fig .tag[data-v="top"] {
+  transform: translate(var(--tx, 0), 0);
+}
+
 .fig .tag[data-a="middle"] {
   --tx: -50%;
   text-align: center;

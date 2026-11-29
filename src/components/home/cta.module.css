@@ -1,0 +1,170 @@
+/* Section 7: the entrance. A wall in plan with a door in it; the route comes through the door and ends at the button. */
+
+.cta {
+  --door: 190px;
+  --wall-h: 28px;
+  --wall-a: 74cqi;
+  --button: 380px;
+  --pad-b: var(--s-10);
+  position: relative;
+  container-type: inline-size;
+  padding: 64px 0 var(--pad-b);
+}
+
+.cta .wall {
+  display: flex;
+  height: var(--wall-h);
+}
+
+.cta .wallA {
+  flex: 0 0 var(--wall-a);
+  background: var(--ink);
+}
+
+.cta .wallB {
+  flex: 1;
+  background: var(--ink);
+}
+
+.cta .door {
+  position: relative;
+  flex: 0 0 var(--door);
+}
+
+.cta .leaf {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  height: var(--door);
+  border-left: 2px solid var(--ink);
+}
+
+.cta .arc {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  width: var(--door);
+  height: var(--door);
+  border-right: 1px solid var(--ink);
+  border-bottom: 1px solid var(--ink);
+  border-bottom-right-radius: 100%;
+}
+
+/* The route: from above the wall, through the middle of the door, then back along to the button. */
+.cta .route {
+  position: absolute;
+  top: 0;
+  right: calc(100cqi - var(--wall-a) - var(--door) / 2);
+  bottom: calc(var(--pad-b) + 36px);
+  left: calc(max(var(--margin), (100cqi - var(--max)) / 2) + var(--button));
+  border-right: 3px solid var(--accent);
+  border-bottom: 3px solid var(--accent);
+  pointer-events: none;
+}
+
+.cta .route::after {
+  content: "";
+  position: absolute;
+  bottom: -9px;
+  left: -2px;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.cta .stage {
+  position: relative;
+  padding-top: var(--s-10);
+}
+
+.cta .stage .title {
+  margin-left: -0.02em;
+  font-family: var(--f-display);
+  font-stretch: var(--wide);
+  font-size: clamp(2.4rem, 8.4cqi, 8.4rem);
+  font-weight: 700;
+  letter-spacing: var(--track-display);
+  line-height: 0.9;
+  text-wrap: auto;
+}
+
+.cta .line {
+  display: block;
+}
+
+.cta .body {
+  max-width: 31rem;
+  margin-top: var(--s-7);
+  font-size: 1.1875rem;
+  line-height: 1.5;
+}
+
+.cta .action {
+  display: flex;
+  margin-top: var(--s-7);
+}
+
+.cta .action :global(.lg-btn) {
+  min-width: var(--button);
+  justify-content: space-between;
+}
+
+.cta .action :global(.lg-btn)::after {
+  content: "";
+  width: 10px;
+  height: 10px;
+  border-top: 2px solid currentColor;
+  border-right: 2px solid currentColor;
+  transform: rotate(45deg);
+}
+
+@media (max-width: 719px) {
+  .cta {
+    --door: 96px;
+    --wall-h: 20px;
+    --pad-b: var(--s-9);
+    --wall-a: calc(100cqi - var(--door));
+    padding-top: 40px;
+  }
+
+  /* the route keeps to the right-hand edge, in a lane the words do not enter */
+  .cta .route {
+    right: calc(100cqi - var(--wall-a) - var(--door) / 2);
+    bottom: calc(var(--pad-b) + 64px);
+    left: auto;
+    width: 0;
+    border-bottom: 0;
+  }
+
+  .cta .route::after {
+    bottom: -6px;
+    left: -9px;
+  }
+
+  .cta .stage {
+    padding-top: calc(var(--door) + 40px);
+    padding-right: 44px;
+  }
+
+  .cta .stage .title {
+    font-size: clamp(1.9rem, 10.6cqi, 4.2rem);
+  }
+
+  .cta .body {
+    margin-top: var(--s-6);
+    font-size: 1.0625rem;
+  }
+
+  .cta .action {
+    margin-right: -44px;
+  }
+
+  .cta .action :global(.lg-btn) {
+    width: 100%;
+    min-width: 0;
+    min-height: 64px;
+    padding: 0 22px;
+    font-size: 1rem;
+  }
+}
