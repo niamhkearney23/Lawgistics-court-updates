@@ -1,0 +1,505 @@
+/*
+ * Lawgistics public site: design system.
+ *
+ * Everything here is scoped to `.lgx`, the wrapper that PublicShell puts around every public page, so the
+ * staff pipeline under /admin is untouched. The idea is a drawing set: a cool off-white sheet, midnight-navy
+ * linework, and ONE accent (survey vermilion) reserved for the live route through a practice.
+ *
+ * Tokens first, then a remap of the older global tokens so any markup still using them picks up the new
+ * palette, then the handful of shared primitives (prefixed lg-) that pages compose from.
+ */
+
+.lgx {
+  /* Colour: off-white, midnight navy, one accent. */
+  --paper: #f5f6f8;
+  --white: #ffffff;
+  --paper-3: #e4e8ef;
+  --ink: #0b1433;
+  --ink-2: #3d4563;
+  --ink-3: #596180;
+  --line: #c4c9d6;
+  --accent: #d2380f;
+  --night: #0b1433;
+  --night-2: #131d45;
+  --night-line: #3b4569;
+  --on-night: #f5f6f8;
+  --on-night-2: #aeb5cb;
+
+  /* Type. Archivo for everything, run wide for display; IBM Plex Mono for labels and annotations. */
+  --f-display: var(--font-archivo), "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --f-text: var(--font-archivo), "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --f-mono: var(--font-plex-mono), ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --wide: 125%;
+  --t-mono: 0.8125rem;
+  --t-small: 0.9375rem;
+  --t-body: 1.0625rem;
+  --t-lead: 1.3125rem;
+  --t-h3: 1.625rem;
+  --track-display: -0.035em;
+  --track-mono: 0.07em;
+
+  /* Space: 4 8 12 16 24 32 48 72 96 144 192. */
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 24px;
+  --s-6: 32px;
+  --s-7: 48px;
+  --s-8: 72px;
+  --s-9: 96px;
+  --s-10: 144px;
+  --s-11: 192px;
+
+  /* Grid. */
+  --margin: 48px;
+  --gutter: 24px;
+  --max: 1560px;
+  --header-h: 64px;
+
+  /* Radius: the drawing is square. The only round things are objects in diagrams, never interface. */
+  --r-0: 0;
+  --r-1: 2px;
+  --r-bubble: 14px;
+  --r-pill: 999px;
+
+  /* Motion. */
+  --ease: cubic-bezier(0.6, 0, 0.2, 1);
+  --fast: 160ms;
+
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--f-text);
+  font-size: var(--t-body);
+  line-height: 1.5;
+  font-stretch: 100%;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  overflow-x: clip;
+  min-height: 100vh;
+}
+
+@media (max-width: 62rem) {
+  .lgx {
+    --margin: 32px;
+  }
+}
+
+@media (max-width: 40rem) {
+  .lgx {
+    --margin: 20px;
+    --gutter: 16px;
+    --header-h: 56px;
+    --s-9: 72px;
+    --s-10: 96px;
+    --s-11: 112px;
+  }
+}
+
+/* The older global tokens, remapped, so unconverted markup inherits the new palette and type. */
+.lgx {
+  --ivory: var(--paper);
+  --ivory-deep: var(--paper-3);
+  --navy-950: var(--night);
+  --navy-900: var(--ink);
+  --navy-700: var(--ink);
+  --navy-600: var(--ink);
+  --navy-200: var(--line);
+  --navy-100: var(--paper-3);
+  --text: var(--ink);
+  --muted: var(--ink-2);
+  --rule: var(--line);
+  --rule-strong: var(--ink);
+  --accent-text: var(--accent);
+  --on-dark: var(--on-night);
+  --on-dark-muted: var(--on-night-2);
+  --rule-on-dark: var(--night-line);
+  --font-display: var(--f-display);
+  --font-body: var(--f-text);
+  --radius-sm: var(--r-1);
+  --radius: var(--r-1);
+  --radius-lg: var(--r-1);
+}
+
+.lgx *,
+.lgx *::before,
+.lgx *::after {
+  box-sizing: border-box;
+}
+
+.lgx h1,
+.lgx h2,
+.lgx h3,
+.lgx h4,
+.lgx p,
+.lgx ul,
+.lgx ol,
+.lgx dl,
+.lgx dd,
+.lgx figure,
+.lgx blockquote {
+  margin: 0;
+}
+
+.lgx h1,
+.lgx h2,
+.lgx h3,
+.lgx h4 {
+  color: var(--ink);
+  font-family: var(--f-display);
+  font-weight: 700;
+  font-stretch: 112%;
+  letter-spacing: -0.025em;
+  line-height: 1.08;
+  text-wrap: balance;
+}
+
+.lgx ul,
+.lgx ol {
+  padding: 0;
+  list-style: none;
+}
+
+.lgx a {
+  color: inherit;
+}
+
+.lgx svg {
+  display: block;
+}
+
+.lgx img,
+.lgx svg {
+  max-width: 100%;
+}
+
+.lgx :focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+  border-radius: 0;
+}
+
+.lgx [data-night] :focus-visible,
+.lgx .lg-night :focus-visible {
+  outline-color: var(--on-night);
+}
+
+.lgx ::selection {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+/* Shared primitives. */
+
+.lgx .lg-vh {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.lgx .lg-skip {
+  position: absolute;
+  left: var(--margin);
+  top: -80px;
+  z-index: 60;
+  padding: 12px 16px;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: var(--t-small);
+  text-decoration: none;
+}
+
+.lgx .lg-skip:focus {
+  top: 8px;
+}
+
+/* The page column: margins either side, never wider than --max. Establishes a size container for cqi type. */
+.lgx .lg-wrap {
+  width: min(100% - 2 * var(--margin), var(--max));
+  margin-inline: auto;
+  container-type: inline-size;
+}
+
+.lgx .lg-grid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: var(--gutter);
+}
+
+/* The big headline: wide, heavy, tight. Size it with cqi inside .lg-wrap. */
+.lgx .lg-display {
+  font-family: var(--f-display);
+  font-stretch: var(--wide);
+  font-weight: 700;
+  letter-spacing: var(--track-display);
+  line-height: 0.9;
+}
+
+/* A mono label. Always at least 13px, always with enough contrast to read. */
+.lgx .lg-label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--ink-3);
+  font-family: var(--f-mono);
+  font-size: var(--t-mono);
+  font-weight: 400;
+  letter-spacing: var(--track-mono);
+  line-height: 1.4;
+  text-transform: uppercase;
+}
+
+.lgx .lg-night .lg-label,
+.lgx [data-night] .lg-label {
+  color: var(--on-night-2);
+}
+
+/* Buttons: square, drawn, large enough to tap. */
+.lgx .lg-btn,
+.lgx .button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 48px;
+  padding: 0 22px;
+  border: 1.5px solid var(--ink);
+  border-radius: var(--r-1);
+  background: var(--ink);
+  color: var(--paper);
+  font-family: var(--f-display);
+  font-stretch: 112%;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  letter-spacing: 0;
+  line-height: 1.2;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--fast) var(--ease), color var(--fast) var(--ease), border-color var(--fast) var(--ease);
+}
+
+.lgx .lg-btn:hover,
+.lgx .button:hover {
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.lgx .lg-btn--line,
+.lgx .button--quiet {
+  background: transparent;
+  color: var(--ink);
+}
+
+.lgx .lg-btn--line:hover,
+.lgx .button--quiet:hover {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.lgx .lg-btn--live {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--white);
+}
+
+.lgx .lg-btn--live:hover {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--paper);
+}
+
+.lgx .lg-btn--small {
+  min-height: 44px;
+  padding: 0 18px;
+  font-size: 0.875rem;
+}
+
+.lgx .lg-btn--large {
+  min-height: 72px;
+  padding: 0 32px;
+  font-size: 1.125rem;
+}
+
+.lgx .lg-btn[aria-disabled="true"],
+.lgx .button[aria-disabled="true"] {
+  cursor: progress;
+  opacity: 0.65;
+}
+
+/* On night, the ink button flips. */
+.lgx .lg-night .lg-btn,
+.lgx [data-night] .lg-btn {
+  background: var(--on-night);
+  border-color: var(--on-night);
+  color: var(--night);
+}
+
+.lgx .lg-night .lg-btn:hover,
+.lgx [data-night] .lg-btn:hover {
+  background: transparent;
+  color: var(--on-night);
+}
+
+.lgx .lg-night .lg-btn--line,
+.lgx [data-night] .lg-btn--line {
+  background: transparent;
+  color: var(--on-night);
+}
+
+.lgx .lg-night .lg-btn--live,
+.lgx [data-night] .lg-btn--live {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--white);
+}
+
+/* Text link with a drawn arrow. */
+.lgx .lg-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  font-size: var(--t-small);
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 5px;
+}
+
+.lgx .lg-link::after {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-top: 1.5px solid currentColor;
+  border-right: 1.5px solid currentColor;
+  transform: rotate(45deg);
+  transition: transform var(--fast) var(--ease);
+}
+
+.lgx .lg-link:hover::after {
+  transform: translateX(4px) rotate(45deg);
+}
+
+/* The drawing's own key: a line sample for "solid", "dashed", "dotted" and "live". */
+.lgx .lg-swatch {
+  display: inline-block;
+  flex: none;
+  width: 28px;
+  height: 0;
+  border-top: 2px solid var(--ink);
+}
+
+.lgx .lg-swatch--dashed {
+  border-top-style: dashed;
+  border-top-width: 1.5px;
+}
+
+.lgx .lg-swatch--dotted {
+  border-top-style: dotted;
+  border-top-width: 2.5px;
+}
+
+.lgx .lg-swatch--live {
+  border-top-color: var(--accent);
+  border-top-width: 3px;
+}
+
+/* Form fields and notices on the public pages, in the drawing's language. */
+.lgx .input,
+.lgx .select,
+.lgx .textarea {
+  border: 1.5px solid var(--ink);
+  border-radius: var(--r-1);
+  background: var(--white);
+  color: var(--ink);
+  font-family: var(--f-text);
+}
+
+.lgx .input:hover,
+.lgx .select:hover,
+.lgx .textarea:hover {
+  border-color: var(--ink);
+  background: var(--white);
+}
+
+.lgx .input:focus-visible,
+.lgx .select:focus-visible,
+.lgx .textarea:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+  border-color: var(--ink);
+}
+
+.lgx .input[aria-invalid="true"],
+.lgx .select[aria-invalid="true"],
+.lgx .textarea[aria-invalid="true"] {
+  border-color: var(--accent);
+  box-shadow: none;
+  border-left-width: 6px;
+}
+
+.lgx .field > label,
+.lgx .field > legend,
+.lgx .label {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.lgx .hint {
+  color: var(--ink-2);
+}
+
+.lgx .error {
+  color: #a82b08;
+}
+
+.lgx .choice input {
+  accent-color: var(--ink);
+}
+
+.lgx .notice {
+  border-left: 4px solid var(--ink);
+  border-radius: 0;
+  background: var(--paper-3);
+  color: var(--ink);
+}
+
+.lgx .notice--error {
+  border-left-color: var(--accent);
+  background: var(--white);
+  color: var(--ink);
+}
+
+.lgx .notice--ok {
+  border-left-color: var(--ink);
+  background: var(--white);
+  color: var(--ink);
+}
+
+.lgx .notice--warn {
+  border-left-color: var(--accent);
+  background: var(--white);
+  color: var(--ink);
+}
+
+.lgx .placeholder {
+  border: 1.5px dashed var(--accent);
+  border-radius: 0;
+  background: var(--white);
+  color: var(--ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lgx *,
+  .lgx *::before,
+  .lgx *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+  }
+}

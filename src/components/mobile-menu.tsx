@@ -49,7 +49,7 @@ export function MobileMenu({
             </li>
           ))}
           <li>
-            <Link href={action.href} className="button">
+            <Link href={action.href} className="lg-btn lg-btn--live" data-cta="enquiry">
               {action.label}
             </Link>
           </li>

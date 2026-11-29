@@ -1,70 +1,62 @@
 .footer {
-  background: var(--navy-950);
-  color: var(--on-dark-muted);
-  font-size: var(--step--1);
+  background: var(--night);
+  color: var(--on-night-2);
+  font-size: var(--t-small);
 }
 
-.grid {
+.inner {
+  container-type: normal;
+  padding-block: var(--s-9) var(--s-7);
+}
+
+.top {
   display: grid;
-  gap: var(--space-7);
-  padding-block: var(--space-8) var(--space-7);
+  gap: var(--s-7);
+  padding-bottom: var(--s-8);
+  border-bottom: 1px solid var(--night-line);
 }
 
 .wordmark {
-  display: inline-flex;
-  align-items: baseline;
-  color: var(--on-dark);
-  font-family: var(--font-display);
-  font-size: 1.6rem;
-  font-weight: 700;
-  line-height: 1;
-}
-
-.dot {
-  display: inline-block;
-  width: 7px;
-  height: 7px;
-  margin-left: 2px;
-  border-radius: 50%;
-  background: var(--accent);
+  color: var(--on-night);
+  font-family: var(--f-display);
+  font-stretch: var(--wide);
+  font-size: clamp(2.5rem, 8vw, 4.5rem);
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 0.9;
 }
 
 .line {
-  max-width: 34ch;
-  margin-top: var(--space-4);
+  max-width: 36ch;
+  margin-top: var(--s-5);
   line-height: 1.5;
 }
 
-.heading {
-  margin-bottom: var(--space-4);
-  color: var(--on-dark-muted);
-  font-family: var(--font-body);
-  font-size: var(--step--2);
-  font-weight: 600;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+.col h2 {
+  margin-bottom: var(--s-4);
+  font-weight: 400;
+  font-stretch: 100%;
+  line-height: 1.4;
 }
 
-.list li + li {
-  margin-top: var(--space-1);
+.col a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--on-night);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 5px;
 }
 
-.list a {
-  display: inline-block;
-  padding-block: var(--space-2);
-  text-decoration-color: transparent;
-}
-
-.list a:hover {
-  text-decoration-color: currentColor;
+.col a:hover {
+  text-decoration-thickness: 2px;
 }
 
 .base {
   display: grid;
-  gap: var(--space-3);
-  padding-block: var(--space-5) var(--space-7);
-  border-top: 1px solid var(--rule-on-dark);
-  font-size: var(--step--2);
+  gap: var(--s-3);
+  padding-top: var(--s-6);
+  font-size: var(--t-mono);
   line-height: 1.6;
 }
 
@@ -73,7 +65,8 @@
 }
 
 @media (min-width: 48rem) {
-  .grid {
+  .top {
     grid-template-columns: minmax(0, 6fr) minmax(0, 3fr) minmax(0, 3fr);
+    column-gap: var(--gutter);
   }
 }
