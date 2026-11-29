@@ -55,6 +55,7 @@ function DecideRow({ item, today }: { item: DueItem; today: string }) {
             <div className="field">
               <label htmlFor={`defer-${item.id}`}>Defer to</label>
               <input
+                className="input"
                 id={`defer-${item.id}`}
                 type="date"
                 name="date"
@@ -67,6 +68,7 @@ function DecideRow({ item, today }: { item: DueItem; today: string }) {
             <div className="field">
               <label htmlFor={`delegate-${item.id}`}>Delegate to</label>
               <input
+                className="input"
                 id={`delegate-${item.id}`}
                 type="text"
                 name="name"

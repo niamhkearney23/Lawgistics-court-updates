@@ -21,6 +21,8 @@ split into milestones. No single matter takes the whole week.
 | Plan | Each lawyer gives each block a matter number. The plan page shows which milestones due have a block. Editable until the block is confirmed or its day has passed. |
 | Check-in | AM opens at 12:00, PM at 17:00. Pre-filled from the plan: one tap to confirm, or change the matter first. |
 | States | Planned, confirmed, missed. Missed if not confirmed by the end of its day; can still be confirmed, then flagged late. |
+| Kinds of work | A deadline with a fee (do it, it earns), a deadline with no fee (the lawyer decides), and a fee with no deadline (could be pulled forward to close a gap to the target). |
+| No-fee deadline | Do it, Defer to a later date (the original date is kept) or Delegate to a named person. A delegated item leaves the lawyer's lists. Until decided it gets no block on the plan page, and admin sees how many are undecided. |
 | Undo | A lawyer can reopen a milestone completed the same day. After that only admin can. |
 
 Check-in times are set in two places that must agree: `CHECK_IN_OPENS` in `src/lib/dates.ts`
@@ -51,7 +53,7 @@ and `block_opens_at` in the migration. Revenue is no longer derived from blocks;
 
 1. **Supabase project.** Create one, then in Authentication > Sign In / Providers turn off
    "Allow new users to sign up" and keep the Email provider on.
-2. **Schema.** Run `supabase/migrations/0001_init.sql`, `0002_standings.sql`, then `0003_matters.sql` in the SQL editor, in that order. `0003` also creates the private `fee-agreements` bucket.
+2. **Schema.** Run `supabase/migrations/0001_init.sql`, `0002_standings.sql`, then `0003_matters.sql`, then `0004_triage.sql` in the SQL editor, in that order. `0003` also creates the private `fee-agreements` bucket.
 3. **Environment.** Copy `.env.example` to `.env.local` and fill in the project URL, anon key and
    service role key.
 4. **Accounts.** Copy `scripts/seed-users.example.json` to `scripts/seed-users.json`, replace the
