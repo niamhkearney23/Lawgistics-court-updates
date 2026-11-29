@@ -904,6 +904,14 @@
   }
 }
 
+/* Very narrow phones: the two routes stand one above the other, so the status chips keep their room. */
+@media (max-width: 26rem) {
+  .os .tracksGrid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s-7);
+  }
+}
+
 /* ---------- From a tablet up ---------- */
 
 @media (min-width: 40rem) {

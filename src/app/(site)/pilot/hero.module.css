@@ -32,7 +32,7 @@
 
 /* The scale bar. Alternate filled and open segments, as on a plan. */
 .hero .scale {
-  margin-top: var(--s-7);
+  margin-top: var(--s-6);
 }
 
 .hero .brackets {
@@ -103,7 +103,7 @@
   grid-template-columns: repeat(12, minmax(0, 1fr));
   column-gap: var(--gutter);
   align-items: end;
-  margin-top: var(--s-8);
+  margin-top: var(--s-7);
 }
 
 .hero .lede {
@@ -131,7 +131,7 @@
 .hero .block {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  margin-top: var(--s-8);
+  margin-top: var(--s-7);
   margin-bottom: 0;
   border: 2px solid var(--ink);
   background: var(--white);

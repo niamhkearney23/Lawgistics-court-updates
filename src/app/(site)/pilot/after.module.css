@@ -46,7 +46,7 @@
   position: absolute;
   top: 0;
   right: 0;
-  left: calc(-1 * var(--margin));
+  left: calc(-1 * max(var(--margin), (100vw - var(--max)) / 2));
   border-top: 3px solid var(--accent);
 }
 
