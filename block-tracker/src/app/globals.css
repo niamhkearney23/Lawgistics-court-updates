@@ -170,11 +170,9 @@ h3 { font-size: var(--lg-t-15); font-weight: 500; }
 .wordmark__mark { flex: none; display: block; }
 .wordmark__text { display: grid; line-height: 1.2; min-width: 0; }
 .wordmark__name { font-size: var(--lg-t-15); font-weight: 600; letter-spacing: -0.02em; white-space: nowrap; }
-.wordmark__os { margin-left: 4px; font-weight: 400; color: var(--lg-muted); }
 .wordmark__sep { display: none; }
 .wordmark__product { font-size: var(--lg-t-12); color: var(--lg-muted); white-space: nowrap; }
 .wordmark--inverse { --mark-bg: var(--lg-on-ink); --mark-fg: var(--lg-ink); color: var(--lg-on-ink); }
-.wordmark--inverse .wordmark__os, .wordmark--inverse .wordmark__product { color: var(--lg-on-ink-3); }
 
 /* ==========================================================================
    Shell: phone top bar and tab bar, sidebar from tablet width
@@ -280,7 +278,7 @@ h3 { font-size: var(--lg-t-15); font-weight: 500; }
 
 .split { display: grid; gap: 0; align-items: start; }
 .split > * { min-width: 0; }
-@media (min-width: 1024px) { .split { grid-template-columns: minmax(0, 1fr) minmax(320px, 30%); column-gap: var(--lg-7); } .split__aside { position: sticky; top: 0; } }
+@media (min-width: 1200px) { .split { grid-template-columns: minmax(0, 1fr) minmax(320px, 30%); column-gap: var(--lg-7); } .split__aside { position: sticky; top: 0; } }
 @media (min-width: 1280px) { .split { column-gap: var(--lg-8); } }
 
 .stack { display: grid; gap: var(--lg-4); }
@@ -493,7 +491,7 @@ a.slot--due:hover { box-shadow: inset 3px 0 0 var(--lg-accent), inset 0 0 0 1px 
   .heat td.heat__gap { padding-left: 12px; }
 }
 
-.table-wrap { overflow-x: auto; }
+.table-wrap { overflow-x: auto; container-type: inline-size; }
 .table { width: 100%; border-collapse: collapse; }
 .table th, .table td { height: 56px; padding: 0 var(--lg-3); text-align: left; white-space: nowrap; border-bottom: 1px solid var(--lg-rule); vertical-align: middle; }
 .table th:first-child, .table td:first-child { padding-left: 0; }
@@ -510,9 +508,19 @@ a.slot--due:hover { box-shadow: inset 3px 0 0 var(--lg-accent), inset 0 0 0 1px 
 .table__be .progress { flex: 1; min-width: 56px; }
 .table__be span { width: 104px; flex: none; font-size: var(--lg-t-14); color: var(--lg-text-2); font-variant-numeric: tabular-nums; }
 .table__be span.is-positive { color: var(--lg-sage); font-weight: 500; }
-@media (max-width: 639px) { .table .hide-narrow { display: none; } .table__name .avatar { display: none; } }
-@media (max-width: 1559px) { .table__be { min-width: 0; justify-content: flex-end; } .table__be .progress { display: none; } .table__be span { width: auto; } .table th.be, .table td.be { text-align: right; } }
-@media (min-width: 1280px) { .table th, .table td { padding: 0 var(--lg-4); } }
+/* The table adapts to the width of its own container, not the screen:
+   full break-even bar, then text only, then drop Costs, then drop Blocks. */
+@container (max-width: 939px) {
+  .table__be { min-width: 0; justify-content: flex-end; }
+  .table__be .progress { display: none; }
+  .table__be span { width: auto; }
+  .table th.be, .table td.be { text-align: right; }
+}
+@container (max-width: 829px) { .col-costs { display: none; } }
+@container (max-width: 709px) { .col-blocks { display: none; } }
+@container (max-width: 619px) { .col-revenue { display: none; } }
+@container (max-width: 520px) { .table__name .avatar { display: none; } }
+@container (max-width: 420px) { .table th, .table td { padding-left: var(--lg-2); padding-right: var(--lg-2); } .table th:first-child, .table td:first-child { padding-left: 0; } .table th:last-child, .table td:last-child { padding-right: 0; } .table__be span { white-space: normal; text-align: right; line-height: 1.3; } }
 
 /* Needs attention: a prioritised list */
 .exc__group + .exc__group { margin-top: var(--lg-5); }

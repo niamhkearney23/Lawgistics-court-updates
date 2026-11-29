@@ -5,8 +5,8 @@ import "./globals.css";
 import { ToastProvider } from "@/components/ui/Toast";
 
 export const metadata: Metadata = {
-  title: { default: "Block Tracker | Lawgistics OS", template: "%s | Block Tracker" },
-  description: "Weekly block tracking and break-even reporting. Part of Lawgistics OS.",
+  title: { default: "Block Tracker | Thomas Philip", template: "%s | Block Tracker" },
+  description: "Weekly block tracking and break-even reporting. Thomas Philip.",
   robots: { index: false, follow: false },
 };
 

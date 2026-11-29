@@ -11,9 +11,9 @@ export function PerformanceTable({ rows, totals, monday }: { rows: LawyerSummary
         <thead>
           <tr>
             <th scope="col"><span className="eyebrow">Lawyer</span></th>
-            <th scope="col" className="r hide-narrow"><span className="eyebrow">Blocks</span></th>
-            <th scope="col" className="r"><span className="eyebrow">Est. revenue</span></th>
-            <th scope="col" className="r hide-narrow"><span className="eyebrow">Costs</span></th>
+            <th scope="col" className="r col-blocks"><span className="eyebrow">Blocks</span></th>
+            <th scope="col" className="r col-revenue"><span className="eyebrow">Est. revenue</span></th>
+            <th scope="col" className="r col-costs"><span className="eyebrow">Costs</span></th>
             <th scope="col" className="r"><span className="eyebrow">Est. contribution</span></th>
             <th scope="col" className="be"><span className="eyebrow">Break-even</span></th>
           </tr>
@@ -30,14 +30,14 @@ export function PerformanceTable({ rows, totals, monday }: { rows: LawyerSummary
                     {r.lawyer.display_name}
                   </Link>
                 </td>
-                <td className="r hide-narrow">
+                <td className="r col-blocks">
                   {r.counts.confirmed}
                   <span className="muted">/{BLOCKS_PER_WEEK}</span>
                 </td>
                 {m ? (
                   <>
-                    <td className="r"><Money value={m.billed} flat /></td>
-                    <td className="r hide-narrow"><Money value={m.cost} flat /></td>
+                    <td className="r col-revenue"><Money value={m.billed} flat /></td>
+                    <td className="r col-costs"><Money value={m.cost} flat /></td>
                     <td className={`r ${contribution > 0 ? "is-positive" : contribution < 0 ? "is-negative" : ""}`}>
                       <Money value={contribution} signed flat />
                     </td>
@@ -71,12 +71,12 @@ export function PerformanceTable({ rows, totals, monday }: { rows: LawyerSummary
         <tfoot>
           <tr>
             <td>Firm</td>
-            <td className="r hide-narrow">
+            <td className="r col-blocks">
               {totals.confirmed}
               <span className="muted">/{totals.capacity}</span>
             </td>
-            <td className="r"><Money value={totals.estimatedRevenue} flat /></td>
-            <td className="r hide-narrow"><Money value={totals.costs} flat /></td>
+            <td className="r col-revenue"><Money value={totals.estimatedRevenue} flat /></td>
+            <td className="r col-costs"><Money value={totals.costs} flat /></td>
             <td className={`r ${totals.profit > 0 ? "is-positive" : totals.profit < 0 ? "is-negative" : ""}`}>
               <Money value={totals.profit} signed flat />
             </td>

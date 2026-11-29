@@ -1,6 +1,6 @@
 # Block Tracker
 
-Weekly block tracking and break-even reporting for a five-lawyer firm. Part of Lawgistics OS.
+Weekly block tracking and break-even reporting for a five-lawyer firm. By Thomas Philip.
 
 - Next.js (App Router, TypeScript), Supabase (auth and Postgres with row level security), Netlify.
 - Mobile first. Timezone Asia/Kuala_Lumpur. Currency RM.
@@ -91,9 +91,9 @@ The app holds no invoicing or payment data and never presents these numbers as b
 The break-even track draws estimated revenue on a scale from RM 0 to full-week revenue (10 x block value),
 with a marker at weekly cost. Revenue past the marker is drawn in the success tone.
 
-## Lawgistics OS design system
+## Thomas Philip design system
 
-`src/styles/tokens.css` is the foundation for every Lawgistics OS product. All tokens use the `--lg-` prefix
+`src/styles/tokens.css` is the foundation for every Thomas Philip product. All tokens use the `--lg-` prefix
 and components read only tokens.
 
 ### Principles

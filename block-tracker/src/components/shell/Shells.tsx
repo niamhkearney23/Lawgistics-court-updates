@@ -19,7 +19,7 @@ export function SignOutButton() {
 }
 
 /**
- * One shell for every Lawgistics OS product: an ink sidebar from tablet width,
+ * One shell for every Thomas Philip product: an ink sidebar from tablet width,
  * and a top bar with a tab bar on phones. The role decides the navigation.
  */
 export function AppShell({
@@ -53,7 +53,7 @@ export function AppShell({
   return (
     <div className="shell" data-collapsed={collapsed}>
       <header className="topbar">
-        <Link href={home} aria-label="Lawgistics OS Block Tracker, home">
+        <Link href={home} aria-label="Thomas Philip Block Tracker, home">
           <Wordmark />
         </Link>
         <Link href="/account" aria-label="Account">
@@ -63,7 +63,7 @@ export function AppShell({
 
       <aside className="sidebar" aria-label="Sidebar">
         <div className="sidebar__head">
-          <Link href={home} aria-label="Lawgistics OS Block Tracker, home">
+          <Link href={home} aria-label="Thomas Philip Block Tracker, home">
             <Wordmark tone="inverse" />
           </Link>
           <SidebarToggle variant="collapse" />
