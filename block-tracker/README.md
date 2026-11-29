@@ -38,7 +38,7 @@ and `block_opens_at` in the migration.
 
 1. **Supabase project.** Create one, then in Authentication > Sign In / Providers turn off
    "Allow new users to sign up" and keep the Email provider on.
-2. **Schema.** Run `supabase/migrations/0001_init.sql` in the SQL editor.
+2. **Schema.** Run `supabase/migrations/0001_init.sql`, then `supabase/migrations/0002_standings.sql`, in the SQL editor.
 3. **Environment.** Copy `.env.example` to `.env.local` and fill in the project URL, anon key and
    service role key.
 4. **Accounts.** Copy `scripts/seed-users.example.json` to `scripts/seed-users.json`, replace the
@@ -63,6 +63,7 @@ and `block_opens_at` in the migration.
 | `/week/[monday]/plan` | lawyer | Weekly plan |
 | `/check-in` | lawyer | Focused check-in: one tap to confirm the planned matter, or change it first |
 | `/account` | all | Profile, change password, sign out |
+| `/standings/[monday]` | all | Friendly firm leaderboard (see below) |
 | `/admin/week/[monday]` | admin | Firm overview: KPIs, block heatmap, performance table, needs-attention panel |
 | `/admin/lawyers/[id]/[monday]` | admin | One lawyer: calendar, finances, block corrections, audit activity |
 | `/admin/settings` | admin | Block value, weekly cost, share percent |
@@ -71,6 +72,22 @@ and `block_opens_at` in the migration.
 `/week`, `/plan`, `/admin` and `/admin/lawyers/[id]` redirect to the current week.
 Both roles get a slim ink sidebar from tablet width (collapsible, and the choice is remembered) and a bottom tab bar on phones.
 Every admin route is gated in `src/app/(app)/admin/layout.tsx`, so a non-admin receives a server redirect before anything renders.
+
+## Standings (healthy competition)
+
+A firm leaderboard, built to be friendly rather than a podium. It is a ruled list with no medals, no red and no
+"last place" styling.
+
+- **Confirmed on the day:** blocks confirmed without lateness this week, out of 10. A late confirmation still bills,
+  but does not count here. Ties share a place (1, 2, 2, 4). A streak is a run of consecutive weeks with all 10
+  confirmed on the day.
+- **Break-even progress:** each lawyer's progress towards their own break-even. **Admin only.**
+
+**What lawyers can see about each other:** a name, a count out of 10 and a streak, and nothing else. No money, no matter
+numbers, and nothing that separates a late block from a missed one. This is enforced in the database, not the page:
+lawyers still cannot read colleagues' rows. They call `standings(week)` (migration `0002`), a security-definer function
+that returns exactly `lawyer_id, display_name, on_time, streak_weeks` for active lawyers, and refuses anonymous callers.
+Admin sees both boards. To show the break-even board to lawyers too, it would need its own function.
 
 ## How money is labelled
 

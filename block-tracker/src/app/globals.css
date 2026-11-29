@@ -629,3 +629,23 @@ a.slot--due:hover { box-shadow: inset 3px 0 0 var(--lg-accent), inset 0 0 0 1px 
   .finance__headline--stack { display: grid; gap: var(--lg-1); }
   .finance__headline--stack .finance__big { margin: 0; }
 }
+
+/* ==========================================================================
+   Standings: a ruled list, never a podium. Your own row carries a cobalt bar.
+   ========================================================================== */
+.board { display: grid; }
+.board__row { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; align-items: center; gap: var(--lg-3); min-height: 64px; padding: var(--lg-2) 0; border-bottom: 1px solid var(--lg-rule); }
+.board__row:first-child { border-top: 1px solid var(--lg-text); }
+.board__row--you { margin: 0 calc(var(--lg-3) * -1); padding-left: var(--lg-3); padding-right: var(--lg-3); background: var(--lg-surface); box-shadow: inset 3px 0 0 var(--lg-accent); }
+.board__rank { font-size: var(--lg-t-20); font-weight: 500; letter-spacing: -0.03em; color: var(--lg-text-2); font-variant-numeric: tabular-nums; }
+.board__who { display: grid; gap: 2px; min-width: 0; }
+.board__name { font-size: var(--lg-t-17); font-weight: 500; letter-spacing: -0.015em; display: flex; align-items: baseline; gap: var(--lg-2); }
+.board__you { font-size: var(--lg-t-12); font-weight: 600; letter-spacing: 0.07em; text-transform: uppercase; color: var(--lg-accent-strong); }
+.board__sub { font-size: var(--lg-t-13); color: var(--lg-text-2); }
+.board__score { display: flex; align-items: center; gap: var(--lg-3); }
+.board__num { min-width: 44px; text-align: right; font-size: var(--lg-t-17); font-weight: 500; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+.board__bar { width: 96px; }
+.ticks { display: inline-grid; grid-template-columns: repeat(10, 5px); gap: 2px; }
+.ticks i { height: 16px; background: var(--lg-rule); }
+.ticks i.on { background: var(--lg-ink); }
+@media (min-width: 560px) { .ticks { grid-template-columns: repeat(10, 8px); gap: 3px; } .board__bar { width: 160px; } .board__row { grid-template-columns: 40px minmax(0, 1fr) auto; } }

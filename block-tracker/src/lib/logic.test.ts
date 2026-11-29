@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { computeMoney, formatRM, settingsForWeek } from "./money.ts";
 import { isoWeekNumber, addDays, currentMonday, klMinutes, klToday, mondayOf, parseMonday, weekDates } from "./dates.ts";
 import { buildWeek, countStates, type BlockRow } from "./blocks.ts";
+import { assignRanks, rankStandings } from "./standings.ts";
 
 const std = { block_value: 1500, weekly_cost: 5000, share_percent: null };
 const kim = { block_value: 2000, weekly_cost: 5000, share_percent: null };
@@ -99,4 +100,15 @@ test("blocks: states, due and counts", () => {
   assert.deepEqual(countStates(cells), { confirmed: 2, late: 1, missed: 2 });
   assert.equal(cells[4].planEditable, true);
   assert.equal(cells[2].planEditable, false);
+});
+
+test("standings: ties share a place and the next place is skipped", () => {
+  const row = (name: string, on_time: number, streak_weeks = 0) => ({ lawyer_id: name, display_name: name, on_time, streak_weeks });
+  const ranked = rankStandings([row("Ferhat", 1), row("Sadya", 3), row("Chyi", 4, 2), row("Kimberley", 5, 1), row("Frantasia", 4)]);
+  assert.deepEqual(ranked.map((r) => [r.display_name, r.rank]), [
+    ["Kimberley", 1], ["Chyi", 2], ["Frantasia", 2], ["Sadya", 4], ["Ferhat", 5],
+  ]);
+  // Everyone level at the start of the week: all first, listed by name.
+  assert.deepEqual(rankStandings([row("B", 0), row("A", 0)]).map((r) => [r.display_name, r.rank]), [["A", 1], ["B", 1]]);
+  assert.deepEqual(assignRanks([9, 9, 7, 7, 7, 2], (n) => n).map((r) => r.rank), [1, 1, 3, 3, 3, 6]);
 });

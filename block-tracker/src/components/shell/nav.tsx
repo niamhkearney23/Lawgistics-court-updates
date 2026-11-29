@@ -2,12 +2,13 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CalendarDays, CircleCheck, KeyRound, LayoutDashboard, ListTodo, SlidersHorizontal, UserRound, Users } from "lucide-react";
+import { CalendarDays, CircleCheck, KeyRound, LayoutDashboard, ListOrdered, ListTodo, SlidersHorizontal, UserRound, Users } from "lucide-react";
 
 const ICONS = {
   week: CalendarDays,
   plan: ListTodo,
   checkin: CircleCheck,
+  standings: ListOrdered,
   account: UserRound,
   overview: LayoutDashboard,
   settings: SlidersHorizontal,

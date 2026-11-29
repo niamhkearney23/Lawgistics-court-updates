@@ -40,6 +40,7 @@ export function AppShell({
   const items: NavItem[] = admin
     ? [
         { key: "overview", href: "/admin", label: "Overview", match: ["^/admin/week", "^/admin$"] },
+        { key: "standings", href: "/standings", label: "Standings", match: ["^/standings"] },
         { key: "settings", href: "/admin/settings", label: "Settings", match: ["^/admin/settings"] },
         { key: "users", href: "/admin/users", label: "Accounts", match: ["^/admin/users"] },
       ]
@@ -47,6 +48,7 @@ export function AppShell({
         { key: "week", href: "/week", label: "Week", match: ["^/week"] },
         { key: "plan", href: "/plan", label: "Plan", match: ["^/plan", "^/week/[^/]+/plan"] },
         { key: "checkin", href: "/check-in", label: "Check-in", match: ["^/check-in"], count: dueCount },
+        { key: "standings", href: "/standings", label: "Standings", match: ["^/standings"] },
       ];
   const account: NavItem = { key: "account", href: "/account", label: "Account", match: ["^/account"] };
 
