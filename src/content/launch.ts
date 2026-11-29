@@ -139,7 +139,7 @@ export function launchItems(): LaunchItem[] {
       id: "os-screenshots",
       title: "Product screenshots",
       detail:
-        "Approve specific screenshots of Lawgistics OS on sample data, then add them under public/os and list them in `screenshots` in src/content/os.ts. Until then the software is described in words only.",
+        "Approve specific screenshots of Lawgistics OS on sample data, then add them under public/os and list them in `screenshots` in src/content/os.ts. Until then the software is described in words, and in one illustration of the workflow on sample data that is labelled as an illustration and is not a screenshot.",
       blocking: false,
       done: screenshots.length > 0,
     },

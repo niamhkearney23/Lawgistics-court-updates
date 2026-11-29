@@ -98,7 +98,9 @@ These were left unconnected on purpose, because they need accounts or decisions 
 
 ## Changing the wording
 
-- The offer: `src/content/pilot.ts`. The site and the proposal draft both read it.
+- The offer: `src/content/pilot.ts`. The offer page and the proposal draft both read it.
+- The home page's own words (the plan of a practice, the problem section, service areas, the illustration of the software's workflow): `src/content/home.ts`. A content test keeps its pilot facts aligned with `pilot.ts`.
+- The launch checklist and what is still unconfirmed: `src/content/launch.ts`, shown at `/admin/launch`.
 - The draft templates: `src/content/templates.ts`.
 - Contact details, the reply promise, registered business details: `src/content/site.ts`.
 - What the site says about Lawgistics OS: `src/content/os.ts`. Read the rules at the top of that file first.

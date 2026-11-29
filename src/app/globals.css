@@ -1,8 +1,10 @@
 /*
- * Lawgistics practice-operations site: design tokens and shared primitives.
+ * Design tokens and shared primitives for the staff pipeline under /admin only.
  *
- * The palette, the rule-based restraint and the Lora wordmark carry over from lawgistics.my so the two sites
- * read as one brand. Everything is defined once here as a token; page-level layout lives in CSS Modules.
+ * The public site does not use this file's look: it has its own system in src/app/(site)/lgx.css, scoped to the
+ * .lgx wrapper that every public page sits in. Do not add public-page styles here. A few of the primitives below
+ * (buttons, fields, notices) are also used by the enquiry form, and lgx.css restyles them inside .lgx.
+ * Everything is defined once as a token; page-level layout lives in CSS Modules.
  */
 
 :root {
@@ -244,20 +246,6 @@ svg {
   padding-block: var(--section);
 }
 
-.section--tight {
-  padding-block: clamp(3rem, 6vw, 5rem);
-}
-
-.section--paper {
-  background: var(--paper);
-  border-block: 1px solid var(--rule);
-}
-
-.section--dark {
-  background: var(--navy-900);
-  color: var(--on-dark-muted);
-}
-
 .on-dark h1,
 .on-dark h2,
 .on-dark h3,
@@ -288,25 +276,13 @@ svg {
     align-items: start;
   }
 
-  .spread--even {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  }
+  
 
-  .spread--wide-left {
-    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
-  }
+  
 }
 
 .stack > * + * {
   margin-top: var(--space-5);
-}
-
-.stack--tight > * + * {
-  margin-top: var(--space-3);
-}
-
-.stack--loose > * + * {
-  margin-top: var(--space-7);
 }
 
 .measure {
@@ -314,20 +290,6 @@ svg {
 }
 
 /* Type helpers. */
-
-.eyebrow {
-  display: block;
-  color: var(--accent-text);
-  font-size: var(--step--2);
-  font-weight: 600;
-  letter-spacing: 0.16em;
-  line-height: 1.4;
-  text-transform: uppercase;
-}
-
-.on-dark .eyebrow {
-  color: var(--accent);
-}
 
 .lede {
   color: var(--text);
@@ -351,12 +313,6 @@ svg {
 
 .on-dark .muted {
   color: var(--on-dark-muted);
-}
-
-.display-2 {
-  font-size: var(--step-3);
-  line-height: 1.16;
-  letter-spacing: -0.014em;
 }
 
 .numeric {
@@ -410,18 +366,6 @@ svg {
   color: var(--navy-900);
 }
 
-.button--light {
-  background: var(--ivory);
-  border-color: var(--ivory);
-  color: var(--navy-900);
-}
-
-.button--light:hover {
-  background: var(--white);
-  border-color: var(--white);
-  color: var(--navy-900);
-}
-
 .button--danger {
   background: transparent;
   border-color: var(--danger);
@@ -432,28 +376,6 @@ svg {
   background: var(--danger);
   border-color: var(--danger);
   color: var(--white);
-}
-
-.button--small {
-  min-height: 2.5rem;
-  padding: 0.45rem 0.9rem;
-  font-size: var(--step--2);
-}
-
-.arrow-link {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 0.4em;
-  font-weight: 600;
-}
-
-.arrow-link::after {
-  content: "\2192";
-  transition: transform var(--fast) var(--ease);
-}
-
-.arrow-link:hover::after {
-  transform: translateX(3px);
 }
 
 /* A status label, used wherever something is available, being piloted or only planned. */
@@ -469,30 +391,6 @@ svg {
   line-height: 1.5;
   text-transform: uppercase;
   white-space: nowrap;
-}
-
-.status--now {
-  color: var(--ok);
-}
-
-.status--pilot {
-  color: var(--accent-text);
-}
-
-.status--planned {
-  color: var(--muted);
-}
-
-.on-dark .status--now {
-  color: #9fd3b6;
-}
-
-.on-dark .status--pilot {
-  color: var(--accent);
-}
-
-.on-dark .status--planned {
-  color: var(--on-dark-muted);
 }
 
 /* Ruled lists: the site's alternative to cards. */
@@ -515,53 +413,6 @@ svg {
 }
 
 /* A specification table: term on the left, value on the right, ruled between rows. */
-
-.spec {
-  border-top: 1px solid var(--rule-strong);
-}
-
-.spec > div {
-  display: grid;
-  gap: var(--space-1) var(--space-5);
-  padding-block: var(--space-4);
-  border-bottom: 1px solid var(--rule);
-}
-
-.spec dt {
-  color: var(--muted);
-  font-size: var(--step--2);
-  font-weight: 600;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-}
-
-.spec dd {
-  margin: 0;
-  color: var(--navy-900);
-}
-
-@media (min-width: 34rem) {
-  .spec > div {
-    grid-template-columns: 9.5rem minmax(0, 1fr);
-    align-items: baseline;
-  }
-}
-
-.on-dark .spec {
-  border-top-color: var(--on-dark);
-}
-
-.on-dark .spec > div {
-  border-bottom-color: var(--rule-on-dark);
-}
-
-.on-dark .spec dt {
-  color: var(--on-dark-muted);
-}
-
-.on-dark .spec dd {
-  color: var(--on-dark);
-}
 
 /* Bulleted prose lists. The marker is a short rule, not a dot. */
 
