@@ -18,10 +18,13 @@
   margin-bottom: 22px;
 }
 
+/* An outline, to match the Lawgistics OS page: the software is not filled in yet. The 2.4px stroke keeps it legible. */
 .os .title {
   grid-column: 1 / -1;
   margin-left: -0.02em;
-  color: var(--on-night);
+  color: transparent;
+  paint-order: stroke fill;
+  -webkit-text-stroke: 2.4px var(--on-night);
   font-family: var(--f-display);
   font-stretch: var(--wide);
   font-size: clamp(2.6rem, 12cqi, 11.6rem);

@@ -57,7 +57,7 @@ export const practiceStages: readonly PracticeStage[] = [
       link: { label: "The pilot", href: "/pilot" },
     },
     os: {
-      short: "In testing",
+      short: "OS: in testing",
       detail: "Enquiry capture, conflict search and the principal's decision.",
       status: "testing",
       label: "Built, in testing",
@@ -76,7 +76,7 @@ export const practiceStages: readonly PracticeStage[] = [
       link: { label: "The pilot", href: "/pilot" },
     },
     os: {
-      short: "In testing",
+      short: "OS: in testing",
       detail: "A matter workspace with documents, tasks and deadlines.",
       status: "testing",
       label: "Built, in testing",
@@ -95,7 +95,7 @@ export const practiceStages: readonly PracticeStage[] = [
       link: { label: "About Cloak", href: "https://lawgistics.my/cloak" },
     },
     os: {
-      short: "Part built",
+      short: "OS: part built",
       detail: "Documents with versions and search are built. Filing email from Outlook is still in development.",
       status: "testing",
       label: "Partly built",
@@ -114,7 +114,7 @@ export const practiceStages: readonly PracticeStage[] = [
       link: { label: "The pilot", href: "/pilot" },
     },
     os: {
-      short: "In testing",
+      short: "OS: in testing",
       detail: "Time recording and invoicing. Client account money is not supported.",
       status: "testing",
       label: "Built, in testing",
@@ -132,7 +132,7 @@ export const practiceStages: readonly PracticeStage[] = [
       label: "Available today",
       link: { label: "What else we run", href: "/about" },
     },
-    os: { short: "Planned", detail: "Reporting across the practice.", status: "planned", label: "Planned" },
+    os: { short: "OS: planned", detail: "Reporting across the practice.", status: "planned", label: "Planned" },
   },
 ];
 
