@@ -1,0 +1,15 @@
+/* Carousel layout preview (4:5). Loaded after site.css, so it uses the publication's tokens and fonts. */
+.cz { background: #dcd6c8; padding: var(--s-5); }
+.cz__bar { font-family: var(--font-ui); font-size: var(--step--1); margin-bottom: var(--s-5); max-width: 60rem; }
+.cz__grid { display: flex; flex-wrap: wrap; gap: var(--s-5); }
+.cz__slide { width: 22.5rem; aspect-ratio: 4 / 5; background: var(--ivory); color: var(--ink); padding: 2rem 1.9rem 1.5rem; display: grid; grid-template-rows: auto 1fr auto; gap: 1.2rem; border-top: 0.6rem solid var(--accent); overflow: hidden; }
+.cz__label { font-family: var(--font-ui); font-size: 0.72rem; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent-deep); }
+.cz__body { align-self: center; display: grid; gap: 0.9rem; font-family: var(--font-text); font-size: 1.22rem; line-height: 1.38; }
+.cz__body p:first-child { font-family: var(--font-display); font-size: 1.55rem; line-height: 1.16; text-wrap: balance; }
+.cz__body p + p { font-size: 0.95rem; color: var(--ink-soft); font-family: var(--font-ui); }
+.cz__foot { display: flex; justify-content: space-between; font-family: var(--font-ui); font-size: 0.7rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-faint); border-top: 1px solid var(--rule); padding-top: 0.7rem; }
+.cz__slide--cover { background: var(--ink); color: var(--on-ink); }
+.cz__slide--cover .cz__label { color: #f0a48f; }
+.cz__slide--cover .cz__body p.cz__title { font-size: 2.25rem; line-height: 1.04; letter-spacing: -0.01em; }
+.cz__slide--cover .cz__body p + p, .cz__slide--cover .cz__foot { color: var(--on-ink-soft); border-color: rgba(244, 239, 228, 0.3); }
+.cz__slide--end { background: var(--paper); border: 1px solid var(--ink); border-top: 0.6rem solid var(--accent); }

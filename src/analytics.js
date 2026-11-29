@@ -1,0 +1,132 @@
+import { q, now } from './db.js';
+import { config } from './config.js';
+
+/**
+ * First-party, aggregate analytics.
+ *
+ * What is stored per event: type, path, a coarse traffic source, the referring host, a campaign label,
+ * whether this was the first page of the day for that browser, and whether the browser had visited on an earlier day.
+ * What is never stored: IP address, user agent, email address, names, or any identifier for a person or device.
+ *
+ * Returning readers are recognised with a cookie that holds two dates only (first visit, last visit).
+ */
+export const VISIT_COOKIE = 'lg_v';
+const BOT = /bot|crawl|spider|slurp|preview|facebookexternalhit|whatsapp|telegram|headless|monitor|curl|wget|python|scrapy|lighthouse/i;
+
+export function dayIn(tz, d = new Date()) {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
+}
+
+const label = (v) => String(v || '').toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 40);
+
+export function classifySource({ utmSource, utmMedium, refHost, ownHost }) {
+  const s = label(utmSource);
+  const m = label(utmMedium);
+  if (m === 'email' || s === 'newsletter') return 'newsletter';
+  if (s) return s;
+  const h = String(refHost || '').toLowerCase().replace(/^www\./, '').replace(/^l\./, '').replace(/^m\./, '');
+  if (!h || h === String(ownHost || '').replace(/^www\./, '')) return 'direct';
+  if (/instagram\.com$/.test(h)) return 'instagram';
+  if (/tiktok\.com$/.test(h)) return 'tiktok';
+  if (/facebook\.com$|fb\.com$|fb\.me$/.test(h)) return 'facebook';
+  if (/^t\.co$|twitter\.com$|x\.com$/.test(h)) return 'x';
+  if (/linkedin\.com$|lnkd\.in$/.test(h)) return 'linkedin';
+  if (/youtube\.com$|youtu\.be$/.test(h)) return 'youtube';
+  if (/threads\.(net|com)$/.test(h)) return 'threads';
+  if (/whatsapp\.com$|wa\.me$/.test(h)) return 'whatsapp';
+  if (/google\.|bing\.com$|duckduckgo\.com$|yahoo\./.test(h)) return 'search';
+  return 'other';
+}
+
+/** Work out visit state from the cookie value "first.last" (YYYY-MM-DD each). Pure. */
+export function visitState(cookieValue, today) {
+  const m = /^(\d{4}-\d{2}-\d{2})\.(\d{4}-\d{2}-\d{2})$/.exec(cookieValue || '');
+  if (!m) return { newVisit: true, returning: false, next: `${today}.${today}` };
+  const [, first, last] = m;
+  if (last === today) return { newVisit: false, returning: first < today, next: null };
+  return { newVisit: true, returning: first < today, next: `${first}.${today}` };
+}
+
+/**
+ * Record a page view. Returns a cookie value to set, or null.
+ * Skips bots, signed-in editors, and browsers that send Do Not Track or Global Privacy Control.
+ */
+export function recordPageview({ req, url, cookies, articleId = null, isEditor = false }) {
+  if (isEditor) return null;
+  const ua = req.headers['user-agent'] || '';
+  if (!ua || BOT.test(ua)) return null;
+  if (req.headers.dnt === '1' || req.headers['sec-gpc'] === '1') return null;
+  const today = dayIn(config.timezone);
+  const state = visitState(cookies[VISIT_COOKIE], today);
+  let refHost = '';
+  try {
+    if (req.headers.referer) refHost = new URL(req.headers.referer).host.toLowerCase();
+  } catch {
+    /* ignore */
+  }
+  const ownHost = req.headers.host || '';
+  const internal = refHost === ownHost;
+  // Attribute a source to the first page of a visit, and to later pages only when they arrive with a tag or an outside referrer.
+  const tagged = Boolean(url.searchParams.get('utm_source') || url.searchParams.get('utm_medium'));
+  const source = state.newVisit || tagged || (refHost && !internal)
+    ? classifySource({ utmSource: url.searchParams.get('utm_source'), utmMedium: url.searchParams.get('utm_medium'), refHost, ownHost })
+    : '';
+  q.run(
+    `INSERT INTO events(type, path, article_id, source, ref_host, utm_campaign, new_visit, is_returning, day, created_at) VALUES('pageview',?,?,?,?,?,?,?,?,?)`,
+    url.pathname.slice(0, 200), articleId, source, internal ? '' : refHost.slice(0, 100), label(url.searchParams.get('utm_campaign')),
+    state.newVisit ? 1 : 0, state.returning ? 1 : 0, today, now(),
+  );
+  return state.next;
+}
+
+/** Record a conversion. `meta` carries only a path and a topic label, never personal data. */
+export function recordConversion(type, { path = '', source = '' } = {}) {
+  q.run(`INSERT INTO events(type, path, source, day, created_at) VALUES(?,?,?,?,?)`, type, String(path).slice(0, 200), label(source), dayIn(config.timezone), now());
+}
+
+export function dashboard(days = 30) {
+  const since = dayIn(config.timezone, new Date(Date.now() - (days - 1) * 86400000));
+  const one = (sql, ...p) => q.get(sql, ...p);
+  const pv = one(`SELECT COUNT(*) AS views, COALESCE(SUM(new_visit),0) AS visits, COALESCE(SUM(new_visit AND is_returning),0) AS returning_visits FROM events WHERE type = 'pageview' AND day >= ?`, since);
+  const articleViews = one(`SELECT COUNT(*) AS n FROM events WHERE type = 'pageview' AND article_id IS NOT NULL AND day >= ?`, since).n;
+  const sinceIso = new Date(Date.now() - days * 86400000).toISOString();
+  const subs = one(`SELECT COUNT(*) AS n FROM subscribers WHERE status = 'subscribed' AND COALESCE(confirmed_at, created_at) >= ?`, sinceIso).n;
+  const subsTotal = one(`SELECT COUNT(*) AS n FROM subscribers WHERE status = 'subscribed'`).n;
+  const pending = one(`SELECT COUNT(*) AS n FROM subscribers WHERE status = 'pending'`).n;
+  const unsub = one(`SELECT COUNT(*) AS n FROM subscribers WHERE status = 'unsubscribed' AND unsubscribed_at >= ?`, sinceIso).n;
+  const interest = one(`SELECT COUNT(*) AS n FROM workshop_interest WHERE created_at >= ?`, sinceIso).n;
+  const interestTotal = one(`SELECT COUNT(*) AS n FROM workshop_interest`).n;
+  const bookings = one(`SELECT COUNT(*) AS n, COALESCE(SUM(amount_cents),0) AS revenue FROM bookings WHERE status = 'confirmed' AND paid_at >= ?`, sinceIso);
+  const bookingsAll = one(`SELECT COUNT(*) AS n, COALESCE(SUM(amount_cents),0) AS revenue FROM bookings WHERE status = 'confirmed'`);
+  const requested = one(`SELECT COUNT(*) AS n FROM bookings WHERE status = 'requested'`).n;
+  const enquiries = one(`SELECT COUNT(*) AS n FROM enquiries WHERE created_at >= ?`, sinceIso).n;
+  return {
+    days,
+    since,
+    views: pv.views,
+    visits: pv.visits,
+    returningVisits: pv.returning_visits,
+    articleViews,
+    signups: subs,
+    subscribersTotal: subsTotal,
+    pending,
+    unsubscribed: unsub,
+    interest,
+    interestTotal,
+    bookings: bookings.n,
+    revenueCents: bookings.revenue,
+    bookingsAll: bookingsAll.n,
+    revenueAllCents: bookingsAll.revenue,
+    bookingsRequested: requested,
+    enquiries,
+    topArticles: q.all(
+      `SELECT a.id, a.title, a.kind, a.slug, COUNT(*) AS views FROM events e JOIN articles a ON a.id = e.article_id
+       WHERE e.type = 'pageview' AND e.day >= ? GROUP BY a.id ORDER BY views DESC LIMIT 8`,
+      since,
+    ),
+    sources: q.all(`SELECT source, COUNT(*) AS visits FROM events WHERE type = 'pageview' AND new_visit = 1 AND day >= ? GROUP BY source ORDER BY visits DESC`, since),
+    signupPaths: q.all(`SELECT path, COUNT(*) AS n FROM events WHERE type = 'newsletter_signup' AND day >= ? GROUP BY path ORDER BY n DESC LIMIT 8`, since),
+    priceBands: q.all(`SELECT price_band, COUNT(*) AS n FROM workshop_interest GROUP BY price_band ORDER BY n DESC`),
+    daily: q.all(`SELECT day, COALESCE(SUM(new_visit),0) AS visits, COUNT(*) AS views FROM events WHERE type = 'pageview' AND day >= ? GROUP BY day ORDER BY day`, since),
+  };
+}

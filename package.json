@@ -1,0 +1,19 @@
+{
+  "name": "lawgistics-malaysia",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Lawgistics Malaysia: public court updates publication, newsletter and editorial workspace",
+  "type": "module",
+  "engines": { "node": ">=22.13" },
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning server.js",
+    "dev": "node --disable-warning=ExperimentalWarning --watch server.js",
+    "demo": "DEMO_MODE=1 node --disable-warning=ExperimentalWarning scripts/seed.js --demo && DEMO_MODE=1 node --disable-warning=ExperimentalWarning server.js",
+    "seed:example": "node --disable-warning=ExperimentalWarning scripts/seed.js --example",
+    "seed:demo": "node --disable-warning=ExperimentalWarning scripts/seed.js --demo",
+    "test": "node --disable-warning=ExperimentalWarning --test \"test/*.test.js\""
+  },
+  "optionalDependencies": {
+    "@anthropic-ai/sdk": "^1.14.0"
+  }
+}

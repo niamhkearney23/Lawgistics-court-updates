@@ -1,0 +1,385 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import crypto from 'node:crypto';
+import { config, mailConfigured } from '../config.js';
+import { q } from '../db.js';
+import { HttpError, rateLimit, sameOrigin, cookie } from '../http.js';
+import { SESSION_COOKIE, login, logout, csrfOk, userCount } from '../auth.js';
+import * as repo from '../repo.js';
+import * as view from '../views/admin.js';
+import { articlePage, articleUrl } from '../views/public.js';
+import { PROMISE, SITE_NAME } from '../views/layout.js';
+import { checkTransition, checkWorkshopConfirm } from '../workflow.js';
+import { STATUSES, SOCIAL_FORMATS, LANGS } from '../constants.js';
+import { generateTemplateDrafts } from '../social.js';
+import { generateAiDrafts } from '../ai.js';
+import { dashboard } from '../analytics.js';
+import { fromLocalInput } from '../format.js';
+
+const uploadDir = () => path.join(config.dataDir, 'uploads');
+
+/** Require a signed-in editor. For POSTs also require a same-origin request and a valid CSRF token. */
+function guard(handler, { post = false } = {}) {
+  return async (ctx) => {
+    if (!ctx.session) return { redirect: '/admin/login' };
+    ctx.user = ctx.session.user;
+    ctx.csrf = ctx.session.csrf;
+    if (post) {
+      if (!sameOrigin(ctx.req)) throw new HttpError(403, 'That request did not come from this site.');
+      ctx.body = await ctx.form();
+      if (!csrfOk(ctx.session, ctx.body._csrf)) throw new HttpError(403, 'Your session has expired. Go back, reload the page and try again.');
+    }
+    return handler(ctx);
+  };
+}
+
+function loadArticle(ctx) {
+  const a = repo.getArticle(Number(ctx.params.id));
+  if (!a) throw new HttpError(404, 'Article not found.');
+  return a;
+}
+
+function editor(ctx, a, extra = {}) {
+  const sources = repo.getSources(a.id);
+  const flags = repo.getFlags(a.id);
+  const next = a.status === 'draft' ? 'source_checked' : a.status === 'source_checked' ? 'reviewed' : null;
+  const blockers = next ? checkTransition(a, sources, flags, next, { note: 'x' }).problems : [];
+  return view.articleEditor({
+    user: ctx.user, csrf: ctx.csrf, article: a, sources, flags, blockers,
+    history: repo.getHistory(a.id), revisions: repo.getRevisions(a.id), ...extra,
+  });
+}
+
+function readiness() {
+  const s = repo.allSettings();
+  const live = q.get(`SELECT COUNT(*) AS n FROM articles WHERE status = 'published' AND is_demo = 0`).n;
+  return [
+    { ok: live > 0, label: 'At least one article approved and published', how: 'Take a draft through source check, review and approval.' },
+    { ok: Boolean(s.org_name), label: 'Publisher legal name set', how: 'Settings. Shown on the About and Privacy pages.' },
+    { ok: Boolean(s.contact_email), label: 'Public contact email set', how: 'Settings. Used for corrections and personal data requests.' },
+    { ok: mailConfigured(), label: 'Email sending configured (confirmation emails, double opt-in)', how: 'Set MAIL_PROVIDER, RESEND_API_KEY and MAIL_FROM on the server, and verify the sending domain.' },
+    { ok: config.siteUrl.startsWith('https://'), label: 'Site address uses https', how: 'Set SITE_URL to the public https:// address.' },
+    { ok: !config.demoMode, label: 'Preview mode off', how: 'Unset DEMO_MODE on the production server.' },
+    { ok: s.help_enabled === '1' && Boolean(s.help_recipient), optional: true, label: 'Legal help enquiries open, with the recipient named', how: 'Optional. Until then the page lists public bodies only.' },
+    { ok: config.ai.enabled, optional: true, label: 'AI drafting and Bahasa Malaysia translation', how: 'Optional. Set ANTHROPIC_API_KEY. Drafts still need human review.' },
+  ];
+}
+
+export function registerAdmin(router) {
+  /* session */
+
+  router.get('/admin/login', (ctx) => (ctx.session ? { redirect: '/admin' } : { status: 200, body: view.loginPage({ noUsers: userCount() === 0 }) }));
+
+  router.post('/admin/login', async (ctx) => {
+    if (!sameOrigin(ctx.req)) throw new HttpError(403, 'That request did not come from this site.');
+    if (!rateLimit(`login:${ctx.ip}`, 6, 10 * 60 * 1000)) return { status: 429, body: view.loginPage({ problem: 'Too many attempts. Wait ten minutes and try again.' }) };
+    const form = await ctx.form();
+    const res = login(form.email, form.password);
+    if (!res) return { status: 401, body: view.loginPage({ problem: 'That email and password do not match an editor account.' }) };
+    return { redirect: '/admin', headers: { 'Set-Cookie': cookie(SESSION_COOKIE, res.token, { maxAge: res.maxAge }) } };
+  });
+
+  router.post('/admin/logout', guard((ctx) => {
+    logout(ctx.cookies[SESSION_COOKIE]);
+    return { redirect: '/admin/login', headers: { 'Set-Cookie': cookie(SESSION_COOKIE, '', { maxAge: 0 }) } };
+  }, { post: true }));
+
+  /* dashboard */
+
+  router.get('/admin', guard((ctx) => {
+    const counts = Object.fromEntries(q.all('SELECT status, COUNT(*) AS n FROM articles GROUP BY status').map((r) => [r.status, r.n]));
+    return { status: 200, body: view.dashboardPage({ user: ctx.user, csrf: ctx.csrf, d: dashboard(30), counts, readiness: readiness(), msg: ctx.query.get('msg') }) };
+  }));
+
+  /* articles */
+
+  router.get('/admin/articles', guard((ctx) => {
+    const filter = STATUSES.includes(ctx.query.get('status')) ? ctx.query.get('status') : '';
+    return { status: 200, body: view.articlesPage({ user: ctx.user, csrf: ctx.csrf, articles: repo.adminArticles(), filter, msg: ctx.query.get('msg') }) };
+  }));
+
+  router.post('/admin/articles', guard((ctx) => {
+    const a = repo.createArticle({ kind: ctx.body.kind, author: ctx.user.name, slug: `draft-${crypto.randomBytes(3).toString('hex')}` }, ctx.user.name);
+    return { redirect: `/admin/articles/${a.id}?msg=created` };
+  }, { post: true }));
+
+  router.get('/admin/articles/:id', guard((ctx) => ({ status: 200, body: editor(ctx, loadArticle(ctx), { msg: ctx.query.get('msg') }) })));
+
+  router.post('/admin/articles/:id', guard((ctx) => {
+    const a = loadArticle(ctx);
+    const input = { ...ctx.body };
+    // A draft that still has its placeholder address takes its address from the headline.
+    if (a.status === 'draft' && !a.published_at && (!input.slug || /^draft-[0-9a-f]{6}$/.test(input.slug)) && input.title) input.slug = input.title;
+    const res = repo.updateArticle(a.id, input, ctx.user.name, { revisionKind: ctx.body.revision_kind, revisionNote: ctx.body.revision_note });
+    if (!res.ok) return { status: 422, body: editor(ctx, a, { values: { ...a, ...ctx.body }, problems: res.problems }) };
+    return { redirect: `/admin/articles/${a.id}?msg=${res.sentBack ? 'sentback' : 'saved'}` };
+  }, { post: true }));
+
+  router.post('/admin/articles/:id/transition', guard((ctx) => {
+    const a = loadArticle(ctx);
+    const to = String(ctx.body.to || '');
+    const res = repo.transitionArticle(a.id, to, { note: ctx.body.note, approve: ctx.body.approve === '1', scheduledFor: fromLocalInput(ctx.body.scheduled_for) }, ctx.user.name);
+    if (!res.ok) return { status: 422, body: editor(ctx, repo.getArticle(a.id), { problems: res.problems }) };
+    return { redirect: `/admin/articles/${a.id}?msg=moved` };
+  }, { post: true }));
+
+  router.post('/admin/articles/:id/sources', guard((ctx) => {
+    const a = loadArticle(ctx);
+    const res = repo.addSource(a.id, ctx.body, ctx.user.name);
+    if (!res.ok) return { status: 422, body: editor(ctx, a, { problems: res.problems }) };
+    return { redirect: `/admin/articles/${a.id}?msg=source#sources` };
+  }, { post: true }));
+  router.post('/admin/articles/:id/sources/:sid/check', guard((ctx) => {
+    const a = loadArticle(ctx);
+    repo.setSourceChecked(a.id, Number(ctx.params.sid), ctx.body.checked === '1', ctx.user.name);
+    return { redirect: `/admin/articles/${a.id}?msg=source#sources` };
+  }, { post: true }));
+  router.post('/admin/articles/:id/sources/:sid/delete', guard((ctx) => {
+    const a = loadArticle(ctx);
+    repo.deleteSource(a.id, Number(ctx.params.sid), ctx.user.name);
+    return { redirect: `/admin/articles/${a.id}?msg=source#sources` };
+  }, { post: true }));
+
+  router.post('/admin/articles/:id/flags', guard((ctx) => {
+    const a = loadArticle(ctx);
+    const res = repo.addFlag(a.id, ctx.body.flag_type, ctx.body.note, ctx.user.name);
+    if (!res.ok) return { status: 422, body: editor(ctx, a, { problems: res.problems }) };
+    return { redirect: `/admin/articles/${a.id}?msg=flag#checks` };
+  }, { post: true }));
+  router.post('/admin/articles/:id/flags/:fid/resolve', guard((ctx) => {
+    const a = loadArticle(ctx);
+    const res = repo.resolveFlag(a.id, Number(ctx.params.fid), ctx.body.note, ctx.user.name);
+    if (!res.ok) return { status: 422, body: editor(ctx, a, { problems: res.problems }) };
+    return { redirect: `/admin/articles/${a.id}?msg=flag#checks` };
+  }, { post: true }));
+
+  // Image upload: raw image bytes in the body, CSRF token in a header (sent by admin.js).
+  router.post('/admin/articles/:id/image', async (ctx) => {
+    if (!ctx.session) throw new HttpError(401, 'Sign in again.');
+    if (!sameOrigin(ctx.req) || !csrfOk(ctx.session, ctx.req.headers['x-csrf'])) throw new HttpError(403, 'Your session has expired. Reload the page.');
+    const a = loadArticle(ctx);
+    const buf = await ctx.raw(5 * 1024 * 1024);
+    const ext =
+      buf.subarray(0, 3).equals(Buffer.from([0xff, 0xd8, 0xff])) ? 'jpg'
+      : buf.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])) ? 'png'
+      : buf.subarray(0, 4).toString('latin1') === 'RIFF' && buf.subarray(8, 12).toString('latin1') === 'WEBP' ? 'webp'
+      : '';
+    if (!ext) throw new HttpError(415, 'Upload a JPEG, PNG or WebP image.');
+    fs.mkdirSync(uploadDir(), { recursive: true });
+    const name = `${a.id}-${crypto.randomBytes(6).toString('hex')}.${ext}`;
+    fs.writeFileSync(path.join(uploadDir(), name), buf);
+    repo.setArticleImage(a.id, `/media/${name}`, ctx.session.user.name);
+    return { status: 200, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ok: true }) };
+  });
+  router.post('/admin/articles/:id/image/remove', guard((ctx) => {
+    const a = loadArticle(ctx);
+    repo.setArticleImage(a.id, '', ctx.user.name);
+    return { redirect: `/admin/articles/${a.id}?msg=saved` };
+  }, { post: true }));
+
+  router.post('/admin/articles/:id/delete', guard((ctx) => {
+    const a = loadArticle(ctx);
+    const res = repo.deleteArticle(a.id);
+    if (!res.ok) return { status: 422, body: editor(ctx, a, { problems: res.problems }) };
+    return { redirect: '/admin/articles?msg=deleted' };
+  }, { post: true }));
+
+  router.get('/admin/articles/:id/preview', guard((ctx) => {
+    const a = loadArticle(ctx);
+    const body = articlePage({
+      article: a, sources: repo.getSources(a.id), revisions: repo.getRevisions(a.id), related: [], topics: repo.populatedTopics(),
+      preview: `Editorial preview. Status: ${a.status.replace('_', ' ')}. ${a.status === 'published' ? '' : 'Not visible to the public.'}`,
+    });
+    return { status: 200, body };
+  }));
+
+  /* social drafts */
+
+  const socialLang = (v) => (LANGS[v] ? v : 'en');
+  const socialAllowed = (a) => ['reviewed', 'scheduled', 'published'].includes(a.status);
+  const socialView = (ctx, a, lang, extra = {}) =>
+    view.socialPage({ user: ctx.user, csrf: ctx.csrf, article: a, drafts: repo.getSocialDrafts(a.id), lang, aiEnabled: config.ai.enabled, ...extra });
+
+  router.get('/admin/articles/:id/social', guard((ctx) => {
+    const a = loadArticle(ctx);
+    if (!socialAllowed(a)) return { redirect: `/admin/articles/${a.id}` };
+    return { status: 200, body: socialView(ctx, a, socialLang(ctx.query.get('lang')), { msg: ctx.query.get('msg') }) };
+  }));
+
+  router.post('/admin/articles/:id/social/generate', guard(async (ctx) => {
+    const a = loadArticle(ctx);
+    const lang = socialLang(ctx.body.lang);
+    if (!socialAllowed(a)) return { status: 422, body: editor(ctx, a, { problems: ['Social drafts can be generated once the article has been reviewed.'] }) };
+    const url = `${config.siteUrl}${articleUrl(a)}?utm_source=newsletter&utm_medium=email`;
+    let drafts;
+    let origin = 'template';
+    if (ctx.body.engine === 'ai') {
+      const res = await generateAiDrafts(a, lang, url);
+      if (!res.ok) return { status: 502, body: socialView(ctx, a, lang, { problems: [res.error] }) };
+      drafts = res.drafts;
+      origin = 'ai';
+    } else {
+      drafts = generateTemplateDrafts(a, lang, url);
+    }
+    for (const format of Object.keys(SOCIAL_FORMATS)) {
+      repo.upsertSocialDraft(a.id, lang, format, drafts[format], { origin, translated: lang === 'en' || origin === 'ai' });
+    }
+    repo.logHistory(a.id, ctx.user.name, 'social drafts generated', `${LANGS[lang]}, ${origin === 'ai' ? 'AI draft' : 'template'}`);
+    return { redirect: `/admin/articles/${a.id}/social?lang=${lang}&msg=generated` };
+  }, { post: true }));
+
+  router.post('/admin/articles/:id/social/save', guard((ctx) => {
+    const a = loadArticle(ctx);
+    const lang = socialLang(ctx.body.lang);
+    const format = SOCIAL_FORMATS[ctx.body.format] ? ctx.body.format : '';
+    const res = format
+      ? repo.editSocialDraft(a.id, lang, format, ctx.body.content, { markReviewed: ctx.body.mark_reviewed === '1', markTranslated: ctx.body.mark_translated === '1' }, ctx.user.name)
+      : { ok: false, problems: ['Unknown format.'] };
+    if (!res.ok) return { status: 422, body: socialView(ctx, a, lang, { problems: res.problems }) };
+    if (ctx.body.mark_reviewed === '1') repo.logHistory(a.id, ctx.user.name, 'social draft reviewed', `${LANGS[lang]} ${SOCIAL_FORMATS[format]}`);
+    return { redirect: `/admin/articles/${a.id}/social?lang=${lang}&msg=saved#${format}` };
+  }, { post: true }));
+
+  router.get('/admin/articles/:id/social/carousel', guard((ctx) => {
+    const a = loadArticle(ctx);
+    const lang = socialLang(ctx.query.get('lang'));
+    const draft = repo.getSocialDraft(a.id, lang, 'carousel');
+    if (!draft) return { redirect: `/admin/articles/${a.id}/social?lang=${lang}` };
+    return { status: 200, body: view.carouselPreview({ article: a, draft, lang }) };
+  }));
+
+  /* newsletter */
+
+  router.get('/admin/newsletter', guard((ctx) => {
+    const articles = q.all(`SELECT * FROM articles WHERE status = 'published' ${config.demoMode ? '' : 'AND is_demo = 0'} ORDER BY published_at DESC LIMIT 40`);
+    const selected = ctx.query.getAll('a').map(Number).filter((id) => articles.some((a) => a.id === id));
+    let composed = null;
+    if (selected.length) {
+      const warnings = [];
+      const parts = articles.filter((a) => selected.includes(a.id)).map((a) => {
+        const d = repo.getSocialDraft(a.id, 'en', 'newsletter');
+        const url = `${config.siteUrl}${articleUrl(a)}?utm_source=newsletter&utm_medium=email`;
+        if (d && d.review_status === 'reviewed') return d.content;
+        warnings.push(`"${a.title}" has no reviewed newsletter paragraph. The summary is used instead; review it before sending.`);
+        return `${a.title}. ${a.dek} Read the full update: ${url}`;
+      });
+      const first = articles.find((a) => selected.includes(a.id));
+      composed = {
+        warnings,
+        subject: selected.length > 1 ? `${first.title} (and ${selected.length - 1} more)` : first.title,
+        text: [
+          SITE_NAME, PROMISE, '', ...parts.flatMap((p) => [p, '']),
+          'This is general information, not legal advice. One court decision on its own facts does not decide your situation.',
+          '', `You are receiving this because you subscribed at ${config.siteUrl}.`, 'Unsubscribe: [insert your email provider\'s unsubscribe link]',
+        ].join('\n'),
+      };
+    }
+    return { status: 200, body: view.newsletterAdminPage({ user: ctx.user, csrf: ctx.csrf, subscribers: repo.listSubscribers(), articles, selected, composed, msg: ctx.query.get('msg') }) };
+  }));
+
+  router.get('/admin/subscribers.csv', guard(() => {
+    const cell = (v) => {
+      let s = String(v ?? '');
+      if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`; // stop spreadsheet formula injection
+      return `"${s.replace(/"/g, '""')}"`;
+    };
+    const rows = repo.listSubscribers().filter((s) => s.status === 'subscribed');
+    const csv = [
+      ['email', 'topics', 'subscribed_at', 'unsubscribe_url', 'preferences_url'].join(','),
+      ...rows.map((s) => [s.email, s.topics, s.confirmed_at || s.created_at, `${config.siteUrl}/newsletter/unsubscribe?token=${s.token}`, `${config.siteUrl}/newsletter/preferences?token=${s.token}`].map(cell).join(',')),
+    ].join('\r\n');
+    return { status: 200, headers: { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': 'attachment; filename="lawgistics-subscribers.csv"' }, body: csv };
+  }));
+
+  router.post('/admin/subscribers/:id/delete', guard((ctx) => {
+    repo.deleteSubscriber(Number(ctx.params.id));
+    return { redirect: '/admin/newsletter?msg=deleted' };
+  }, { post: true }));
+
+  /* workshops */
+
+  const workshopsView = (ctx, extra = {}) =>
+    view.workshopsAdminPage({ user: ctx.user, csrf: ctx.csrf, workshops: repo.listWorkshops(), interest: repo.listInterest(), bookings: repo.listBookings(), ...extra });
+  const workshopInput = (body) => ({ ...body, starts_at: fromLocalInput(body.starts_at_local) });
+
+  router.get('/admin/workshops', guard((ctx) => ({ status: 200, body: workshopsView(ctx, { msg: ctx.query.get('msg') }) })));
+  router.get('/admin/workshops/new', guard((ctx) => ({ status: 200, body: view.workshopEditor({ user: ctx.user, csrf: ctx.csrf, workshop: {}, confirmCheck: { ok: false, problems: [] } }) })));
+  router.post('/admin/workshops', guard((ctx) => {
+    const res = repo.saveWorkshop(null, workshopInput(ctx.body));
+    if (!res.ok) return { status: 422, body: view.workshopEditor({ user: ctx.user, csrf: ctx.csrf, workshop: ctx.body, confirmCheck: { ok: false, problems: [] }, problems: res.problems }) };
+    return { redirect: `/admin/workshops/${res.workshop.id}?msg=created` };
+  }, { post: true }));
+  router.get('/admin/workshops/:id', guard((ctx) => {
+    const w = repo.getWorkshop(Number(ctx.params.id));
+    if (!w) throw new HttpError(404, 'Workshop not found.');
+    return { status: 200, body: view.workshopEditor({ user: ctx.user, csrf: ctx.csrf, workshop: w, confirmCheck: checkWorkshopConfirm(w), msg: ctx.query.get('msg') }) };
+  }));
+  router.post('/admin/workshops/:id', guard((ctx) => {
+    const id = Number(ctx.params.id);
+    const res = repo.saveWorkshop(id, workshopInput(ctx.body));
+    if (!res.ok) throw new HttpError(404, res.problems[0]);
+    return { redirect: `/admin/workshops/${id}?msg=${res.demoted ? 'demoted' : 'saved'}` };
+  }, { post: true }));
+  router.post('/admin/workshops/:id/status', guard((ctx) => {
+    const id = Number(ctx.params.id);
+    const w = repo.getWorkshop(id);
+    if (!w) throw new HttpError(404, 'Workshop not found.');
+    const wanted = String(ctx.body.status || '');
+    const res = wanted === 'confirmed' && ctx.body.confirm !== '1'
+      ? { ok: false, problems: ['Tick the box to confirm the details are real.'] }
+      : repo.setWorkshopStatus(id, wanted, ctx.user.name);
+    if (!res.ok) return { status: 422, body: view.workshopEditor({ user: ctx.user, csrf: ctx.csrf, workshop: w, confirmCheck: checkWorkshopConfirm(w), problems: res.problems }) };
+    return { redirect: `/admin/workshops/${id}?msg=moved` };
+  }, { post: true }));
+
+  router.post('/admin/bookings/:id', guard((ctx) => {
+    const res = repo.updateBooking(Number(ctx.params.id), { status: ctx.body.status, amountMyr: ctx.body.amount_myr, paymentRef: ctx.body.payment_ref, notes: '' });
+    if (!res.ok) return { status: 422, body: workshopsView(ctx, { problems: res.problems }) };
+    return { redirect: '/admin/workshops?msg=saved' };
+  }, { post: true }));
+
+  /* enquiries */
+
+  router.get('/admin/enquiries', guard((ctx) => ({
+    status: 200,
+    body: view.enquiriesPage({ user: ctx.user, csrf: ctx.csrf, enquiries: repo.listEnquiries(), settings: repo.allSettings(), msg: ctx.query.get('msg') }),
+  })));
+  router.post('/admin/enquiries/:id', guard((ctx) => {
+    repo.setEnquiryStatus(Number(ctx.params.id), ctx.body.status);
+    return { redirect: '/admin/enquiries?msg=saved' };
+  }, { post: true }));
+  router.post('/admin/enquiries/:id/delete', guard((ctx) => {
+    repo.deleteEnquiry(Number(ctx.params.id));
+    return { redirect: '/admin/enquiries?msg=deleted' };
+  }, { post: true }));
+
+  /* settings */
+
+  router.get('/admin/settings', guard((ctx) => ({ status: 200, body: view.settingsPage({ user: ctx.user, csrf: ctx.csrf, settings: repo.allSettings(), msg: ctx.query.get('msg') }) })));
+  router.post('/admin/settings', guard((ctx) => {
+    const b = ctx.body;
+    const text = (k, max = 600) => String(b[k] || '').trim().slice(0, max);
+    const next = {
+      org_name: text('org_name', 200),
+      contact_email: b.contact_email ? repo.normaliseEmail(b.contact_email) : '',
+      help_enabled: b.help_enabled === '1' ? '1' : '0',
+      help_recipient: text('help_recipient'),
+      help_process: text('help_process'),
+      help_notify_email: b.help_notify_email ? repo.normaliseEmail(b.help_notify_email) : '',
+      introductions_enabled: b.introductions_enabled === '1' ? '1' : '0',
+      introductions_verified_by: text('introductions_verified_by', 200),
+      introductions_verified_note: text('introductions_verified_note'),
+    };
+    const problems = [];
+    if (b.contact_email && !next.contact_email) problems.push('The public contact email is not a valid address.');
+    if (b.help_notify_email && !next.help_notify_email) problems.push('The notification email is not a valid address.');
+    if (next.help_enabled === '1' && !next.help_recipient) problems.push('To accept enquiries, say who receives them. Readers are shown this before they write.');
+    if (next.introductions_enabled === '1') {
+      if (next.help_enabled !== '1') problems.push('Introductions need the enquiry form to be open.');
+      if (!next.introductions_verified_by || !next.introductions_verified_note) problems.push('To enable introductions, record who verified the arrangement and the applicable professional rules, and what was verified.');
+    }
+    if (problems.length) return { status: 422, body: view.settingsPage({ user: ctx.user, csrf: ctx.csrf, settings: { ...repo.allSettings(), ...next }, problems }) };
+    for (const [k, v] of Object.entries(next)) repo.setSetting(k, v);
+    return { redirect: '/admin/settings?msg=saved' };
+  }, { post: true }));
+}

@@ -1,0 +1,180 @@
+import { STAGES, SOURCE_TYPES, DECISION_SOURCE_TYPES, RECORD_TYPES } from './constants.js';
+
+/** Allowed moves. Every forward move is a single step; nothing skips a check. */
+const FORWARD = {
+  draft: ['source_checked'],
+  source_checked: ['reviewed', 'draft'],
+  reviewed: ['scheduled', 'published', 'draft'],
+  scheduled: ['published', 'reviewed', 'draft'],
+  published: ['reviewed'],
+};
+
+export function allowedTargets(status) {
+  return FORWARD[status] || [];
+}
+
+export function hasDecisionSource(sources) {
+  return sources.some((s) => DECISION_SOURCE_TYPES.includes(s.source_type));
+}
+
+export function hasPrimarySource(sources) {
+  return sources.some((s) => SOURCE_TYPES[s.source_type]?.primary);
+}
+
+/** True when a court update has no checked copy of the decision itself behind it. */
+export function reliesOnSecondary(article, sources) {
+  if (article.kind === 'court_update') return !hasDecisionSource(sources.filter((s) => s.checked));
+  return !hasPrimarySource(sources.filter((s) => s.checked));
+}
+
+/**
+ * Flags the system raises by itself from the article's facts.
+ * Returns [{flag_type, note}] that should exist for this article.
+ */
+export function requiredAutoFlags(article, sources) {
+  const out = [];
+  if (article.kind === 'court_update') {
+    const stage = article.procedural_stage;
+    if (stage === 'unknown' || !stage) {
+      out.push({ flag_type: 'uncertain_status', note: 'The procedural stage of this case has not been confirmed.' });
+    } else if (STAGES[stage]?.open) {
+      out.push({
+        flag_type: 'ongoing_proceedings',
+        note: `Stage is "${STAGES[stage].label}". Check wording for prejudgment and confirm nothing reported is restricted.`,
+      });
+    }
+  }
+  if (sources.length && reliesOnSecondary(article, sources.map((s) => ({ ...s, checked: 1 })))) {
+    out.push({
+      flag_type: 'secondary_only',
+      note:
+        article.kind === 'court_update'
+          ? 'No judgment, court release or law report is listed. The article will carry a public note that it relies on secondary coverage.'
+          : 'No legislation or other primary source is listed.',
+    });
+  }
+  return out;
+}
+
+export function parseRecord(text) {
+  const items = [];
+  const problems = [];
+  String(text || '')
+    .split('\n')
+    .map((l) => l.trim())
+    .filter(Boolean)
+    .forEach((line, i) => {
+      const m = line.match(/^([A-Za-z ]+?):\s*(.+)$/);
+      const key = m ? m[1].toLowerCase().trim().replace(/\s+/g, '_') : '';
+      const alias = { alleged: 'allegation', argued: 'argument', found: 'finding', ordered: 'order', not_yet_known: 'unknown', the_law_says: 'law' };
+      const type = RECORD_TYPES[key] ? key : alias[key];
+      if (!m || !type) {
+        problems.push(`Line ${i + 1} of "The record" needs a label (Allegation, Argument, Finding, Order, Appeal, Law or Unknown) followed by a colon.`);
+        return;
+      }
+      items.push({ type, text: m[2] });
+    });
+  return { items, problems };
+}
+
+function contentProblems(article) {
+  const p = [];
+  const need = (field, label) => {
+    if (!String(article[field] || '').trim()) p.push(`${label} is empty.`);
+  };
+  need('title', 'Headline');
+  need('dek', 'Summary');
+  need('what_happened', article.kind === 'explainer' ? 'The situation' : 'What happened');
+  need('decision', article.kind === 'explainer' ? 'The general position' : 'What the court decided, or the current stage');
+  need('why_it_matters', 'Why it matters');
+  need('limits', 'Limits and unresolved questions');
+  need('author', 'Reporter or author');
+  need('topic', 'Topic');
+  if (article.title && article.title.length > 110) p.push('Headline is longer than 110 characters.');
+  if (article.dek && article.dek.length > 300) p.push('Summary is longer than 300 characters.');
+  if (article.kind === 'court_update') {
+    need('court', 'Court');
+    need('procedural_stage', 'Procedural stage');
+    const stage = STAGES[article.procedural_stage];
+    if (stage && !stage.open && !article.decision_date) p.push('Decision date is required once a case has been decided.');
+    if (article.decision_date && !/^\d{4}-\d{2}-\d{2}$/.test(article.decision_date)) p.push('Decision date must be YYYY-MM-DD.');
+    const rec = parseRecord(article.record);
+    p.push(...rec.problems);
+    if (!rec.items.length) p.push('"The record" needs at least one labelled line, so readers can tell allegations from findings and orders.');
+    if (stage?.open && rec.items.some((i) => i.type === 'finding' || i.type === 'order') && article.procedural_stage !== 'appeal_pending') {
+      p.push('The stage says nothing has been decided, but "The record" contains a finding or order. Fix one of them.');
+    }
+  }
+  if (article.image_path) {
+    if (!article.image_alt) p.push('The image needs alt text.');
+    if (!article.image_credit || !article.image_licence) p.push('The image needs a credit and a licence or permission note.');
+  }
+  return p;
+}
+
+/**
+ * Decide whether an article may move to `to`.
+ * input: { approve: boolean, note: string, scheduledFor: ISO string|'' , now: Date }
+ */
+export function checkTransition(article, sources, flags, to, input = {}) {
+  const problems = [];
+  const from = article.status;
+  if (!allowedTargets(from).includes(to)) {
+    return { ok: false, problems: [`An article cannot move from ${from} to ${to}.`] };
+  }
+  const note = String(input.note || '').trim();
+  const backwards = to === 'draft' || (from === 'published' && to === 'reviewed') || (from === 'scheduled' && to === 'reviewed');
+  if (backwards) {
+    if (!note) problems.push('Say why this is being sent back.');
+    return { ok: problems.length === 0, problems };
+  }
+
+  if (to === 'source_checked') {
+    problems.push(...contentProblems(article));
+    if (!sources.length) problems.push('Add at least one source.');
+    for (const s of sources) {
+      if (!SOURCE_TYPES[s.source_type]) problems.push(`Source "${s.title}" has no valid type.`);
+      if (!s.url && !s.note) problems.push(`Source "${s.title}" needs a URL, or a note saying where the document is held.`);
+      if (!s.checked) problems.push(`Source "${s.title}" has not been marked as read and checked.`);
+    }
+  }
+
+  if (to === 'reviewed') {
+    problems.push(...contentProblems(article));
+    const open = flags.filter((f) => !f.resolved);
+    for (const f of open) problems.push(`Unresolved check: ${f.flag_type.replace(/_/g, ' ')}.`);
+    if (!note) problems.push('Add a review note recording what was checked.');
+  }
+
+  if (to === 'scheduled' || to === 'published') {
+    if (flags.some((f) => !f.resolved)) problems.push('There are unresolved checks.');
+    if (from === 'reviewed' && !input.approve) problems.push('Publication needs explicit approval from a named person.');
+    if (from === 'scheduled' && to === 'published' && !article.approved_by) problems.push('This article has no recorded approval.');
+  }
+  if (to === 'scheduled') {
+    const when = input.scheduledFor ? new Date(input.scheduledFor) : null;
+    if (!when || Number.isNaN(when.getTime())) problems.push('Choose a publication date and time.');
+    else if (when.getTime() <= (input.now || new Date()).getTime()) problems.push('The scheduled time must be in the future.');
+  }
+  return { ok: problems.length === 0, problems };
+}
+
+/** A workshop may only be advertised as confirmed when every commercial detail is real. */
+export function checkWorkshopConfirm(w, nowDate = new Date()) {
+  const p = [];
+  if (!w.title?.trim()) p.push('Title is required.');
+  if (!w.presenter?.trim()) p.push('A confirmed presenter is required.');
+  if (!w.scope?.trim()) p.push('The scope (what is and is not covered) is required.');
+  const start = w.starts_at ? new Date(w.starts_at) : null;
+  if (!start || Number.isNaN(start.getTime())) p.push('A date and start time is required.');
+  else if (start.getTime() <= nowDate.getTime()) p.push('The date must be in the future.');
+  if (!(Number(w.duration_minutes) > 0)) p.push('Duration is required.');
+  if (w.price_cents === null || w.price_cents === undefined || w.price_cents === '' || Number(w.price_cents) < 0) p.push('A price is required (0 for a free session).');
+  if (!w.delivery?.trim() || !w.delivery_details?.trim()) p.push('Delivery arrangements are required (format, and platform or venue).');
+  if (!(Number(w.capacity) > 0)) p.push('Capacity is required.');
+  if (Number(w.price_cents) > 0 && !w.payment_url?.trim() && !w.payment_instructions?.trim()) {
+    p.push('A paid workshop needs a payment link or payment instructions.');
+  }
+  if (w.payment_url && !/^https:\/\//.test(w.payment_url)) p.push('The payment link must be an https:// address.');
+  return { ok: p.length === 0, problems: p };
+}
