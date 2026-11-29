@@ -4,6 +4,9 @@
  *   node scripts/seed.js --demo      Replace sample content used for previewing the site (visible only with DEMO_MODE=1).
  *   node scripts/seed.js --clear-demo  Remove all sample content.
  */
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { openDb, q, now } from '../src/db.js';
 import { config } from '../src/config.js';
 import * as repo from '../src/repo.js';
@@ -14,6 +17,21 @@ import { loadLibraryExplainers, SAMPLE_EXPLAINERS, SAMPLE_WORKSHOPS } from './co
 const args = new Set(process.argv.slice(2));
 openDb();
 const ACTOR = 'Seed script';
+const PHOTO_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), 'photos');
+
+/** Attach a licensed photograph from scripts/photos to an article: copied into uploads, with alt text, credit and licence. */
+function attachPhoto(articleId, photo) {
+  if (!photo || !photo.file) return;
+  const src = path.join(PHOTO_DIR, photo.file);
+  if (!fs.existsSync(src)) {
+    console.warn(`Photo not found, skipped: ${photo.file}`);
+    return;
+  }
+  const uploads = path.join(config.dataDir, 'uploads');
+  fs.mkdirSync(uploads, { recursive: true });
+  fs.copyFileSync(src, path.join(uploads, photo.file));
+  q.run('UPDATE articles SET image_path = ?, image_alt = ?, image_credit = ?, image_licence = ? WHERE id = ?', `/media/${photo.file}`, photo.alt || '', photo.credit || '', photo.licence || '', articleId);
+}
 
 function addSourcesAndFlags(id, sources = [], flags = []) {
   for (const s of sources) repo.addSource(id, s, ACTOR);
@@ -41,6 +59,7 @@ if (args.has('--example')) {
     // Author is left blank on purpose: a named person must take responsibility for each one.
     const a = repo.createArticle({ ...item.article, author: '' }, ACTOR);
     addSourcesAndFlags(a.id, item.sources, item.flags);
+    attachPhoto(a.id, item.photo);
     repo.logHistory(a.id, ACTOR, 'note', 'Drafted by software from the Lawgistics case library summary and checked against that summary. Not yet read against the judgment by a person.');
     console.log(`Draft created: /admin/articles/${a.id}  ${item.article.title}`);
   }
@@ -55,6 +74,7 @@ if (args.has('--demo')) {
   ];
   for (const item of items) {
     const a = repo.createArticle(item.article, ACTOR, { isDemo: true });
+    attachPhoto(a.id, item.photo);
     for (const s of item.sources) {
       // A library explainer's source is the library summary it was checked against, so it is recorded as checked.
       q.run('INSERT INTO sources(article_id, url, title, source_type, note, checked, checked_by, checked_at, created_at) VALUES(?,?,?,?,?,?,?,?,?)',

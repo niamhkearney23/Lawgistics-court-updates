@@ -23,6 +23,7 @@ export function loadLibraryExplainers() {
   if (!fs.existsSync(file)) return [];
   return JSON.parse(fs.readFileSync(file, 'utf8')).map((x) => ({
     article: x.article,
+    photo: x.photo || null,
     verification: x.verification || null,
     sources: [
       {
