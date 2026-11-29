@@ -3,17 +3,18 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { adminSaveBlocks } from "@/app/actions";
 import { ActionForm, SubmitButton } from "@/components/ActionForm";
-import { FinanceOverview, FinanceStatement } from "@/components/Finance";
+import { FeeOverview, FeeStatement } from "@/components/Fees";
+import { MilestoneRows } from "@/components/matters/MilestoneRows";
 import { Planner, PlannerLegend } from "@/components/WeekCalendar";
 import { WeekNav } from "@/components/WeekNav";
 import { PageHeading } from "@/components/ui/PageHeading";
 import { WeekSegments } from "@/components/ui/primitives";
 import { requireAdmin } from "@/lib/auth";
 import { cellKey, type Cell } from "@/lib/blocks.ts";
-import { fetchBlocks, fetchEvents, fetchLawyers, fetchSettings } from "@/lib/data";
+import { fetchBlocks, fetchEvents, fetchLawyers, fetchMatters, fetchMilestones, fetchSettings } from "@/lib/data";
+import { withMatters } from "@/lib/fees.ts";
 import { TIME_ZONE, formatDayMonth, formatDayMonthLong, formatWeekday, formatWeekdayLong, isoWeekNumber, klMinutes, klToday, latestMonday, parseMonday } from "@/lib/dates.ts";
 import { BLOCKS_PER_WEEK } from "@/lib/money.ts";
-import { targetPace } from "@/lib/pace.ts";
 import { summariseLawyer } from "@/lib/summary.ts";
 import { createClient } from "@/lib/supabase/server";
 import { weekOptions } from "@/lib/weeks.ts";
@@ -46,14 +47,16 @@ export default async function AdminLawyerPage({ params }: { params: Promise<{ id
   const lawyer = (await fetchLawyers(supabase)).find((l) => l.id === id);
   if (!lawyer) notFound();
 
-  const [rows, settingsRows, events] = await Promise.all([
+  const [rows, settingsRows, events, matters, milestones] = await Promise.all([
     fetchBlocks(supabase, monday, lawyer.id),
     fetchSettings(supabase, lawyer.id),
     fetchEvents(supabase, lawyer.id),
+    fetchMatters(supabase),
+    fetchMilestones(supabase),
   ]);
-  const s = summariseLawyer(lawyer, monday, rows, settingsRows, klToday(), klMinutes());
+  const today = klToday();
+  const s = summariseLawyer(lawyer, monday, rows, settingsRows, withMatters(milestones, matters), today, klMinutes());
   const picker = weekOptions(monday);
-  const pace = s.money ? targetPace(s.cells, s.money.breakEvenBlocks) : null;
   const phase = monday === picker.thisMonday ? "current" : monday > picker.thisMonday ? "future" : "past";
   const exceptions = [s.counts.missed ? `${s.counts.missed} missed` : "", s.counts.late ? `${s.counts.late} late` : ""].filter(Boolean).join(", ");
 
@@ -74,7 +77,7 @@ export default async function AdminLawyerPage({ params }: { params: Promise<{ id
       </PageHeading>
 
       <section className="section section--ink finance" aria-label="Financial overview">
-        {s.money ? <FinanceOverview money={s.money} pace={pace} phase={phase} /> : <p className="secondary">No block value or weekly cost applies to this week.</p>}
+        {s.fees ? <FeeOverview fees={s.fees} pace={s.pace} phase={phase} /> : <p className="secondary">No weekly target applies to this week.</p>}
       </section>
 
       <div className="split">
@@ -97,6 +100,19 @@ export default async function AdminLawyerPage({ params }: { params: Promise<{ id
               <PlannerLegend />
             </div>
           </section>
+
+          {s.fees && (s.fees.dueOpen.length || s.overdue.length || s.fees.completed.length) ? (
+            <section className="section" aria-labelledby="ms-heading">
+              <div className="section__head">
+                <h2 id="ms-heading">Milestones</h2>
+                <span className="section__meta">Completing one here records it for the lawyer</span>
+              </div>
+              <MilestoneRows
+                items={[...s.overdue, ...s.fees.dueOpen.filter((i) => !s.overdue.some((o) => o.id === i.id)), ...s.fees.completed]}
+                today={today}
+              />
+            </section>
+          ) : null}
 
           <section className="section" aria-labelledby="edit-heading">
             <div className="section__head">
@@ -146,13 +162,13 @@ export default async function AdminLawyerPage({ params }: { params: Promise<{ id
         </div>
 
         <aside className="split__aside">
-          {s.money && s.settings ? (
+          {s.fees && s.settings ? (
             <section className="section" aria-labelledby="statement-heading">
               <div className="section__head">
                 <h2 id="statement-heading">Statement</h2>
-                <span className="section__meta">Estimate</span>
+                <span className="section__meta">Earned</span>
               </div>
-              <FinanceStatement money={s.money} settings={s.settings} confirmed={s.counts.confirmed} />
+              <FeeStatement fees={s.fees} settings={s.settings} />
             </section>
           ) : null}
           <section className="section" aria-labelledby="activity-heading">

@@ -571,7 +571,7 @@ a.slot--due:hover { box-shadow: inset 3px 0 0 var(--lg-accent), inset 0 0 0 1px 
 @media (min-width: 1180px) {
   .setrow { grid-template-columns: 220px minmax(0, 1fr); align-items: end; padding: var(--lg-4) 0; }
   .setrow__who { align-self: center; }
-  .setrow__form { grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.4fr) auto; }
+  .setrow__form { grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(0, 1.3fr) auto; }
 }
 
 .acct { border-bottom: 1px solid var(--lg-rule); }
@@ -611,10 +611,12 @@ a.slot--due:hover { box-shadow: inset 3px 0 0 var(--lg-accent), inset 0 0 0 1px 
 .dash { display: flex; flex-direction: column; }
 .dash__col { display: contents; }
 .dash__lead { order: 1; display: grid; gap: 0; padding-bottom: var(--lg-4); min-width: 0; }
+.dash__due { order: 2; min-width: 0; }
 .dash__lead .checkin + .overdue, .dash__lead .idle + .overdue { margin-top: var(--lg-2); }
-.dash__blocks { order: 2; min-width: 0; }
-.dash__finance { order: 3; min-width: 0; }
-.dash__statement { order: 4; min-width: 0; }
+.dash__blocks { order: 3; min-width: 0; }
+.dash__finance { order: 4; min-width: 0; }
+.dash__statement { order: 5; min-width: 0; }
+.dash__earned { order: 6; min-width: 0; }
 @media (min-width: 1024px) {
   .dash { display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, 30%); column-gap: var(--lg-7); align-items: start; }
   .dash__col { display: block; min-width: 0; }
@@ -684,3 +686,83 @@ a.slot--due:hover { box-shadow: inset 3px 0 0 var(--lg-accent), inset 0 0 0 1px 
 .pace__n { font-size: var(--lg-t-48); font-weight: 500; letter-spacing: -0.045em; line-height: 1; font-variant-numeric: tabular-nums; min-width: 1ch; }
 .pace__body { display: grid; gap: 2px; min-width: 0; }
 @media (min-width: 768px) { .pace { padding-top: var(--lg-4); column-gap: var(--lg-5); } .pace__n { font-size: var(--lg-t-60); } }
+
+/* ==========================================================================
+   Matters: register, milestone lists, import
+   ========================================================================== */
+.hide-c1 { } .hide-c2 { } .hide-c3 { }
+@container (max-width: 900px) { .hide-c1 { display: none; } }
+@container (max-width: 700px) { .hide-c2 { display: none; } }
+@container (max-width: 520px) { .hide-c3 { display: none; } }
+.matterlink { display: grid; gap: 2px; padding: var(--lg-2) 0; }
+.matterlink:hover .mono { text-decoration: underline; text-underline-offset: 3px; }
+.tag { margin-left: var(--lg-2); font-size: var(--lg-t-12); font-weight: 600; letter-spacing: 0.04em; color: var(--lg-text-2); background: var(--lg-wash); padding: 1px var(--lg-2); border-radius: var(--lg-radius-s); }
+.filters { display: grid; grid-template-columns: 1fr 1fr; gap: var(--lg-3); align-items: end; padding-bottom: var(--lg-5); }
+.filters__q { grid-column: 1 / -1; }
+@media (min-width: 768px) { .filters { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr) auto; } .filters__q { grid-column: auto; } }
+.input--area { height: auto; padding: var(--lg-3); line-height: 1.5; resize: vertical; font-family: var(--lg-font-mono); font-size: var(--lg-t-13); }
+.input--file { height: auto; padding: var(--lg-3); font-size: var(--lg-t-14); }
+
+.ms-list { display: grid; container-type: inline-size; }
+.ms { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "what fee" "due act"; gap: var(--lg-1) var(--lg-3); padding: var(--lg-3) 0; border-bottom: 1px solid var(--lg-rule); align-items: center; }
+.ms:first-child { border-top: 1px solid var(--lg-text); }
+.ms__what { grid-area: what; display: grid; gap: 2px; min-width: 0; }
+.ms__no { font-size: var(--lg-t-13); color: var(--lg-text-2); }
+.ms__desc { font-weight: 500; line-height: 1.35; }
+.ms__sub { font-size: var(--lg-t-13); color: var(--lg-text-2); }
+.ms__due { grid-area: due; font-size: var(--lg-t-14); color: var(--lg-text-2); font-variant-numeric: tabular-nums; }
+.ms__fee { grid-area: fee; text-align: right; font-weight: 500; font-size: var(--lg-t-15); }
+.ms__act { grid-area: act; justify-self: end; }
+
+
+.import-preview { display: grid; gap: var(--lg-4); padding-top: var(--lg-5); border-top: 1px solid var(--lg-rule); }
+.import-issues { display: grid; gap: var(--lg-1); font-size: var(--lg-t-14); }
+.import-issues li { padding: var(--lg-2) var(--lg-3); background: var(--lg-terracotta-wash); border-left: 2px solid var(--lg-terracotta); }
+
+.matterform { display: grid; gap: var(--lg-4); }
+.matterform__actions { padding-top: var(--lg-2); }
+@media (min-width: 768px) { .matterform { grid-template-columns: 1fr 1fr; } .matterform > .field:first-of-type, .matterform > .field:nth-of-type(2) { grid-column: auto; } .matterform__actions, .matterform > .form-error, .matterform > .form-ok { grid-column: 1 / -1; } }
+.agreement { display: grid; gap: var(--lg-4); margin-top: var(--lg-5); padding-top: var(--lg-4); border-top: 1px solid var(--lg-rule); }
+.agreement__file { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--lg-3); }
+.agreement__upload { display: grid; gap: var(--lg-3); align-items: end; }
+@media (min-width: 768px) { .agreement__upload { grid-template-columns: minmax(0, 1fr) auto; } .agreement__upload .form-error, .agreement__upload .form-ok { grid-column: 1 / -1; } }
+.mse { display: grid; }
+.mse__head { display: none; }
+.mse__row { display: grid; grid-template-columns: 1fr 1fr; gap: var(--lg-3); padding: var(--lg-4) 0; border-bottom: 1px solid var(--lg-rule); align-items: end; }
+.mse__row:first-of-type { border-top: 1px solid var(--lg-text); }
+.mse__row--new { background: var(--lg-wash); margin: 0 calc(var(--lg-3) * -1); padding-left: var(--lg-3); padding-right: var(--lg-3); border-bottom: 0; }
+.mse__desc { grid-column: 1 / -1; }
+.mse__del { display: inline-flex; align-items: center; gap: var(--lg-2); min-height: var(--lg-control-touch); font-size: var(--lg-t-14); color: var(--lg-text-2); cursor: pointer; }
+.mse__del input { width: 18px; height: 18px; accent-color: var(--lg-ink); }
+@media (min-width: 900px) {
+  .mse__head { display: grid; grid-template-columns: minmax(0, 2fr) 150px 120px 150px 80px; gap: var(--lg-3); padding-bottom: var(--lg-2); }
+  .mse__row { grid-template-columns: minmax(0, 2fr) 150px 120px 150px 80px; padding: var(--lg-2) 0; }
+  .mse__row:first-of-type { border-top: 0; }
+  .mse__head + .mse__row { border-top: 1px solid var(--lg-text); }
+  .mse__desc { grid-column: auto; }
+  .mse__row .field > label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .mse__row--new .field > label[for="new_description"] { position: static; width: auto; height: auto; clip-path: none; }
+  .mse__row--new { align-items: end; }
+}
+.danger summary { cursor: pointer; font-size: var(--lg-t-14); font-weight: 500; color: var(--lg-terracotta); min-height: var(--lg-control-touch); display: inline-flex; align-items: center; list-style: none; }
+.danger summary::-webkit-details-marker { display: none; }
+.danger[open] summary { margin-bottom: var(--lg-3); }
+
+/* Target track: earned, what is still due, and the target marker. */
+.track__fill--due { background: var(--lg-planned-fill); }
+.track__legend { display: flex; gap: var(--lg-4); font-size: var(--lg-t-12); color: var(--lg-text-2); }
+.track__legend span { display: inline-flex; align-items: center; gap: 6px; }
+.sw { width: 10px; height: 10px; display: inline-block; }
+.sw--earned { background: var(--lg-ink); }
+.sw--due { background: var(--lg-planned-fill); box-shadow: inset 0 0 0 1px var(--lg-rule-strong); }
+.coverage { display: grid; margin-top: var(--lg-3); }
+.coverage li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--lg-1) var(--lg-3); align-items: baseline; padding: var(--lg-2) 0; border-bottom: 1px solid var(--lg-rule); font-size: var(--lg-t-14); }
+.coverage li:first-child { border-top: 1px solid var(--lg-text); }
+.coverage__what { min-width: 0; }
+.coverage__due { color: var(--lg-text-2); font-size: var(--lg-t-13); grid-column: 1 / 3; }
+@media (min-width: 640px) { .coverage li { grid-template-columns: 110px minmax(0, 1fr) 130px 120px; } .coverage__due { grid-column: auto; } .coverage li > .num { text-align: right; } }
+
+/* Milestone rows: four columns when the list is wide, stacked when it sits in a narrow column. */
+@container (min-width: 560px) {
+  .ms { grid-template-columns: minmax(0, 1fr) 150px 130px 150px; grid-template-areas: "what due fee act"; }
+}

@@ -2,16 +2,15 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { savePlan } from "@/app/actions";
 import { ActionForm, SubmitButton } from "@/components/ActionForm";
-import { PlanValue } from "@/components/PlanValue";
+import { PlanCoverage } from "@/components/PlanCoverage";
 import { WeekNav } from "@/components/WeekNav";
 import { PageHeading } from "@/components/ui/PageHeading";
 import { StatusLabel } from "@/components/ui/primitives";
 import { requireLawyer } from "@/lib/auth";
 import { buildWeek, cellKey, type Cell } from "@/lib/blocks.ts";
-import { slotLabel } from "@/lib/pace.ts";
-import { fetchBlocks, fetchSettings } from "@/lib/data";
+import { fetchBlocks, fetchMatters, fetchMilestones } from "@/lib/data";
 import { formatDayMonth, formatDayMonthLong, formatWeekdayLong, isoWeekNumber, klMinutes, klToday, latestMonday, parseMonday } from "@/lib/dates.ts";
-import { settingsForWeek } from "@/lib/money.ts";
+import { overdueItems, weekFees, withMatters } from "@/lib/fees.ts";
 import { createClient } from "@/lib/supabase/server";
 import { weekOptions } from "@/lib/weeks.ts";
 
@@ -23,15 +22,18 @@ export default async function PlanPage({ params }: { params: Promise<{ monday: s
   if (!monday || monday > latestMonday()) redirect("/plan");
 
   const supabase = await createClient();
-  const [rows, settingsRows] = await Promise.all([fetchBlocks(supabase, monday, profile.id), fetchSettings(supabase, profile.id)]);
-  const cells = buildWeek(monday, rows, klToday(), klMinutes());
+  const [rows, matters, milestones] = await Promise.all([fetchBlocks(supabase, monday, profile.id), fetchMatters(supabase), fetchMilestones(supabase)]);
+  const today = klToday();
+  const cells = buildWeek(monday, rows, today, klMinutes());
   const picker = weekOptions(monday);
   const editable = cells.some((c) => c.planEditable);
-  const settings = settingsForWeek(settingsRows, monday);
-  const done = cells.filter((c) => c.state === "confirmed" || c.state === "late").length;
-  const upcoming = cells.filter((c) => c.planEditable);
-  const slots = cells.map((c) => ({ key: cellKey(c.date, c.slot), label: slotLabel(c), kind: (c.state === "confirmed" || c.state === "late" ? "done" : c.planEditable ? "input" : "none") as "done" | "input" | "none" }));
-  const filledNow = upcoming.filter((c) => c.row?.planned_matter).map((c) => cellKey(c.date, c.slot));
+
+  // What the plan should be built around: milestones overdue from before, and those due this week.
+  const items = withMatters(milestones, matters);
+  const overdue = overdueItems(items, today);
+  const dueItems = [...overdue, ...weekFees(items, monday, 0).dueOpen.filter((i) => !overdue.some((o) => o.id === i.id))];
+  const doneMatters = cells.filter((c) => c.state === "confirmed" || c.state === "late").map((c) => c.row?.confirmed_matter ?? c.row?.planned_matter ?? "");
+  const initialMatters = cells.filter((c) => c.planEditable && c.row?.planned_matter).map((c) => c.row!.planned_matter!);
 
   const days: Cell[][] = [];
   for (let i = 0; i < cells.length; i += 2) days.push(cells.slice(i, i + 2));
@@ -41,16 +43,24 @@ export default async function PlanPage({ params }: { params: Promise<{ monday: s
       <PageHeading
         eyebrow={`Plan · Week ${isoWeekNumber(monday)}`}
         title={`Week of ${formatDayMonthLong(monday)}`}
-        lede="Assign an iManage matter number to each block. A block stays editable until it is confirmed or its day has passed."
+        lede="Give each block a matter, starting with the milestones that are due. A block stays editable until it is confirmed or its day has passed."
       >
         <WeekNav basePath="/week/" suffix="/plan" monday={monday} options={picker.options} prev={picker.prev} next={picker.next} />
       </PageHeading>
 
+      <datalist id="my-matters">
+        {matters
+          .filter((m) => m.status === "open")
+          .map((m) => (
+            <option key={m.id} value={m.matter_no}>
+              {m.title}
+            </option>
+          ))}
+      </datalist>
+
       <ActionForm action={savePlan} className="plan">
         <input type="hidden" name="monday" value={monday} />
-        {editable ? (
-          <PlanValue variant="ledger" done={done} initialFilled={filledNow} editable={upcoming.length} settings={settings} slots={slots} />
-        ) : null}
+        {editable ? <PlanCoverage variant="ledger" items={dueItems} doneMatters={doneMatters} initialMatters={initialMatters} today={today} /> : null}
         {days.map((pair) => (
           <div key={pair[0].date} className="plan__day" role="group" aria-labelledby={`day-${pair[0].date}`}>
             <div className="plan__legend" id={`day-${pair[0].date}`}>
@@ -70,6 +80,7 @@ export default async function PlanPage({ params }: { params: Promise<{ monday: s
                       <input
                         id={id}
                         name={id}
+                        list="my-matters"
                         className="input input--mono"
                         defaultValue={cell.row?.planned_matter ?? ""}
                         placeholder="Matter number"
@@ -92,7 +103,7 @@ export default async function PlanPage({ params }: { params: Promise<{ monday: s
         ))}
         {editable ? (
           <div className="savebar">
-            <PlanValue variant="bar" done={done} initialFilled={filledNow} editable={upcoming.length} settings={settings} slots={slots} />
+            <PlanCoverage variant="bar" items={dueItems} doneMatters={doneMatters} initialMatters={initialMatters} today={today} />
             <SubmitButton className="btn" pendingLabel="Saving">
               Save plan
             </SubmitButton>

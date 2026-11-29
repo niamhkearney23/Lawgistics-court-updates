@@ -1,15 +1,19 @@
 import type { Profile } from "./auth";
 import { buildWeek, countStates, type BlockRow, type Cell, type Counts } from "./blocks.ts";
-import { BLOCKS_PER_WEEK, computeMoney, settingsForWeek, type Money, type Settings } from "./money.ts";
+import { feePace, overdueItems, weekFees, type DueItem, type FeePace, type WeekFees } from "./fees.ts";
+import { BLOCKS_PER_WEEK, settingsForWeek, type Settings } from "./money.ts";
 
 export type LawyerSummary = {
   lawyer: Profile;
   cells: Cell[];
   counts: Counts;
   settings: Settings | null;
-  money: Money | null;
+  /** Fees earned against target. Null when no settings apply to the week. */
+  fees: WeekFees | null;
+  pace: FeePace | null;
   /** Blocks whose check-in has opened (confirmed or not). */
   elapsed: number;
+  overdue: DueItem[];
 };
 
 export function summariseLawyer(
@@ -17,56 +21,55 @@ export function summariseLawyer(
   monday: string,
   blocks: BlockRow[],
   settingsRows: Settings[],
+  items: DueItem[],
   today: string,
   nowMinutes: number,
 ): LawyerSummary {
   const cells = buildWeek(monday, blocks.filter((b) => b.lawyer_id === lawyer.id), today, nowMinutes);
   const counts = countStates(cells);
   const settings = settingsForWeek(settingsRows.filter((s) => s.lawyer_id === lawyer.id), monday);
-  const money = settings ? computeMoney(counts.confirmed, settings) : null;
+  const mine = items.filter((i) => i.lawyer_id === lawyer.id);
+  const fees = settings ? weekFees(mine, monday, settings.weekly_target) : null;
   const elapsed = cells.filter((c) => c.due || c.state === "confirmed" || c.state === "late").length;
-  return { lawyer, cells, counts, settings, money, elapsed };
+  return { lawyer, cells, counts, settings, fees, pace: fees ? feePace(fees, monday, today) : null, elapsed, overdue: overdueItems(mine, today) };
 }
 
 export type FirmTotals = {
-  /** Sum of confirmed blocks x block value. An estimate, not invoiced revenue. */
-  estimatedRevenue: number;
-  /** Sum of weekly costs. */
-  costs: number;
-  /** estimatedRevenue - costs. Negative until the firm as a whole passes break-even. */
-  profit: number;
-  /** Sum of 10 x block value: estimated revenue if every block were confirmed. */
-  fullWeekRevenue: number;
-  /** Sum of each lawyer's full-week profit target: (10 x block value) - weekly cost. */
-  fullWeekProfit: number;
+  /** Fees from milestones completed this week, across lawyers. Earned, not invoiced or collected. */
+  earned: number;
+  /** The sum of the lawyers' targets. */
+  target: number;
+  /** Still to earn: the sum of each lawyer's shortfall (a lawyer over target does not offset another). */
+  remaining: number;
+  /** Open milestones due this week, across lawyers. */
+  dueOpenFees: number;
   confirmed: number;
   late: number;
   missed: number;
   elapsed: number;
   capacity: number;
-  pastBreakEven: number;
+  reached: number;
   withSettings: number;
 };
 
 export function firmTotals(rows: LawyerSummary[]): FirmTotals {
   const t: FirmTotals = {
-    estimatedRevenue: 0, costs: 0, profit: 0, fullWeekRevenue: 0, fullWeekProfit: 0, confirmed: 0, late: 0, missed: 0,
-    elapsed: 0, capacity: rows.length * BLOCKS_PER_WEEK, pastBreakEven: 0, withSettings: 0,
+    earned: 0, target: 0, remaining: 0, dueOpenFees: 0, confirmed: 0, late: 0, missed: 0,
+    elapsed: 0, capacity: rows.length * BLOCKS_PER_WEEK, reached: 0, withSettings: 0,
   };
   for (const r of rows) {
     t.confirmed += r.counts.confirmed;
     t.late += r.counts.late;
     t.missed += r.counts.missed;
     t.elapsed += r.elapsed;
-    if (r.money) {
+    if (r.fees) {
       t.withSettings += 1;
-      t.estimatedRevenue += r.money.billed;
-      t.costs += r.money.cost;
-      t.fullWeekRevenue += r.money.fullWeekRevenue;
-      t.fullWeekProfit += r.money.fullWeekTarget;
-      if (r.money.breakEvenPercent >= 100) t.pastBreakEven += 1;
+      t.earned += r.fees.earned;
+      t.target += r.fees.target;
+      t.remaining += r.fees.remaining;
+      t.dueOpenFees += r.fees.dueOpenFees;
+      if (r.fees.reached) t.reached += 1;
     }
   }
-  t.profit = t.estimatedRevenue - t.costs;
   return t;
 }

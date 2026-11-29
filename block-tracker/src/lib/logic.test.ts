@@ -1,60 +1,12 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { computeMoney, formatRM, planProjection, settingsForWeek } from "./money.ts";
+import { formatRM, settingsForWeek, shareOf } from "./money.ts";
 import { isoWeekNumber, addDays, currentMonday, klMinutes, klToday, mondayOf, parseMonday, weekDates } from "./dates.ts";
 import { buildWeek, countStates, type BlockRow } from "./blocks.ts";
 import { assignRanks, nudge, ordinal, rankStandings } from "./standings.ts";
-import { finishPoint, targetPace } from "./pace.ts";
+import { feePace, overdueItems, planCoverage, weekFees, type DueItem } from "./fees.ts";
+import { parseDate, parseDelimited, parseDueDates, parseFee, planImport } from "./csv.ts";
 
-const std = { block_value: 1500, weekly_cost: 5000, share_percent: null };
-const kim = { block_value: 2000, weekly_cost: 5000, share_percent: null };
-
-test("money: before break-even", () => {
-  const m = computeMoney(2, std);
-  assert.equal(m.billed, 3000);
-  assert.equal(m.breakEvenPercent, 60);
-  assert.equal(m.inProfit, false);
-  assert.equal(m.remaining, 2000);
-  assert.equal(m.share, null);
-});
-
-test("money: profit and full-week target", () => {
-  const m = computeMoney(4, std);
-  assert.equal(m.breakEvenPercent, 100);
-  assert.equal(m.inProfit, true);
-  assert.equal(m.profit, 1000);
-  assert.equal(m.fullWeekTarget, 10000);
-  assert.equal(m.targetPercent, 10);
-  assert.equal(computeMoney(10, kim).profit, 15000);
-  assert.equal(computeMoney(10, kim).targetPercent, 100);
-});
-
-test("money: exactly at cost is break-even, not profit", () => {
-  const m = computeMoney(5, { block_value: 1000, weekly_cost: 5000, share_percent: 20 });
-  assert.equal(m.breakEvenPercent, 100);
-  assert.equal(m.inProfit, false);
-  assert.equal(m.share, 0);
-});
-
-test("money: blocks to break-even", () => {
-  // 5000 / 1500 = 3.33, so the fourth block passes break-even.
-  assert.equal(computeMoney(0, std).breakEvenBlocks, 4);
-  assert.equal(computeMoney(2, std).blocksToBreakEven, 2);
-  assert.equal(computeMoney(3, std).blocksToBreakEven, 1);
-  assert.equal(computeMoney(4, std).blocksToBreakEven, 0);
-  assert.equal(computeMoney(4, std).inProfit, true);
-  // 5000 / 2000 = 2.5, so the third block.
-  assert.equal(computeMoney(1, kim).blocksToBreakEven, 2);
-  // Exactly at cost: break-even reached with zero blocks to go.
-  assert.equal(computeMoney(5, { block_value: 1000, weekly_cost: 5000, share_percent: null }).blocksToBreakEven, 0);
-  assert.equal(computeMoney(0, { block_value: 0, weekly_cost: 5000, share_percent: null }).blocksToBreakEven, null);
-  assert.equal(computeMoney(0, std).fullWeekRevenue, 15000);
-});
-
-test("money: share only when set", () => {
-  assert.equal(computeMoney(6, { ...std, share_percent: 25 }).share, 1000);
-  assert.equal(formatRM(7500), "RM\u00a07,500.00");
-});
 
 test("settings: effective dating", () => {
   const rows = [{ effective_from: "2026-11-02" }, { effective_from: "2026-11-30" }];
@@ -132,61 +84,147 @@ test("standings: ordinals and the nudge line", () => {
   assert.equal(nudge(board, "Nobody", "live"), null);
 });
 
-test("plan projection: what a plan is worth if every planned block is confirmed", () => {
-  // 3 done, 1 missed, 6 upcoming of which 0 are planned: 3 x 1500 = 4500, 500 short.
-  const none = planProjection(3, 0, 6, std);
-  assert.equal(none.money.billed, 4500);
-  assert.equal(none.reached, false);
-  assert.equal(none.blocksToGo, 1);
-  assert.equal(none.breakEvenReachable, true);
-  assert.equal(none.openValue, 9000);
-  // Plan three more: 6 x 1500 = 9000, passes break-even with 4000 contribution.
-  const some = planProjection(3, 3, 3, std);
-  assert.equal(some.total, 6);
-  assert.equal(some.reached, true);
-  assert.equal(some.blocksToGo, 0);
-  assert.equal(some.money.profit, 4000);
-  assert.equal(some.openValue, 4500);
-  // Only 3 blocks left in the week and break-even needs 4: out of reach.
-  const lost = planProjection(0, 0, 3, std);
-  assert.equal(lost.breakEvenReachable, false);
-  assert.equal(lost.blocksToGo, 4);
-  // Exactly at cost counts as reached.
-  assert.equal(planProjection(0, 5, 5, { block_value: 1000, weekly_cost: 5000, share_percent: null }).reached, true);
+const item = (matter_no: string, description: string, due: string | null, fee: number, done: string | null = null): DueItem => ({
+  id: matter_no + description, matter_id: matter_no, matter_no, title: "", lawyer_id: null, description, due_date: due, fee_amount: fee, completed_on: done, source: "manual",
 });
 
-test("pace: how early the target is hit and how many blocks that frees", () => {
-  assert.equal(finishPoint([true, true, true, false, true], 4), 5);
-  assert.equal(finishPoint([true, true, false], 4), null);
-  assert.equal(finishPoint([true], 0), null);
-  const row = (date: string, slot: "AM" | "PM", over: Partial<BlockRow>): BlockRow => ({
-    id: date + slot, lawyer_id: "l", block_date: date, slot, week_start: "2026-11-30",
-    planned_matter: "M1", confirmed_matter: null, confirmed_at: null, is_late: false, ...over,
-  });
-  const done = { confirmed_matter: "M1", confirmed_at: "x" };
-  // Wed 2 Dec 13:10. Mon AM, Mon PM, Tue AM confirmed; Tue PM missed; Wed AM and PM and Thu AM planned.
-  const rows = [
-    row("2026-11-30", "AM", done), row("2026-11-30", "PM", done), row("2026-12-01", "AM", done), row("2026-12-01", "PM", {}),
-    row("2026-12-02", "AM", {}), row("2026-12-02", "PM", {}), row("2026-12-03", "AM", {}),
+test("fees: a week's earned figure, what is still due, and the gap", () => {
+  const sadya = [
+    item("KL-20301", "Defence filed", "2026-11-30", 3000, "2026-11-30"),
+    item("KL-20301", "Discovery list", "2026-12-03", 2000),
+    item("KL-20276", "Mediation", "2026-12-01", 2500, "2026-12-01"),
+    item("KL-20276", "Settlement", "2026-12-04", 3000),
+    item("KL-20344", "Opinion", "2026-12-03", 4000),
+    item("KL-20255", "Demand letter", "2026-11-24", 1500, "2026-11-24"), // last week
   ];
-  const cells = buildWeek("2026-11-30", rows, "2026-12-02", 13 * 60);
-  // Break-even takes 4 blocks (1,500 against 5,000).
-  const pace = targetPace(cells, 4)!;
-  assert.equal(pace.reached, null);
-  assert.deepEqual(pace.projected, { index: 5, label: "Wed AM", freed: 5 });
-  assert.equal(pace.missing, 0);
-  // Confirm Tue PM late and Wed AM: reached on block 4, Tue PM, freeing 6.
-  const later = buildWeek("2026-11-30", [
-    ...rows.slice(0, 3), row("2026-12-01", "PM", { ...done, is_late: true }), row("2026-12-02", "AM", done), ...rows.slice(5),
-  ], "2026-12-02", 13 * 60);
-  assert.deepEqual(targetPace(later, 4)!.reached, { index: 4, label: "Tue PM", freed: 6 });
-  // Kimberley needs 3 blocks and has them by Tue AM: 7 free.
-  assert.deepEqual(targetPace(cells, 3)!.reached, { index: 3, label: "Tue AM", freed: 7 });
-  // Too little planned to show a finish point.
-  const sparse = buildWeek("2026-11-30", rows.slice(0, 2), "2026-12-02", 13 * 60);
-  const none = targetPace(sparse, 4)!;
-  assert.equal(none.projected, null);
-  assert.equal(none.missing, 2);
-  assert.equal(targetPace(cells, null), null);
-  assert.equal(targetPace(cells, 11), null);
+  const w = weekFees(sadya, "2026-11-30", 10000);
+  assert.equal(w.earned, 5500);
+  assert.equal(w.remaining, 4500);
+  assert.equal(w.percent, 55);
+  assert.equal(w.reached, false);
+  assert.equal(w.dueOpenFees, 9000);
+  assert.equal(w.potential, 14500);
+  assert.equal(w.gap, 0);
+  assert.deepEqual(w.dueOpen.map((i) => i.description), ["Discovery list", "Opinion", "Settlement"]);
+  // Last week is its own week.
+  assert.equal(weekFees(sadya, "2026-11-23", 10000).earned, 1500);
+  // A Saturday completion belongs to the week just ended.
+  assert.equal(weekFees([item("A", "x", "2026-12-04", 500, "2026-12-05")], "2026-11-30", 1000).earned, 500);
+  // Over target.
+  const over = weekFees([item("A", "x", null, 12000, "2026-12-01")], "2026-11-30", 10000);
+  assert.equal(over.reached, true);
+  assert.equal(over.over, 2000);
+  assert.equal(over.percent, 100);
+});
+
+test("fees: blocks freed by reaching the target early (day level)", () => {
+  const monday = "2026-11-30";
+  const today = "2026-12-02";
+  // Chyi: 5,000 on Monday and 6,000 on Tuesday reaches 10,000 on Tuesday, leaving Wed to Fri: 6 blocks.
+  const chyi = weekFees([item("A", "a", "2026-11-30", 5000, "2026-11-30"), item("B", "b", "2026-12-01", 6000, "2026-12-01")], monday, 10000);
+  const reached = feePace(chyi, monday, today).reachedOn!;
+  assert.deepEqual([reached.label, reached.freed], ["Tue", 6]);
+  // Sadya: 5,500 earned; 2,000 + 4,000 due Thursday takes her over: Thursday, leaving Friday: 2 blocks.
+  const sadya = weekFees([
+    item("A", "a", "2026-11-30", 3000, "2026-11-30"), item("B", "b", "2026-12-01", 2500, "2026-12-01"),
+    item("C", "c", "2026-12-03", 2000), item("D", "d", "2026-12-03", 4000), item("E", "e", "2026-12-04", 3000),
+  ], monday, 10000);
+  const p = feePace(sadya, monday, today);
+  assert.equal(p.reachedOn, null);
+  assert.deepEqual([p.projectedOn!.label, p.projectedOn!.freed], ["Thu", 2]);
+  // Kimberley (15,000): only Friday's milestone gets her there: nothing left over.
+  const kim = weekFees([
+    item("A", "a", "2026-12-01", 6000, "2026-12-01"), item("B", "b", "2026-12-02", 5000, "2026-12-02"),
+    item("C", "c", "2026-12-03", 3000), item("D", "d", "2026-12-04", 2500),
+  ], monday, 15000);
+  assert.deepEqual([feePace(kim, monday, today).projectedOn!.label, feePace(kim, monday, today).projectedOn!.freed], ["Fri", 0]);
+  // An overdue item can only be done from today, so it cannot finish the week earlier than today.
+  const late = weekFees([item("A", "a", "2026-12-01", 10000)], monday, 10000);
+  assert.equal(feePace(late, monday, today).projectedOn!.label, "Wed");
+  // Not enough due: no finish day, and the gap says how far short.
+  const ferhat = weekFees([item("A", "a", "2026-12-01", 1000), item("B", "b", "2026-12-02", 2000), item("C", "c", "2026-12-03", 1500)], monday, 10000);
+  assert.equal(feePace(ferhat, monday, today).projectedOn, null);
+  assert.equal(ferhat.gap, 5500);
+  assert.deepEqual(overdueItems(ferhat.dueOpen, today).map((i) => i.description), ["a"]);
+});
+
+test("fees: which due milestones the plan gives a block to", () => {
+  const due = [item("KL-20301", "Discovery", "2026-12-03", 2000), item("KL-20344", "Opinion", "2026-12-03", 4000)];
+  const c = planCoverage(due, ["kl-20301", "KL-20276", ""]);
+  assert.deepEqual(c.covered.map((i) => i.matter_no), ["KL-20301"]);
+  assert.deepEqual(c.uncovered.map((i) => i.matter_no), ["KL-20344"]);
+  assert.equal(c.uncoveredFees, 4000);
+});
+
+test("import: dates, fees and delimiters from a Core Matter export", () => {
+  assert.equal(parseDate("2026-12-03"), "2026-12-03");
+  assert.equal(parseDate("3/12/2026"), "2026-12-03"); // day first
+  assert.equal(parseDate("03-12-26"), "2026-12-03");
+  assert.equal(parseDate("3 Dec 2026"), "2026-12-03");
+  assert.equal(parseDate("3-Dec-26"), "2026-12-03");
+  assert.equal(parseDate("31/02/2026"), null);
+  assert.equal(parseDate("12/13/2026"), null);
+  assert.equal(parseDate("soon"), null);
+  assert.equal(parseFee("RM 1,500.00"), 1500);
+  assert.equal(parseFee(""), null);
+  assert.equal(parseFee("1500"), 1500);
+  assert.equal(parseFee("abc"), undefined);
+  assert.deepEqual(parseDelimited('a\tb\n"x, y"\t"say ""hi"""\n'), [["a", "b"], ["x, y", 'say "hi"']]);
+  assert.deepEqual(parseDelimited("a;b\n1;2"), [["a", "b"], ["1", "2"]]);
+});
+
+test("import: reads rows by header name and says what it cannot read", () => {
+  const text = [
+    "File No\tTitle\tClient\tFee Earner\tDeadline\tDue Date\tFee",
+    "KL-100\tTan v Lim\tTan\tSadya\tDefence filed\t3/12/2026\tRM 3,000",
+    "KL-100\tTan v Lim\tTan\tSadya\tDiscovery\t10/12/2026\t",
+    "\t\t\t\tNo matter\t3/12/2026\t",
+    "KL-101\t\t\t\tBad date\tsoon\t",
+  ].join("\n");
+  const parsed = parseDueDates(text);
+  assert.equal(parsed.headerError, null);
+  assert.equal(parsed.rows.length, 4);
+  assert.deepEqual(
+    [parsed.rows[0].matter_no, parsed.rows[0].description, parsed.rows[0].due_date, parsed.rows[0].fee, parsed.rows[0].lawyer],
+    ["KL-100", "Defence filed", "2026-12-03", 3000, "Sadya"],
+  );
+  assert.equal(parsed.rows[1].fee, null);
+  assert.deepEqual(parsed.rows[2].errors, ["No matter number"]);
+  assert.match(parsed.rows[3].errors[0], /not day\/month\/year/);
+  const missing = parseDueDates("File No\tTitle\nKL-1\tx");
+  assert.match(missing.headerError!, /Missing columns: due date, description/);
+  assert.match(parseDueDates("only a header").headerError!, /header row and at least one data row/);
+});
+
+test("import: a plan that is safe to run twice", () => {
+  const parsed = parseDueDates(
+    [
+      "Matter\tFee Earner\tTitle\tDescription\tDue Date\tFee",
+      "KL-100\tsadya\tTan v Lim\tDefence filed\t3/12/2026\t3000",
+      "kl-100\t\t\tDiscovery\t10/12/2026\t",
+      "KL-200\tNobody\tNew file\tOpinion\t4/12/2026\t1000",
+      "KL-200\tNobody\tNew file\tOpinion\t4/12/2026\t1000",
+      "KL-300\t\t\tBad\tsoon\t",
+    ].join("\n"),
+  );
+  const matters = [{ id: "m1", matter_no: "KL-100" }];
+  const existing = [{ matter_id: "m1", description: "Defence filed", due_date: "2026-12-03" }];
+  const lawyers = [{ id: "u1", display_name: "Sadya" }];
+  const plan = planImport(parsed.rows, matters, existing, lawyers);
+  assert.equal(plan.duplicates, 2); // Defence filed already there; the second Opinion row repeats the first
+  assert.deepEqual(plan.newMilestones.map((m) => m.description), ["Discovery", "Opinion"]);
+  assert.deepEqual(plan.newMatters, [{ matter_no: "KL-200", title: "New file", client: null, lawyer_id: null }]);
+  assert.deepEqual(plan.unknownLawyers, ["Nobody"]);
+  assert.equal(plan.invalid.length, 1);
+  assert.equal(plan.existingMatters, 1);
+  // A new matter named with a known lawyer is assigned to them.
+  const assigned = planImport(parseDueDates("Matter\tLawyer\tDescription\tDue Date\nKL-9\tSADYA\tx\t2026-12-03").rows, [], [], lawyers);
+  assert.equal(assigned.newMatters[0].lawyer_id, "u1");
+});
+
+test("money: formatting, effective dating and share", () => {
+  assert.equal(formatRM(7500), "RM\u00a07,500.00");
+  assert.equal(shareOf(8000, 5000, 20), 600);
+  assert.equal(shareOf(3000, 5000, 20), 0); // below cost: no share
+  assert.equal(shareOf(8000, 5000, null), null);
 });

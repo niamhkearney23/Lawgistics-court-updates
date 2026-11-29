@@ -75,6 +75,7 @@ for (const u of users) {
       effective_from: currentMonday(),
       block_value: u.block_value,
       weekly_cost: u.weekly_cost,
+      weekly_target: u.weekly_target ?? 10000,
       share_percent: null,
     });
     if (settingsError) {

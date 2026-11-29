@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { CheckInHero, OverdueCheckIns } from "@/components/CheckIn";
-import { FinanceOverview, FinanceStatement } from "@/components/Finance";
+import { FeeOverview, FeeStatement } from "@/components/Fees";
+import { MilestoneRows } from "@/components/matters/MilestoneRows";
 import { Planner, PlannerLegend } from "@/components/WeekCalendar";
 import { WeekNav } from "@/components/WeekNav";
 import { PageHeading } from "@/components/ui/PageHeading";
@@ -10,10 +11,10 @@ import { WeekSegments } from "@/components/ui/primitives";
 import { requireLawyer } from "@/lib/auth";
 import { buildWeek, cellKey, countStates } from "@/lib/blocks.ts";
 import { checkInQueue } from "@/lib/checkin.ts";
-import { targetPace } from "@/lib/pace.ts";
-import { fetchBlocks, fetchSettings } from "@/lib/data";
+import { fetchBlocks, fetchMatters, fetchMilestones, fetchSettings } from "@/lib/data";
 import { formatDayMonthLong, formatLongDate, greeting, isoWeekNumber, klMinutes, klToday, latestMonday, parseMonday } from "@/lib/dates.ts";
-import { BLOCKS_PER_WEEK, computeMoney, settingsForWeek } from "@/lib/money.ts";
+import { feePace, overdueItems, weekFees, withMatters } from "@/lib/fees.ts";
+import { BLOCKS_PER_WEEK, settingsForWeek } from "@/lib/money.ts";
 import { createClient } from "@/lib/supabase/server";
 import { weekOptions } from "@/lib/weeks.ts";
 
@@ -25,9 +26,11 @@ export default async function WeekPage({ params }: { params: Promise<{ monday: s
   if (!monday || monday > latestMonday()) redirect("/week");
 
   const supabase = await createClient();
-  const [rows, settingsRows] = await Promise.all([
+  const [rows, settingsRows, matters, milestones] = await Promise.all([
     fetchBlocks(supabase, monday, profile.id),
     fetchSettings(supabase, profile.id),
+    fetchMatters(supabase),
+    fetchMilestones(supabase),
   ]);
 
   const today = klToday();
@@ -35,18 +38,23 @@ export default async function WeekPage({ params }: { params: Promise<{ monday: s
   const cells = buildWeek(monday, rows, today, now);
   const counts = countStates(cells);
   const settings = settingsForWeek(settingsRows, monday);
-  const money = settings ? computeMoney(counts.confirmed, settings) : null;
+  const items = withMatters(milestones, matters);
+  const fees = settings ? weekFees(items, monday, settings.weekly_target) : null;
+  const pace = fees ? feePace(fees, monday, today) : null;
   const picker = weekOptions(monday);
   const isThisWeek = monday === picker.thisMonday;
   const isFuture = monday > picker.thisMonday;
-  const queue = checkInQueue(cells, today, now);
-  const pace = money ? targetPace(cells, money.breakEvenBlocks) : null;
   const phase = isThisWeek ? "current" : isFuture ? "future" : "past";
+  const queue = checkInQueue(cells, today, now);
   const unplanned = cells.filter((c) => c.state === "empty").length;
   const canPlan = cells.some((c) => c.planEditable);
   const hasLead = isThisWeek || queue.overdue.length > 0;
   const perfect = counts.confirmed === BLOCKS_PER_WEEK && counts.late === 0;
   const exceptions = [counts.missed ? `${counts.missed} missed` : "", counts.late ? `${counts.late} late` : ""].filter(Boolean).join(", ");
+
+  // What to do: anything overdue from earlier, then what is due this week.
+  const overdue = overdueItems(items, today);
+  const dueList = phase === "past" ? [] : [...overdue, ...(fees?.dueOpen ?? []).filter((i) => !overdue.some((o) => o.id === i.id))];
 
   return (
     <main className="page">
@@ -63,10 +71,22 @@ export default async function WeekPage({ params }: { params: Promise<{ monday: s
         <div className="dash__col">
           <section className="section section--ink dash__finance finance" aria-labelledby="finance-heading">
             <h2 id="finance-heading" className="visually-hidden">
-              Financial overview
+              Fees against target
             </h2>
-            {money ? <FinanceOverview money={money} pace={pace} phase={phase} /> : <p className="secondary">No block value or weekly cost applies to this week.</p>}
+            {fees ? <FeeOverview fees={fees} pace={pace} phase={phase} /> : <p className="secondary">No weekly target applies to this week.</p>}
           </section>
+
+          {phase !== "past" ? (
+            <section className="section dash__due" aria-labelledby="due-heading">
+              <div className="section__head">
+                <h2 id="due-heading">Due{overdue.length ? " and overdue" : " this week"}</h2>
+                <Link className="link" href="/matters">
+                  All matters
+                </Link>
+              </div>
+              <MilestoneRows items={dueList} today={today} empty="Nothing is due. Check Matters for what is coming up." />
+            </section>
+          ) : null}
 
           <section className="section dash__blocks" aria-labelledby="blocks-heading">
             <div className="section__head">
@@ -83,7 +103,9 @@ export default async function WeekPage({ params }: { params: Promise<{ monday: s
                   <span>
                     <strong>{counts.confirmed}</strong> of {BLOCKS_PER_WEEK} confirmed
                   </span>
-                  <span className={perfect ? "is-positive" : undefined} style={perfect ? { fontWeight: 500 } : undefined}>{perfect ? "Perfect week" : exceptions}</span>
+                  <span className={perfect ? "is-positive" : undefined} style={perfect ? { fontWeight: 500 } : undefined}>
+                    {perfect ? "Perfect week" : exceptions}
+                  </span>
                 </p>
                 <WeekSegments cells={cells} />
               </div>
@@ -105,13 +127,21 @@ export default async function WeekPage({ params }: { params: Promise<{ monday: s
               <OverdueCheckIns blocks={queue.overdue} />
             </div>
           ) : null}
-          {money && settings ? (
+          {fees && settings ? (
             <section className="section dash__statement" aria-labelledby="statement-heading">
               <div className="section__head">
                 <h2 id="statement-heading">Statement</h2>
-                <span className="section__meta">Estimate</span>
+                <span className="section__meta">Earned</span>
               </div>
-              <FinanceStatement money={money} settings={settings} confirmed={counts.confirmed} />
+              <FeeStatement fees={fees} settings={settings} />
+            </section>
+          ) : null}
+          {fees && fees.completed.length ? (
+            <section className="section dash__earned" aria-labelledby="earned-heading">
+              <div className="section__head">
+                <h2 id="earned-heading">Completed this week</h2>
+              </div>
+              <MilestoneRows items={fees.completed} today={today} />
             </section>
           ) : null}
         </div>

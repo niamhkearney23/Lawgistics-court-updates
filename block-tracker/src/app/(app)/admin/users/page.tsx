@@ -112,6 +112,10 @@ export default async function AdminUsersPage() {
             </div>
             <div className="plan__slots">
               <div className="field">
+                <label htmlFor="new-wt">Weekly target (RM)</label>
+                <input id="new-wt" name="weekly_target" className="input num" inputMode="decimal" defaultValue="10000" />
+              </div>
+              <div className="field">
                 <label htmlFor="new-bv">Block value (RM)</label>
                 <input id="new-bv" name="block_value" className="input num" inputMode="decimal" defaultValue="1500" />
               </div>
@@ -120,7 +124,7 @@ export default async function AdminUsersPage() {
                 <input id="new-wc" name="weekly_cost" className="input num" inputMode="decimal" defaultValue="5000" />
               </div>
             </div>
-            <span className="field__hint">Block value and weekly cost apply to lawyer accounts only.</span>
+            <span className="field__hint">Target, block value and weekly cost apply to lawyer accounts only.</span>
             <div>
               <SubmitButton className="btn" pendingLabel="Creating">Create account</SubmitButton>
             </div>

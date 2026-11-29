@@ -1,6 +1,6 @@
 # Block Tracker
 
-Weekly block tracking and break-even reporting for a five-lawyer firm. By Thomas Philip.
+Weekly block planning and fee tracking for a five-lawyer firm. By Thomas Philip.
 
 - Next.js (App Router, TypeScript), Supabase (auth and Postgres with row level security), Netlify.
 - Mobile first. Timezone Asia/Kuala_Lumpur. Currency RM.
@@ -8,21 +8,34 @@ Weekly block tracking and break-even reporting for a five-lawyer firm. By Thomas
 
 ## How it works
 
+The measure is fees earned against a weekly target, per lawyer. Fees come from fee agreements, one per matter,
+split into milestones. No single matter takes the whole week.
+
 | Thing | Rule |
 |---|---|
-| Plan | Each lawyer assigns an iManage matter number to each block. Editable until the block is confirmed or its day has passed. |
-| Check-in | AM opens at 12:00, PM at 17:00 (Kuala Lumpur). Pre-filled from the plan: one tap to confirm, or change the matter first. |
-| States | Planned, confirmed, missed. A block is missed if it is not confirmed by the end of its day. |
-| Late | A missed block can still be confirmed. It then counts as billed and is flagged late. |
-| Billed | Confirmed blocks x block value (late confirmations included). |
-| Break-even | Billed / weekly cost, capped at 100%. |
-| Profit | Billed - weekly cost, shown once billed exceeds cost. |
-| Full-week target | (10 x block value) - weekly cost. |
-| Share | Shown only when `share_percent` is set for that lawyer. |
-| Settings | Effective-dated. A change applies from the Monday chosen; earlier weeks keep their figures. |
+| Matter | A file with an iManage matter number, a lawyer, and (optionally) its fee agreement PDF. |
+| Milestone | A stage of a matter: description, due date (from Core Matter), fee amount (from the fee agreement), completed date. A fee of 0 is a plain deadline. |
+| Fees earned | The fee of a milestone counts in the Monday to Sunday week (Kuala Lumpur) in which it is marked complete. Earned is not invoiced and not collected. |
+| Weekly target | Set per lawyer by admin in Settings, effective-dated. Seeded at RM 10,000 for four lawyers and RM 15,000 for Kimberley. Weekly cost (RM 5,000) is kept for reference. |
+| Pace | Day-level: if the target is reached on Tuesday, Wednesday to Friday (6 blocks) are free. Before it is reached, the same sum runs on every open milestone due this week. |
+| Plan | Each lawyer gives each block a matter number. The plan page shows which milestones due have a block. Editable until the block is confirmed or its day has passed. |
+| Check-in | AM opens at 12:00, PM at 17:00. Pre-filled from the plan: one tap to confirm, or change the matter first. |
+| States | Planned, confirmed, missed. Missed if not confirmed by the end of its day; can still be confirmed, then flagged late. |
+| Undo | A lawyer can reopen a milestone completed the same day. After that only admin can. |
 
 Check-in times are set in two places that must agree: `CHECK_IN_OPENS` in `src/lib/dates.ts`
-and `block_opens_at` in the migration.
+and `block_opens_at` in the migration. Revenue is no longer derived from blocks; `block_value` stays in settings for reference only.
+
+## Getting due dates and fees in
+
+1. **Fee agreement.** Admin opens a matter, uploads the PDF (max 5 MB, PDF only) and types each stage with its fee.
+   iManage is not connected, so the agreement is stored privately in Supabase Storage (`fee-agreements`) and the matter can carry an iManage reference.
+2. **Due dates.** Admin adds milestones by form, or imports from Core Matter at `/admin/import`: paste rows or choose a CSV, then Preview, then Import.
+   Export from Core Matter as CSV (save Excel as CSV first).
+   - Required columns: matter, due, description. Optional: title, client, lawyer, fee.
+   - Common header names are matched (for example "Matter No", "Due Date", "Stage", "Fee", "Fee Earner").
+   - Dates are day/month/year or yyyy-mm-dd. Fees accept `RM 1,500`.
+   - Importing again does not duplicate: matter number, due date and description identify a row. Rows with an unknown lawyer are reported, not guessed.
 
 ## Access
 
@@ -38,12 +51,12 @@ and `block_opens_at` in the migration.
 
 1. **Supabase project.** Create one, then in Authentication > Sign In / Providers turn off
    "Allow new users to sign up" and keep the Email provider on.
-2. **Schema.** Run `supabase/migrations/0001_init.sql`, then `supabase/migrations/0002_standings.sql`, in the SQL editor.
+2. **Schema.** Run `supabase/migrations/0001_init.sql`, `0002_standings.sql`, then `0003_matters.sql` in the SQL editor, in that order. `0003` also creates the private `fee-agreements` bucket.
 3. **Environment.** Copy `.env.example` to `.env.local` and fill in the project URL, anon key and
    service role key.
 4. **Accounts.** Copy `scripts/seed-users.example.json` to `scripts/seed-users.json`, replace the
    email addresses, then run `npm run seed`. It creates the admin and the five lawyers with
-   their block value and weekly cost, and prints a temporary password for each once.
+   their weekly target (and block value and weekly cost), and prints a temporary password for each once.
    `seed-users.json` is git-ignored.
 5. **Run.** `npm install`, then `npm run dev`.
 
@@ -59,49 +72,22 @@ and `block_opens_at` in the migration.
 | Route | Who | Purpose |
 |---|---|---|
 | `/login` | all | Sign in |
-| `/week/[monday]` | lawyer | Dashboard: greeting, weekly completion ring, current check-in, overdue check-ins (collapsed), five-day calendar, financial performance, week navigation |
+| `/week/[monday]` | lawyer | Dashboard: fees earned against target, pace, check-in, due milestones with Mark complete, blocks, statement |
 | `/week/[monday]/plan` | lawyer | Weekly plan |
 | `/check-in` | lawyer | Focused check-in: one tap to confirm the planned matter, or change it first |
 | `/account` | all | Profile, change password, sign out |
 | `/standings/[monday]` | all | Friendly firm leaderboard (see below) |
 | `/admin/week/[monday]` | admin | Firm overview: KPIs, block heatmap, performance table, needs-attention panel |
 | `/admin/lawyers/[id]/[monday]` | admin | One lawyer: calendar, finances, block corrections, audit activity |
-| `/admin/settings` | admin | Block value, weekly cost, share percent |
+| `/matters` | lawyer | Own matters, due milestones, fee agreement download |
+| `/admin/matters` | admin | Register of matters; add, edit, upload agreements, milestones |
+| `/admin/import` | admin | Import due dates from Core Matter (CSV or paste) |
+| `/admin/settings` | admin | Weekly target, weekly cost, block value, share percent |
 | `/admin/users` | admin | Create accounts, reset passwords, deactivate |
 
 `/week`, `/plan`, `/admin` and `/admin/lawyers/[id]` redirect to the current week.
 Both roles get a slim ink sidebar from tablet width (collapsible, and the choice is remembered) and a bottom tab bar on phones.
 Every admin route is gated in `src/app/(app)/admin/layout.tsx`, so a non-admin receives a server redirect before anything renders.
-
-## Plan value (prioritising the week)
-
-The Plan page shows what the plan is worth as the lawyer fills it in, so the best use of the 10 blocks comes first.
-Everything is derived from the block value and weekly cost already in settings; there is no new data and no schema change.
-
-| Figure | Meaning |
-|---|---|
-| Projected revenue | (blocks done + blocks planned) x block value, if every planned block is confirmed |
-| Projected contribution / Short of break-even | Projected revenue less weekly cost; before break-even it shows the shortfall and how many more blocks are needed |
-| Still open | Upcoming blocks with no matter yet, and what they are worth if filled (open x block value) |
-
-Missed blocks are gone and count for nothing. If break-even can no longer be reached with the blocks left, the page says so.
-It is a projection, never billing, and is labelled that way. On phones the matter fields come first and a one-line version
-sits beside the Save button; the full summary follows the days. The calculation is `planProjection` in `src/lib/money.ts`.
-
-## Pace: reaching the target early frees up the week
-
-The aim of the week is to hit break-even early, so the rest of the week is free. If break-even takes 4 blocks and the
-fourth is confirmed on Tuesday PM (block 4 of 10), the 6 blocks after it are free.
-
-- **Blocks to target** is `ceil(weekly cost / block value)`: 4 for RM 1,500 blocks, 3 for Kimberley's RM 2,000 blocks.
-- **Where it was reached** is the block, in week order from Monday AM, at which the running count of confirmed blocks
-  hits that number. **Blocks free** is the number of blocks after it. Missed blocks never count.
-- **Projected:** if the target has not been reached yet, the same calculation runs over confirmed plus planned blocks,
-  and is shown as "Free on plan". On the Plan page it updates live as matter numbers are typed.
-- Past weeks are worded in the past tense ("That left 6 blocks free").
-
-"The target" here is break-even. The full-week profit target needs all 10 blocks by definition, so it can never free any.
-The calculation is `targetPace` in `src/lib/pace.ts`.
 
 ## Standings (healthy competition)
 
@@ -111,32 +97,30 @@ A firm leaderboard, built to be friendly rather than a podium. It is a ruled lis
 - **Confirmed on the day:** blocks confirmed without lateness this week, out of 10. A late confirmation still bills,
   but does not count here. Ties share a place (1, 2, 2, 4). A streak is a run of consecutive weeks with all 10
   confirmed on the day.
-- **Break-even progress:** each lawyer's progress towards their own break-even. **Admin only.**
+- **Fees earned:** each lawyer's fees against their own target. **Admin only.**
 
 **What lawyers can see about each other:** a name, a count out of 10 and a streak, and nothing else. No money, no matter
 numbers, and nothing that separates a late block from a missed one. This is enforced in the database, not the page:
 lawyers still cannot read colleagues' rows. They call `standings(week)` (migration `0002`), a security-definer function
 that returns exactly `lawyer_id, display_name, on_time, streak_weeks` for active lawyers, and refuses anonymous callers.
-Admin sees both boards. To show the break-even board to lawyers too, it would need its own function.
+Admin sees both boards. To show the fees board to lawyers too, it would need its own function.
 
 ## How money is labelled
 
-All figures come from confirmed blocks, so the interface calls them estimates everywhere.
-The app holds no invoicing or payment data and never presents these numbers as billed or collected.
+Fees are earned when a milestone is completed. The app holds no invoicing or payment data and never presents them as invoiced or collected.
 
 | Label in the app | Calculation |
 |---|---|
-| Estimated revenue | Confirmed blocks x block value |
-| Operating costs | Weekly cost; firm-wide it is the sum across lawyers |
-| Break-even | Estimated revenue / weekly cost, capped at 100% |
-| Blocks to break-even | ceil(weekly cost / block value) - confirmed blocks, floored at 0. Display only; derived from the same two settings |
-| Estimated contribution (lawyer view) | Estimated revenue - weekly cost, shown once revenue exceeds cost; before that the row reads "To break-even" |
-| Estimated contribution (admin table) | The same subtraction, shown signed so lawyers can be compared before break-even |
-| Estimated contribution (firm) | Sum of estimated revenue - sum of weekly costs; negative until the firm passes break-even |
-| Blocks confirmed (firm) | Confirmed blocks against blocks whose check-in has opened so far |
+| Fees earned | Sum of fees of milestones completed in the week |
+| Target | The lawyer's weekly target on that week |
+| To go | Target less earned, floored at 0 |
+| Due this week | Open milestones due in the week (and overdue ones), not yet earned |
+| Overdue | Open milestones with a due date before today |
+| Firm | Sum across lawyers; "n of 5 reached" counts lawyers at or over their own target |
 
-The break-even track draws estimated revenue on a scale from RM 0 to full-week revenue (10 x block value),
-with a marker at weekly cost. Revenue past the marker is drawn in the success tone.
+Matter access is enforced in Postgres: lawyers read only their own matters and milestones and complete them only through
+`complete_milestone`. Agreement PDFs are read through a server route that checks the matter first.
+Every milestone change is recorded in `milestone_events` (admin only).
 
 ## Thomas Philip design system
 
@@ -198,9 +182,9 @@ and components read only tokens.
 
 ### Components
 
-- `src/components/ui`: `Wordmark`, `PageHeading`, `Money`, `Progress`, `WeekSegments`, `BreakEvenTrack`, `Avatar`, `StatusLabel`, toasts, skeletons.
+- `src/components/ui`: `Wordmark`, `PageHeading`, `Money`, `Progress`, `WeekSegments`, `TargetTrack`, `Avatar`, `StatusLabel`, toasts, skeletons.
 - `src/components/shell`: `AppShell`, sidebar and tab bar.
-- `src/components`: `Planner`, `CheckInHero`, `FinanceOverview`, `FinanceStatement`.
+- `src/components`: `Planner`, `CheckInHero`, `FeeOverview`, `FeeStatement`, `PlanCoverage`.
 - A new product passes its own name to `Wordmark` and its own items to `AppShell`.
 
 ## Checks

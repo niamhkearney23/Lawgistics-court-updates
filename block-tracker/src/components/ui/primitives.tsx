@@ -79,49 +79,46 @@ export function WeekSegments({ cells }: { cells: Cell[] }) {
 }
 
 /**
- * Estimated revenue against cost on a full-week scale. The marker is break-even;
- * anything past it is drawn in the success tone.
+ * Fees earned against the weekly target, with what is still due this week shown as a lighter
+ * stretch after it. The marker is the target; earned beyond it is drawn in the success tone.
  */
-export function BreakEvenTrack({
-  revenue,
-  cost,
-  fullWeek,
-  fullWeekProfit,
-}: {
-  revenue: number;
-  cost: number;
-  /** Full-week estimated revenue: sets the scale of the track. */
-  fullWeek: number;
-  /** Full-week profit target, named at the right-hand end (revenue less cost). */
-  fullWeekProfit: number;
-}) {
-  const scale = Math.max(fullWeek, cost, revenue, 1);
+export function TargetTrack({ earned, dueOpen, target }: { earned: number; dueOpen: number; target: number }) {
+  const scale = Math.max(target, earned + dueOpen, 1);
   const pct = (n: number) => Math.max(0, Math.min(100, (n / scale) * 100));
-  const marker = pct(cost);
-  const below = pct(Math.min(revenue, cost));
-  const over = pct(revenue) - marker;
+  const marker = pct(target);
+  const e = pct(earned);
+  const base = Math.min(e, marker);
+  const over = Math.max(e - marker, 0);
+  const due = Math.max(pct(earned + dueOpen) - e, 0);
   const nearEnd = marker > 68;
   const nearStart = marker < 32;
   return (
     <div
       className="track"
       role="img"
-      aria-label={`Estimated revenue ${formatRMShort(revenue)}. Break-even at ${formatRMShort(cost)}. Full-week profit target ${formatRMShort(fullWeekProfit)}.`}
+      aria-label={`Fees earned ${formatRMShort(earned)} of a ${formatRMShort(target)} target. A further ${formatRMShort(dueOpen)} is due this week.`}
     >
       <div className="track__bar">
-        <div className="track__fill" style={{ width: `${below}%`, borderRadius: over > 0 ? "999px 0 0 999px" : undefined }} />
+        <div className="track__fill" style={{ width: `${base}%`, borderRadius: 0 }} />
         {over > 0 ? <div className="track__fill track__fill--over" style={{ left: `${marker}%`, width: `${over}%` }} /> : null}
+        {due > 0 ? <div className="track__fill track__fill--due" style={{ left: `${e}%`, width: `${due}%` }} /> : null}
         <span className="track__marker" style={{ left: `${marker}%` }} />
       </div>
       <div className="track__scale" aria-hidden="true">
         <span>{nearStart ? "" : "RM 0"}</span>
-        <span
-          className="track__be"
-          style={nearEnd ? { right: 0 } : { left: `max(0px, calc(${marker}% - 58px))` }}
-        >
-          Break-even {formatRMShort(cost)}
+        <span className="track__be" style={nearEnd ? { right: 0 } : { left: `max(0px, calc(${marker}% - 52px))` }}>
+          Target {formatRMShort(target)}
         </span>
-        <span>{nearEnd ? "" : `Full week ${formatRMShort(fullWeekProfit)} profit`}</span>
+      </div>
+      <div className="track__legend" aria-hidden="true">
+        <span>
+          <i className="sw sw--earned" />
+          Earned
+        </span>
+        <span>
+          <i className="sw sw--due" />
+          Due this week
+        </span>
       </div>
     </div>
   );

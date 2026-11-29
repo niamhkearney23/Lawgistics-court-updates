@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import { cellKey, type Cell } from "@/lib/blocks.ts";
+import { dueLabel, type DueItem } from "@/lib/fees.ts";
 import { formatDayMonth, formatWeekday } from "@/lib/dates.ts";
 import type { LawyerSummary } from "@/lib/summary.ts";
 
@@ -10,7 +11,7 @@ type Item = { lawyerId: string; name: string; cell: Cell };
  * A prioritised inbox: check-ins open right now first, then missed blocks,
  * then late confirmations (already resolved, shown for the record).
  */
-export function Exceptions({ rows, monday }: { rows: LawyerSummary[]; monday: string }) {
+export function Exceptions({ rows, monday, overdue = [], today }: { rows: LawyerSummary[]; monday: string; overdue?: (DueItem & { lawyerName: string })[]; today: string }) {
   const open: Item[] = [];
   const missed: Item[] = [];
   const late: Item[] = [];
@@ -28,7 +29,7 @@ export function Exceptions({ rows, monday }: { rows: LawyerSummary[]; monday: st
     { key: "missed", title: "Missed", phrase: "missed a block", items: missed },
     { key: "late", title: "Confirmed late", phrase: "confirmed late", items: late },
   ].filter((g) => g.items.length > 0);
-  const actionable = open.length + missed.length;
+  const actionable = open.length + missed.length + overdue.length;
 
   return (
     <section className="section" aria-labelledby="exc-heading">
@@ -36,7 +37,34 @@ export function Exceptions({ rows, monday }: { rows: LawyerSummary[]; monday: st
         <h2 id="exc-heading">Needs attention</h2>
         <span className="section__meta">{actionable} to resolve</span>
       </div>
-      {groups.length === 0 ? (
+      {overdue.length ? (
+        <div className="exc__group">
+          <p className="exc__label">
+            <span className="eyebrow">Overdue milestones</span>
+            <span className="exc__count">{overdue.length}</span>
+          </p>
+          <ul>
+            {overdue.slice(0, 8).map((i) => (
+              <li key={i.id}>
+                <Link className="exc__item" href={`/admin/matters/${i.matter_id}`}>
+                  <span className="exc__icon exc__icon--missed" aria-hidden="true" />
+                  <span style={{ minWidth: 0 }}>
+                    <span className="exc__who" style={{ display: "block" }}>
+                      {i.lawyerName} <span>has an overdue milestone</span>
+                    </span>
+                    <span className="exc__what">
+                      <span className="mono">{i.matter_no}</span> {" \u00b7 "} {i.description} {" \u00b7 "} {dueLabel(i.due_date, today)}
+                    </span>
+                  </span>
+                  <ChevronRight size={16} strokeWidth={1.5} />
+                </Link>
+              </li>
+            ))}
+          </ul>
+          {overdue.length > 8 ? <p className="footnote">And {overdue.length - 8} more in Matters.</p> : null}
+        </div>
+      ) : null}
+      {groups.length === 0 && overdue.length === 0 ? (
         <div className="empty" style={{ paddingTop: 0 }}>
           <strong>Nothing needs attention</strong>
           <p>No open, missed or late check-ins this week.</p>

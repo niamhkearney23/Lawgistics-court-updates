@@ -1,9 +1,9 @@
 import Link from "next/link";
 import { Avatar, Money, Progress } from "@/components/ui/primitives";
-import { BLOCKS_PER_WEEK, formatPercent } from "@/lib/money.ts";
+import { BLOCKS_PER_WEEK, formatPercent, formatRM } from "@/lib/money.ts";
 import type { FirmTotals, LawyerSummary } from "@/lib/summary.ts";
 
-/** One row per lawyer. Contribution is estimated revenue less cost, signed. */
+/** One row per lawyer: fees earned against their own target. Columns drop away as the table narrows. */
 export function PerformanceTable({ rows, totals, monday }: { rows: LawyerSummary[]; totals: FirmTotals; monday: string }) {
   return (
     <div className="table-wrap">
@@ -11,17 +11,16 @@ export function PerformanceTable({ rows, totals, monday }: { rows: LawyerSummary
         <thead>
           <tr>
             <th scope="col"><span className="eyebrow">Lawyer</span></th>
+            <th scope="col" className="r"><span className="eyebrow">Fees earned</span></th>
+            <th scope="col" className="r col-revenue"><span className="eyebrow">Target</span></th>
+            <th scope="col" className="be"><span className="eyebrow">Progress</span></th>
+            <th scope="col" className="r col-costs"><span className="eyebrow">Due this week</span></th>
             <th scope="col" className="r col-blocks"><span className="eyebrow">Blocks</span></th>
-            <th scope="col" className="r col-revenue"><span className="eyebrow">Est. revenue</span></th>
-            <th scope="col" className="r col-costs"><span className="eyebrow">Costs</span></th>
-            <th scope="col" className="r"><span className="eyebrow">Est. contribution</span></th>
-            <th scope="col" className="be"><span className="eyebrow">Break-even</span></th>
           </tr>
         </thead>
         <tbody>
           {rows.map((r) => {
-            const m = r.money;
-            const contribution = m ? m.billed - m.cost : 0;
+            const f = r.fees;
             return (
               <tr key={r.lawyer.id}>
                 <td>
@@ -30,40 +29,25 @@ export function PerformanceTable({ rows, totals, monday }: { rows: LawyerSummary
                     {r.lawyer.display_name}
                   </Link>
                 </td>
-                <td className="r col-blocks">
-                  {r.counts.confirmed}
-                  <span className="muted">/{BLOCKS_PER_WEEK}</span>
-                </td>
-                {m ? (
+                {f ? (
                   <>
-                    <td className="r col-revenue"><Money value={m.billed} flat /></td>
-                    <td className="r col-costs"><Money value={m.cost} flat /></td>
-                    <td className={`r ${contribution > 0 ? "is-positive" : contribution < 0 ? "is-negative" : ""}`}>
-                      <Money value={contribution} signed flat />
-                    </td>
+                    <td className="r"><Money value={f.earned} flat /></td>
+                    <td className="r col-revenue"><Money value={f.target} flat /></td>
                     <td className="be">
                       <div className="table__be">
-                        <Progress
-                          small
-                          tone={m.breakEvenPercent >= 100 ? "success" : "accent"}
-                          value={m.breakEvenPercent}
-                          label={`${r.lawyer.display_name} break-even`}
-                        />
-                        {m.breakEvenPercent >= 100 ? (
-                          <span className="is-positive">Reached</span>
-                        ) : m.blocksToBreakEven !== null ? (
-                          <span>
-                            {m.blocksToBreakEven} {m.blocksToBreakEven === 1 ? "block" : "blocks"} to go
-                          </span>
-                        ) : (
-                          <span>{formatPercent(m.breakEvenPercent)}</span>
-                        )}
+                        <Progress small tone={f.reached ? "success" : "accent"} value={f.percent} label={`${r.lawyer.display_name} fees against target`} />
+                        {f.reached ? <span className="is-positive">Reached</span> : <span>{formatRM(f.remaining).replace(".00", "")} to go</span>}
                       </div>
                     </td>
+                    <td className="r col-costs"><Money value={f.dueOpenFees} flat /></td>
                   </>
                 ) : (
                   <td colSpan={4} className="muted">No settings for this week</td>
                 )}
+                <td className="r col-blocks">
+                  {r.counts.confirmed}
+                  <span className="muted">/{BLOCKS_PER_WEEK}</span>
+                </td>
               </tr>
             );
           })}
@@ -71,27 +55,20 @@ export function PerformanceTable({ rows, totals, monday }: { rows: LawyerSummary
         <tfoot>
           <tr>
             <td>Firm</td>
+            <td className="r"><Money value={totals.earned} flat /></td>
+            <td className="r col-revenue"><Money value={totals.target} flat /></td>
+            <td className="be">
+              <div className="table__be">
+                <Progress small tone={totals.target > 0 && totals.earned >= totals.target ? "success" : "accent"} value={totals.target > 0 ? Math.min(100, (totals.earned / totals.target) * 100) : 0} label="Firm fees against target" />
+                <span>
+                  {totals.reached} of {totals.withSettings} reached
+                </span>
+              </div>
+            </td>
+            <td className="r col-costs"><Money value={totals.dueOpenFees} flat /></td>
             <td className="r col-blocks">
               {totals.confirmed}
               <span className="muted">/{totals.capacity}</span>
-            </td>
-            <td className="r col-revenue"><Money value={totals.estimatedRevenue} flat /></td>
-            <td className="r col-costs"><Money value={totals.costs} flat /></td>
-            <td className={`r ${totals.profit > 0 ? "is-positive" : totals.profit < 0 ? "is-negative" : ""}`}>
-              <Money value={totals.profit} signed flat />
-            </td>
-            <td className="be">
-              <div className="table__be">
-                <Progress
-                  small
-                  tone={totals.costs > 0 && totals.estimatedRevenue >= totals.costs ? "success" : "accent"}
-                  value={totals.costs > 0 ? (totals.estimatedRevenue / totals.costs) * 100 : 0}
-                  label="Firm break-even"
-                />
-                <span>
-                  {totals.pastBreakEven} of {totals.withSettings} reached
-                </span>
-              </div>
             </td>
           </tr>
         </tfoot>

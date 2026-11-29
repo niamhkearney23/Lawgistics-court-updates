@@ -1,6 +1,7 @@
 import { createClient } from "./supabase/server";
 import type { BlockRow } from "./blocks.ts";
 import type { Settings } from "./money.ts";
+import type { Matter, Milestone } from "./fees.ts";
 import type { Profile } from "./auth";
 
 type Client = Awaited<ReturnType<typeof createClient>>;
@@ -26,6 +27,7 @@ export async function fetchSettings(supabase: Client, lawyerId?: string): Promis
     block_value: Number(r.block_value),
     weekly_cost: Number(r.weekly_cost),
     share_percent: r.share_percent === null ? null : Number(r.share_percent),
+    weekly_target: Number(r.weekly_target),
   }));
 }
 
@@ -58,4 +60,18 @@ export async function fetchEvents(supabase: Client, lawyerId: string, limit = 12
     .limit(limit);
   if (error) throw new Error(error.message);
   return (data ?? []) as BlockEvent[];
+}
+
+/** Matters the caller may see: their own, or all of them for admin. */
+export async function fetchMatters(supabase: Client): Promise<Matter[]> {
+  const { data, error } = await supabase.from("matters").select("*").order("matter_no", { ascending: true });
+  if (error) throw new Error(error.message);
+  return (data ?? []) as Matter[];
+}
+
+/** Milestones on the matters the caller may see. */
+export async function fetchMilestones(supabase: Client): Promise<Milestone[]> {
+  const { data, error } = await supabase.from("milestones").select("*").order("due_date", { ascending: true });
+  if (error) throw new Error(error.message);
+  return (data ?? []).map((r) => ({ ...r, fee_amount: Number(r.fee_amount) })) as Milestone[];
 }

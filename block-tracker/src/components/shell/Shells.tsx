@@ -41,6 +41,7 @@ export function AppShell({
     ? [
         { key: "overview", href: "/admin", label: "Overview", match: ["^/admin/week", "^/admin$"] },
         { key: "standings", href: "/standings", label: "Standings", match: ["^/standings"] },
+        { key: "matters", href: "/admin/matters", label: "Matters", match: ["^/admin/matters", "^/admin/import"] },
         { key: "settings", href: "/admin/settings", label: "Settings", match: ["^/admin/settings"] },
         { key: "users", href: "/admin/users", label: "Accounts", match: ["^/admin/users"] },
       ]
@@ -48,6 +49,7 @@ export function AppShell({
         { key: "week", href: "/week", label: "Week", match: ["^/week"] },
         { key: "plan", href: "/plan", label: "Plan", match: ["^/plan", "^/week/[^/]+/plan"] },
         { key: "checkin", href: "/check-in", label: "Check-in", match: ["^/check-in"], count: dueCount },
+        { key: "matters", href: "/matters", label: "Matters", match: ["^/matters"] },
         { key: "standings", href: "/standings", label: "Standings", match: ["^/standings"] },
       ];
   const account: NavItem = { key: "account", href: "/account", label: "Account", match: ["^/account"] };
@@ -106,7 +108,8 @@ export function AppShell({
       </aside>
 
       <div className="shell__main">{children}</div>
-      <BottomNav items={[...items, account]} />
+      {/* The account page is reached from the avatar on a phone, so the tab bar keeps five items. */}
+      <BottomNav items={items} />
     </div>
   );
 }

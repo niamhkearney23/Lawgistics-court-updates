@@ -7,7 +7,7 @@ import { Avatar } from "@/components/ui/primitives";
 import { requireAdmin } from "@/lib/auth";
 import { fetchLawyers, fetchSettings } from "@/lib/data";
 import { addDays, currentMonday, formatDayMonth } from "@/lib/dates.ts";
-import { BLOCKS_PER_WEEK, formatRM, settingsForWeek } from "@/lib/money.ts";
+import { formatRM, settingsForWeek } from "@/lib/money.ts";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Settings" };
@@ -25,7 +25,7 @@ export default async function AdminSettingsPage() {
       <PageHeading
         eyebrow="Admin"
         title="Settings"
-        lede="Block value, weekly cost and profit share for each lawyer. A change applies from the Monday you choose; earlier weeks keep the figures they ran on."
+        lede="The weekly fee target, weekly cost and profit share for each lawyer. A change applies from the Monday you choose; earlier weeks keep the figures they ran on."
       />
 
       <section aria-label="Lawyer settings">
@@ -57,13 +57,17 @@ export default async function AdminSettingsPage() {
                     {pending
                       ? `Change queued from ${formatDayMonth(pending.effective_from)}`
                       : current
-                        ? `Full-week target ${formatRM(BLOCKS_PER_WEEK * current.block_value - current.weekly_cost)}`
+                        ? `Target ${formatRM(current.weekly_target)} a week`
                         : "No settings yet"}
                   </div>
                 </div>
               </div>
               <ActionForm action={adminSaveSettings} className="setrow__form">
                 <input type="hidden" name="lawyer_id" value={lawyer.id} />
+                <div className="field">
+                  <label htmlFor={`wt-${lawyer.id}`}>Weekly target (RM)</label>
+                  <input id={`wt-${lawyer.id}`} name="weekly_target" className="input num" inputMode="decimal" defaultValue={shown?.weekly_target ?? ""} required />
+                </div>
                 <div className="field">
                   <label htmlFor={`bv-${lawyer.id}`}>Block value (RM)</label>
                   <input id={`bv-${lawyer.id}`} name="block_value" className="input num" inputMode="decimal" defaultValue={shown?.block_value ?? ""} required />

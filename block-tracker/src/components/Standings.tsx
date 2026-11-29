@@ -1,5 +1,5 @@
 import { Progress } from "@/components/ui/primitives";
-import { BLOCKS_PER_WEEK, formatPercent } from "@/lib/money.ts";
+import { BLOCKS_PER_WEEK, formatPercent, formatRM } from "@/lib/money.ts";
 import type { StandingRow } from "@/lib/standings.ts";
 import type { LawyerSummary } from "@/lib/summary.ts";
 
@@ -53,28 +53,26 @@ export function DisciplineBoard({ rows, meId }: { rows: Ranked<StandingRow>[]; m
   );
 }
 
-/** Admin only: each lawyer's progress towards their own break-even. */
-export function BreakEvenBoard({ rows }: { rows: Ranked<LawyerSummary>[] }) {
+/** Admin only: each lawyer's fees earned against their own weekly target. */
+export function FeesBoard({ rows }: { rows: Ranked<LawyerSummary>[] }) {
   return (
     <ol className="board">
       {rows.map((r) => {
-        const m = r.money;
+        const f = r.fees;
         return (
           <li key={r.lawyer.id} className="board__row">
             <span className="board__rank">{r.rank}</span>
             <span className="board__who">
               <span className="board__name">{r.lawyer.display_name}</span>
-              <span className="board__sub">
-                {!m ? "No settings for this week" : m.breakEvenPercent >= 100 ? "Break-even reached" : `${m.blocksToBreakEven ?? 0} ${m.blocksToBreakEven === 1 ? "block" : "blocks"} to go`}
-              </span>
+              <span className="board__sub">{!f ? "No settings for this week" : f.reached ? "Target reached" : `${formatRM(f.remaining).replace(".00", "")} to go`}</span>
             </span>
             <span className="board__score">
-              {m ? (
+              {f ? (
                 <>
                   <span className="board__bar">
-                    <Progress value={m.breakEvenPercent} tone={m.breakEvenPercent >= 100 ? "success" : "accent"} label={`${r.lawyer.display_name} break-even progress`} />
+                    <Progress value={f.percent} tone={f.reached ? "success" : "accent"} label={`${r.lawyer.display_name} fees against target`} />
                   </span>
-                  <span className="board__num">{formatPercent(m.breakEvenPercent)}</span>
+                  <span className="board__num">{formatPercent(f.percent)}</span>
                 </>
               ) : null}
             </span>

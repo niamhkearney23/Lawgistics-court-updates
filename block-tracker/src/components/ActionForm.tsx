@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, type ReactNode } from "react";
+import { useActionState, useCallback, type ReactNode } from "react";
 import { useFormStatus } from "react-dom";
 import type { FormState } from "@/app/actions";
 import { useToast } from "@/components/ui/Toast";
@@ -15,12 +15,18 @@ type Props = {
 
 /** A form bound to a server action. Success raises a toast; errors stay next to the form. */
 export function ActionForm({ action, className, inlineOk = false, children }: Props) {
-  const [state, formAction] = useActionState(action, null);
   const toast = useToast();
-
-  useEffect(() => {
-    if (state?.ok && !inlineOk) toast(state.ok);
-  }, [state, inlineOk, toast]);
+  // The toast is raised here, when the action returns, rather than from an effect: a form
+  // that unmounts as the page re-renders (a row moving between lists) would never show it.
+  const withToast = useCallback(
+    async (prev: FormState, form: FormData) => {
+      const result = await action(prev, form);
+      if (result?.ok && !inlineOk) toast(result.ok);
+      return result;
+    },
+    [action, inlineOk, toast],
+  );
+  const [state, formAction] = useActionState(withToast, null);
 
   return (
     <form action={formAction} className={className}>

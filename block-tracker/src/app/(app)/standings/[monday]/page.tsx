@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { BreakEvenBoard, DisciplineBoard } from "@/components/Standings";
+import { DisciplineBoard, FeesBoard } from "@/components/Standings";
 import { WeekNav } from "@/components/WeekNav";
 import { PageHeading } from "@/components/ui/PageHeading";
 import { requireProfile } from "@/lib/auth";
-import { fetchBlocks, fetchLawyers, fetchSettings } from "@/lib/data";
+import { fetchBlocks, fetchLawyers, fetchMatters, fetchMilestones, fetchSettings } from "@/lib/data";
+import { withMatters } from "@/lib/fees.ts";
 import { formatDayMonthLong, isoWeekNumber, klMinutes, klToday, latestMonday, parseMonday } from "@/lib/dates.ts";
 import { assignRanks, nudge, rankStandings, type StandingRow } from "@/lib/standings.ts";
 import { summariseLawyer } from "@/lib/summary.ts";
@@ -26,17 +27,20 @@ export default async function StandingsPage({ params }: { params: Promise<{ mond
   const admin = profile.role === "admin";
   const line = admin ? null : nudge(board, profile.id, monday < picker.thisMonday ? "final" : "live");
 
-  // The break-even board is admin only: lawyers only ever see block counts.
-  let breakEven = null;
+  // The fees board is admin only: lawyers only ever see block counts.
+  let feesBoard = null;
   if (admin) {
-    const [lawyers, blocks, settingsRows] = await Promise.all([fetchLawyers(supabase), fetchBlocks(supabase, monday), fetchSettings(supabase)]);
+    const [lawyers, blocks, settingsRows, matters, milestones] = await Promise.all([
+      fetchLawyers(supabase), fetchBlocks(supabase, monday), fetchSettings(supabase), fetchMatters(supabase), fetchMilestones(supabase),
+    ]);
+    const items = withMatters(milestones, matters);
     const today = klToday();
     const now = klMinutes();
     const summaries = lawyers
       .filter((l) => l.active)
-      .map((l) => summariseLawyer(l, monday, blocks, settingsRows, today, now))
-      .sort((a, b) => (b.money?.breakEvenPercent ?? -1) - (a.money?.breakEvenPercent ?? -1) || a.lawyer.display_name.localeCompare(b.lawyer.display_name));
-    breakEven = assignRanks(summaries, (s) => Math.floor(s.money?.breakEvenPercent ?? -1));
+      .map((l) => summariseLawyer(l, monday, blocks, settingsRows, items, today, now))
+      .sort((a, b) => (b.fees?.percent ?? -1) - (a.fees?.percent ?? -1) || a.lawyer.display_name.localeCompare(b.lawyer.display_name));
+    feesBoard = assignRanks(summaries, (s) => Math.floor(s.fees?.percent ?? -1));
   }
 
   return (
@@ -63,15 +67,15 @@ export default async function StandingsPage({ params }: { params: Promise<{ mond
         </p>
       </section>
 
-      {breakEven ? (
+      {feesBoard ? (
         <section className="section" aria-labelledby="breakeven-heading">
           <div className="section__head">
-            <h2 id="breakeven-heading">Break-even progress</h2>
+            <h2 id="breakeven-heading">Fees against target</h2>
             <span className="section__meta">Admin only</span>
           </div>
-          <BreakEvenBoard rows={breakEven} />
+          <FeesBoard rows={feesBoard} />
           <p className="footnote" style={{ marginTop: "var(--lg-4)" }}>
-            Progress towards each lawyer&rsquo;s own break-even, estimated from confirmed blocks. Lawyers do not see this board.
+            Fees earned this week as a share of each lawyer&rsquo;s own target. Earned when a milestone is completed; not invoiced or collected. Lawyers do not see this board.
           </p>
         </section>
       ) : null}
