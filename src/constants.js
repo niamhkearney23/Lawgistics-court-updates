@@ -48,21 +48,6 @@ export const SOURCE_TYPES = {
 /** Source types that count as reading the decision itself, for court updates. */
 export const DECISION_SOURCE_TYPES = ['judgment', 'court_release', 'law_report', 'own_summary'];
 
-/** House line illustrations (the same set the Court Updates library uses), keyed by file name in /assets/img/art/. */
-export const ART = {
-  'administrative-law': 'Administrative law', arbitration: 'Arbitration', 'banking-and-finance': 'Banking and finance',
-  'civil-procedure': 'Civil procedure', 'company-law': 'Company law', construction: 'Construction', contract: 'Contract',
-  defamation: 'Defamation', employment: 'Employment', insolvency: 'Insolvency', insurance: 'Insurance',
-  'intellectual-property': 'Intellectual property', 'land-and-property': 'Land and property', 'landlord-and-tenant': 'Landlord and tenant',
-  'probate-and-estates': 'Probate and estates', tax: 'Tax', tort: 'Tort',
-};
-/** Illustration used when an article has no photograph and none has been chosen. */
-export const TOPIC_ART = {
-  work: 'employment', 'renting-property': 'land-and-property', consumers: 'contract', scams: 'banking-and-finance',
-  family: 'probate-and-estates', business: 'company-law',
-};
-export const artFor = (article) => (ART[article.art] ? article.art : TOPIC_ART[article.topic] || 'civil-procedure');
-
 export const FLAG_TYPES = {
   reporting_restriction: 'Possible reporting restriction',
   anonymisation: 'Anonymisation needed (children, complainants, protected parties)',

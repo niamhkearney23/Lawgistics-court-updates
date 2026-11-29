@@ -10,15 +10,16 @@ It is separate from Lawgistics Australia and from the B2B practice operations of
 
 The live site already has a searchable library of case summaries for lawyers at `lawgistics.my/court-updates`, and an Instagram account that tells the same stories to the public. This project is the public-facing layer between them: the Instagram stories in long form, with a newsletter and workshops.
 
-- **Design.** The public pages use the live site's own system: the same font files (Newsreader, Instrument Sans), colour tokens, rules, buttons, form fields, header, footer and line drawings. Each story opens with a navy cover built like an Instagram post cover (court and city, hook line, light periwinkle headline), so a reader who taps a post lands on something that looks like it. Photographs are rendered in the feed's navy duotone in CSS.
+- **Design.** An editorial identity of its own: chalk white, ink black, a restrained vermilion and an occasional electric cobalt, set in Libre Caslon Display (headlines and wordmark), Newsreader (reading text) and Hanken Grotesk (labels and interface), all self-hosted under the SIL Open Font License. A vermilion square marks a real court update; a cobalt square marks a "Can they do that?" hypothetical. Photographs are treated by topic in CSS: black and white for work, business and scams, natural colour for property, consumers and family, and a cobalt duotone for every hypothetical. A story with no photograph gets a typographic cover. The Instagram carousel preview in the workspace uses the same type, colours, markers and covers, so a post and its article are recognisably the same publication. The existing feed uses a navy style; see `docs/LAUNCH_CHECKLIST.md`.
+- **The Court Edit.** The home page and `/court-edit` list the most recent additions to the case library, read from the library's own `index.json` on the server (validated, confined to the library's address, refreshed every 30 minutes, and hidden if it cannot be read). Each line links to the library's summary.
 - **Addresses.** Stories live at `/explained/…` so they cannot collide with the library's `/court-updates/…` addresses. `LIBRARY_URL` and `MAIN_SITE_URL` set where the links to the library and main site point.
 
 ## What is here
 
 | Area | What it does |
 | --- | --- |
-| Public site | Homepage with a lead story, court updates, "Can they do that?" explainers, topic pages (only topics with published articles appear), newsletter, workshops, legal help, about, privacy, corrections, RSS, sitemap. |
-| Article format | A cover in the grammar of the Instagram posts (court and city, hook line, headline), summary, what happened, what the court decided or the current stage, a labelled record (alleged / argued / found / ordered / appeal), why it matters, limits, sources, dates, corrections, a next step. |
+| Public site | Front page (masthead with edition number, split-screen lead, The Brief, "Can they do that?", The Court Edit, desks, newsletter), court updates at `/explained`, explainers at `/can-they-do-that`, The Court Edit, topic desks (only topics with published articles appear), newsletter, workshops, legal help, about, privacy, corrections, RSS, sitemap. |
+| Article format | A split cover (hook line, headline, summary, photograph or typographic cover with a linked credit), a case file panel, what happened, what the court decided or the current stage, a labelled record (alleged / argued / found / ordered / appeal), why it matters, limits, sources, dates, corrections, a next step. |
 | Editorial workspace (`/admin`) | Draft → Source checked → Reviewed → Scheduled → Published. Sources with types, automatic and manual checks, review notes, full history, corrections and updates. |
 | Social drafts | For each reviewed article: Instagram carousel, Reel script, caption, newsletter paragraph. English and Bahasa Malaysia, reviewed separately. Carousel layout preview. Nothing is posted automatically. |
 | Newsletter | Signup with consent, topic preferences, unsubscribe, CSV export, an edition composer. |
@@ -43,7 +44,7 @@ For a real installation, copy `.env.example` to `.env`, fill it in, and run:
 ```bash
 npm install            # only needed for optional AI drafting
 node --env-file=.env --disable-warning=ExperimentalWarning server.js
-npm run seed:example   # optional: adds the worked example as a draft for you to check
+npm run seed:example   # optional: adds the explainers drafted from the case library, as drafts for you to check
 ```
 
 Data lives in `DATA_DIR` (default `./data`): one SQLite database and an `uploads` folder. Host it on a server with a persistent disk and back that folder up. A serverless host with no disk will lose data.
@@ -75,7 +76,8 @@ src/social.js        template social drafts
 src/ai.js            optional Claude drafting and translation
 src/analytics.js     aggregate measurement
 scripts/             seed script and seed content
-public/              styles, fonts (the live site's files, SIL Open Font License), house line drawings
+public/              styles, self-hosted fonts (SIL Open Font License), favicon and social image
+scripts/photos/      licensed seed photographs; credits in scripts/photos/CREDITS.md
 test/                unit and end-to-end tests
 docs/                workshop proposal, 30-day experiment, launch checklist
 ```

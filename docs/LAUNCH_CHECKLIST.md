@@ -11,7 +11,7 @@ The live site already has a library of case summaries at `lawgistics.my/court-up
 
 - [ ] **Explainers drafted from your library.** Sample explainers were drafted from decisions in the library, using only what each library page says, and each was fact-checked against that page twice by independent checkers. They are still drafts written by software. `npm run seed:example` adds them to the workspace as drafts with open checks. A person must read each against the judgment, put a named author on it, and approve it before it is published.
 - [ ] **The cases behind your Instagram posts.** The posts visible on the feed (the car park theft appeal, the AirAsia pilot, MYAirline, the hospital meal award, the cloned car, the contractor refund) are not in the library, so I could not source them. To publish those as explainers, enter each as a draft with its judgment or other source.
-- [ ] **Original photographs.** The site renders any uploaded photograph in the feed's navy duotone automatically. Upload the pictures used on the posts, without text, with a credit and licence note for each. The preview uses low-resolution crops from a screenshot of the feed as placeholders; they are not in the repository. Articles without a photograph show the house line drawing for their area.
+- [ ] **Photographs.** The site applies the treatment for each topic automatically: black and white for work, business and scams, natural colour for property, consumers and family, cobalt duotone for every "Can they do that?". The seed uses six Wikimedia Commons photographs (CC0, CC BY 2.0, CC BY-SA 4.0), listed with links in `scripts/photos/CREDITS.md`. They are illustrative, and their captions say so when they sit beside a real case. Check each licence on its Commons page before launch. For lead stories, commission or take your own: Malaysian streets, buildings and interiors, with no identifiable people, logos or court interiors. Each picture needs alt text, a credit, a licence note and, for Creative Commons pictures, a source link. Stories without a photograph get a typographic cover.
 - [ ] **"In the news: the legal side".** The feed carries this series as well as court updates. The site has two article types at present: court updates and "Can they do that?". Say whether this series should be a third type.
 - [ ] **Sample "Can they do that?" explainers.** The four hypotheticals are placeholders for preview. They have not been legally reviewed. Rewrite or verify them before entering them as real drafts.
 
@@ -19,6 +19,7 @@ The live site already has a library of case summaries at `lawgistics.my/court-up
 - [ ] **Address.** The library owns `lawgistics.my/court-updates/…`. To avoid colliding with it, stories here live at `/explained/…` and hypotheticals at `/can-they-do-that/…`. Decide whether this runs on a subdomain (for example `read.lawgistics.my`) or under paths of the main domain.
 - [ ] **Hosting.** The live site is a static site with form handling by its host. This publication needs a Node.js server with a persistent disk for its database (subscribers, drafts, workflow history), so it cannot be deployed the same way. See Hosting below.
 - [ ] **Links both ways.** This site links to the library from its header, footer and About page (`LIBRARY_URL`). Add a link from the library and from the Instagram bio to this site once it is live. The bio currently points to the library.
+- [ ] **The Instagram feed.** The site now has its own identity (chalk, ink, vermilion, cobalt; Libre Caslon Display and Hanken Grotesk), and the carousel preview in the workspace uses it. The current feed uses navy and periwinkle covers. For a post and its article to be recognisably the same publication, decide when the feed switches to the new covers. Until it does, a reader tapping through from a navy post lands on a chalk-and-ink page.
 - [ ] **One newsletter list.** If the live site already collects email addresses anywhere, decide whether those lists are merged, and on what consent.
 
 ### 2. Who publishes
@@ -76,8 +77,7 @@ This is off by default. There is no referral-fee or fee-sharing feature in the s
 ## Optional
 - [ ] `ANTHROPIC_API_KEY` for AI-assisted social drafts and Bahasa Malaysia translation. Run `npm install` first. Output is saved as an unreviewed draft. This path has not been run against the live service.
 - [ ] A named Bahasa Malaysia reviewer. Without AI, Bahasa Malaysia drafts keep the article text in English, marked `[TERJEMAH]`, for a person to translate.
-- [ ] Photography you own or have licensed. The design works without images. Each image needs alt text, a credit and a licence note before the article can pass the source check.
-- [ ] The typeface used on the Instagram covers, if it is not Newsreader. The site uses the live site's own fonts (Newsreader and Instrument Sans) and colours exactly; the navy and periwinkle of the covers were sampled from a screenshot of the feed.
+- [ ] A typeface licence review. The site self-hosts Libre Caslon Display, Newsreader and Hanken Grotesk under the SIL Open Font License (licences in `public/fonts/`). If you want a commercial typeface for the wordmark, replace the files and the `@font-face` rules in `public/css/site.css`.
 
 ## Later
 - Individual accounts and roles for several editors.

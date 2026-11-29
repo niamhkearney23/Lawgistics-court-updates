@@ -228,7 +228,7 @@ export function openDb(file) {
 const ADDED_COLUMNS = [
   ['articles', 'hook', "TEXT NOT NULL DEFAULT ''"],
   ['articles', 'court_place', "TEXT NOT NULL DEFAULT ''"],
-  ['articles', 'art', "TEXT NOT NULL DEFAULT ''"],
+  ['articles', 'art', "TEXT NOT NULL DEFAULT ''"], // no longer used; kept so older databases match
   ['articles', 'image_source', "TEXT NOT NULL DEFAULT ''"],
 ];
 function migrate() {
