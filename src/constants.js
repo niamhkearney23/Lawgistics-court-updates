@@ -67,6 +67,14 @@ export const RECORD_TYPES = {
   unknown: 'Not yet known',
 };
 
+/** Who a newsletter subscriber says they are. Optional; used to send lawyers the practitioner edition and to count readers by type. */
+export const AUDIENCES = {
+  public: 'A member of the public',
+  lawyer: 'A lawyer or legal professional',
+  student: 'A law student',
+  business: 'A business owner, manager or HR',
+};
+
 export const NEXT_STEPS = {
   newsletter: 'Invite to newsletter',
   workshop: 'Invite to register workshop interest',

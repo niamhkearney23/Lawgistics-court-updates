@@ -9,12 +9,13 @@ import * as repo from '../repo.js';
 import * as view from '../views/admin.js';
 import { articlePage, articleUrl } from '../views/public.js';
 import { PROMISE, SITE_NAME } from '../views/layout.js';
-import { checkTransition, checkWorkshopConfirm } from '../workflow.js';
-import { STATUSES, SOCIAL_FORMATS, LANGS } from '../constants.js';
+import { checkTransition, checkWorkshopConfirm, helpOpen } from '../workflow.js';
+import { STATUSES, SOCIAL_FORMATS, LANGS, AUDIENCES } from '../constants.js';
 import { generateTemplateDrafts } from '../social.js';
 import { generateAiDrafts } from '../ai.js';
 import { dashboard } from '../analytics.js';
 import { fromLocalInput } from '../format.js';
+import { courtEdit } from '../library.js';
 
 const uploadDir = () => path.join(config.dataDir, 'uploads');
 
@@ -60,7 +61,7 @@ function readiness() {
     { ok: mailConfigured(), label: 'Email sending configured (confirmation emails, double opt-in)', how: 'Set MAIL_PROVIDER, RESEND_API_KEY and MAIL_FROM on the server, and verify the sending domain.' },
     { ok: config.siteUrl.startsWith('https://'), label: 'Site address uses https', how: 'Set SITE_URL to the public https:// address.' },
     { ok: !config.demoMode, label: 'Preview mode off', how: 'Unset DEMO_MODE on the production server.' },
-    { ok: s.help_enabled === '1' && Boolean(s.help_recipient), optional: true, label: 'Legal help enquiries open, with the recipient named', how: 'Optional. Until then the page lists public bodies only.' },
+    { ok: helpOpen(s), optional: true, label: 'Legal help enquiries open, with the recipient and their connection to Lawgistics named', how: 'Optional. Until then the page lists public bodies only.' },
     { ok: config.ai.enabled, optional: true, label: 'AI drafting and Bahasa Malaysia translation', how: 'Optional. Set ANTHROPIC_API_KEY. Drafts still need human review.' },
   ];
 }
@@ -253,8 +254,11 @@ export function registerAdmin(router) {
   router.get('/admin/newsletter', guard((ctx) => {
     const articles = q.all(`SELECT * FROM articles WHERE status = 'published' ${config.demoMode ? '' : 'AND is_demo = 0'} ORDER BY published_at DESC LIMIT 40`);
     const selected = ctx.query.getAll('a').map(Number).filter((id) => articles.some((a) => a.id === id));
+    // The practitioner edition: the latest additions to the case library, for subscribers who said they are lawyers.
+    const withEdit = ctx.query.get('edit') === '1';
+    const edit = withEdit ? courtEdit(5) : [];
     let composed = null;
-    if (selected.length) {
+    if (selected.length || edit.length) {
       const warnings = [];
       const parts = articles.filter((a) => selected.includes(a.id)).map((a) => {
         const d = repo.getSocialDraft(a.id, 'en', 'newsletter');
@@ -263,30 +267,36 @@ export function registerAdmin(router) {
         warnings.push(`"${a.title}" has no reviewed newsletter paragraph. The summary is used instead; review it before sending.`);
         return `${a.title}. ${a.dek} Read the full update: ${url}`;
       });
+      if (withEdit && !edit.length) warnings.push('The case library index could not be read, so The Court Edit is not included.');
+      const editLines = edit.length
+        ? ['THE COURT EDIT', 'Recent decisions added to the Lawgistics case library.', '', ...edit.flatMap((d) => [`${d.headline || d.title}`, `${d.title}. ${d.court}${d.decided ? `, decided ${d.decided}` : ''}.${d.outcome ? ` ${d.outcome}.` : ''}`, d.url, '']), `Search the library: ${config.libraryUrl}`, '']
+        : [];
       const first = articles.find((a) => selected.includes(a.id));
       composed = {
         warnings,
-        subject: selected.length > 1 ? `${first.title} (and ${selected.length - 1} more)` : first.title,
+        subject: first ? (selected.length > 1 ? `${first.title} (and ${selected.length - 1} more)` : first.title) : `The Court Edit: ${edit.length} recent decisions`,
         text: [
-          SITE_NAME, PROMISE, '', ...parts.flatMap((p) => [p, '']),
+          SITE_NAME, PROMISE, '', ...parts.flatMap((p) => [p, '']), ...editLines,
           'This is general information, not legal advice. One court decision on its own facts does not decide your situation.',
           '', `You are receiving this because you subscribed at ${config.siteUrl}.`, 'Unsubscribe: [insert your email provider\'s unsubscribe link]',
         ].join('\n'),
       };
     }
-    return { status: 200, body: view.newsletterAdminPage({ user: ctx.user, csrf: ctx.csrf, subscribers: repo.listSubscribers(), articles, selected, composed, msg: ctx.query.get('msg') }) };
+    return { status: 200, body: view.newsletterAdminPage({ user: ctx.user, csrf: ctx.csrf, subscribers: repo.listSubscribers(), articles, selected, withEdit, composed, msg: ctx.query.get('msg') }) };
   }));
 
-  router.get('/admin/subscribers.csv', guard(() => {
+  router.get('/admin/subscribers.csv', guard((ctx) => {
     const cell = (v) => {
       let s = String(v ?? '');
       if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`; // stop spreadsheet formula injection
       return `"${s.replace(/"/g, '""')}"`;
     };
-    const rows = repo.listSubscribers().filter((s) => s.status === 'subscribed');
+    // ?audience=lawyer exports one reader type; ?audience=none exports those who did not say.
+    const want = ctx.query.get('audience');
+    const rows = repo.listSubscribers().filter((s) => s.status === 'subscribed' && (!want || (want === 'none' ? !s.audience : s.audience === want)));
     const csv = [
-      ['email', 'topics', 'subscribed_at', 'unsubscribe_url', 'preferences_url'].join(','),
-      ...rows.map((s) => [s.email, s.topics, s.confirmed_at || s.created_at, `${config.siteUrl}/newsletter/unsubscribe?token=${s.token}`, `${config.siteUrl}/newsletter/preferences?token=${s.token}`].map(cell).join(',')),
+      ['email', 'topics', 'reading_as', 'subscribed_at', 'unsubscribe_url', 'preferences_url'].join(','),
+      ...rows.map((s) => [s.email, s.topics, AUDIENCES[s.audience] || '', s.confirmed_at || s.created_at, `${config.siteUrl}/newsletter/unsubscribe?token=${s.token}`, `${config.siteUrl}/newsletter/preferences?token=${s.token}`].map(cell).join(',')),
     ].join('\r\n');
     return { status: 200, headers: { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': 'attachment; filename="lawgistics-subscribers.csv"' }, body: csv };
   }));
@@ -364,6 +374,7 @@ export function registerAdmin(router) {
       contact_email: b.contact_email ? repo.normaliseEmail(b.contact_email) : '',
       help_enabled: b.help_enabled === '1' ? '1' : '0',
       help_recipient: text('help_recipient'),
+      help_connection: text('help_connection'),
       help_process: text('help_process'),
       help_notify_email: b.help_notify_email ? repo.normaliseEmail(b.help_notify_email) : '',
       introductions_enabled: b.introductions_enabled === '1' ? '1' : '0',
@@ -374,6 +385,7 @@ export function registerAdmin(router) {
     if (b.contact_email && !next.contact_email) problems.push('The public contact email is not a valid address.');
     if (b.help_notify_email && !next.help_notify_email) problems.push('The notification email is not a valid address.');
     if (next.help_enabled === '1' && !next.help_recipient) problems.push('To accept enquiries, say who receives them. Readers are shown this before they write.');
+    if (next.help_enabled === '1' && !next.help_connection) problems.push('To accept enquiries, say how the recipient is connected to Lawgistics, including through its practice platform for lawyers. Readers are shown this before they write.');
     if (next.introductions_enabled === '1') {
       if (next.help_enabled !== '1') problems.push('Introductions need the enquiry form to be open.');
       if (!next.introductions_verified_by || !next.introductions_verified_note) problems.push('To enable introductions, record who verified the arrangement and the applicable professional rules, and what was verified.');

@@ -2,11 +2,12 @@ import { html, raw } from '../html.js';
 import { config, mailConfigured } from '../config.js';
 import {
   TOPICS, TOPIC_BY_SLUG, KINDS, STATUSES, STATUS_LABEL, STAGES, SOURCE_TYPES, FLAG_TYPES, NEXT_STEPS,
-  SOCIAL_FORMATS, LANGS, PRICE_BANDS, FORMAT_PREFS,
+  SOCIAL_FORMATS, LANGS, PRICE_BANDS, FORMAT_PREFS, AUDIENCES,
 } from '../constants.js';
 import { fmtDate, fmtDateTime, rm, toLocalInput } from '../format.js';
 import { articleUrl } from './public.js';
 import { parseSlides, draftWarnings } from '../social.js';
+import { helpOpen } from '../workflow.js';
 
 const sel = (on) => (on ? raw(' selected') : '');
 const chk = (on) => (on ? raw(' checked') : '');
@@ -129,6 +130,11 @@ export function dashboardPage({ user, csrf, d, counts, readiness, msg }) {
               ${d.topArticles.map((a) => html`<tr><td class="cell-title"><a href="/admin/articles/${a.id}">${a.title}</a></td><td class="num">${a.views}</td></tr>`)}
             </tbody></table></div>`
           : html`<p class="empty">No article views recorded yet.</p>`}
+        <h2>Who subscribes</h2>
+        ${d.audiences && d.audiences.some((r) => r.n)
+          ? html`<div class="scroll"><table><thead><tr><th>Reading as</th><th class="num">Subscribers</th><th class="num">Share</th></tr></thead><tbody>${d.audiences.map((r) => html`<tr><td>${AUDIENCES[r.audience] || 'Did not say'}</td><td class="num">${r.n}</td><td class="num">${pct(r.n, d.subscribersTotal)}</td></tr>`)}</tbody></table></div>
+              <p class="muted small">From the optional "I am reading as" choice on the signup form. Use it to see whether the public and lawyers are both subscribing.</p>`
+          : html`<p class="empty">No subscribers yet.</p>`}
         <h2>Where signups happen</h2>
         ${d.signupPaths.length
           ? html`<div class="scroll"><table><thead><tr><th>Page</th><th class="num">Signups</th></tr></thead><tbody>${d.signupPaths.map((s) => html`<tr><td>${s.path || '/'}</td><td class="num">${s.n}</td></tr>`)}</tbody></table></div>`
@@ -499,8 +505,9 @@ ${slides.map((s, i) => html`<li class="cz__slide${i === 0 ? ' cz__slide--cover' 
 
 /* ---------- newsletter ---------- */
 
-export function newsletterAdminPage({ user, csrf, subscribers, articles, selected, composed, msg }) {
+export function newsletterAdminPage({ user, csrf, subscribers, articles, selected, withEdit = false, composed, msg }) {
   const active = subscribers.filter((s) => s.status === 'subscribed');
+  const byAudience = [...Object.entries(AUDIENCES).map(([k, label]) => [k, label, active.filter((s) => s.audience === k).length]), ['none', 'Did not say', active.filter((s) => !s.audience).length]];
   const topicCounts = TOPICS.map((t) => [t.name, active.filter((s) => s.topics.split(',').includes(t.slug)).length]);
   const all = active.filter((s) => !s.topics).length;
   return adminLayout({
@@ -513,18 +520,23 @@ export function newsletterAdminPage({ user, csrf, subscribers, articles, selecte
       ${stat('Want everything', all, 'No topic preference set')}
     </dl>
     <p class="small muted">Topic preferences: ${topicCounts.map(([n, c]) => `${n} ${c}`).join(' · ')}</p>
+    <p class="small muted">Reading as: ${byAudience.map(([, label, c]) => `${label} ${c}`).join(' · ')}</p>
     <p class="notice">${mailConfigured()
       ? 'Email is configured: new subscribers confirm by email before they are added (double opt-in).'
       : 'Email sending is not configured. Signups are saved immediately (single opt-in) and no confirmation is sent. Editions are sent from your email provider: export the list, paste the edition below.'}</p>
     <p class="export"><a class="btn btn--quiet" href="/admin/subscribers.csv">Export subscribed addresses (CSV)</a> <span class="small muted">Includes each person's unsubscribe link for your provider's merge field. Unsubscribed and unconfirmed addresses are left out.</span></p>
+    <p class="small">Export one group: ${byAudience.map(([k, label, c], i) => html`${i ? ' · ' : ''}<a href="/admin/subscribers.csv?audience=${k}">${label}</a> (${c})`)}</p>
 
     <h2>Compose an edition</h2>
-    <p class="muted">Pick published articles. The edition uses each article's reviewed English newsletter paragraph where one exists.</p>
+    <p class="muted">Pick published articles. The edition uses each article's reviewed English newsletter paragraph where one exists. For the practitioner edition, add The Court Edit and send it to the lawyers export.</p>
     <form method="get" action="/admin/newsletter" class="stack">
       ${articles.length
         ? html`<ul class="picklist">${articles.map((a) => html`<li><label class="check"><input type="checkbox" name="a" value="${a.id}"${chk(selected.includes(a.id))}> <span>${a.title} <span class="small muted">${fmtDate(a.published_at)}${a.is_demo ? ' · Sample' : ''}</span></span></label></li>`)}</ul>
+            <label class="check"><input type="checkbox" name="edit" value="1"${chk(withEdit)}> <span>Add The Court Edit: the five latest decisions added to the case library</span></label>
             <p><button class="btn btn--quiet" type="submit">Compose</button></p>`
-        : html`<p class="empty">Nothing has been published yet.</p>`}
+        : html`<p class="empty">Nothing has been published yet.</p>
+            <label class="check"><input type="checkbox" name="edit" value="1"${chk(withEdit)}> <span>Compose The Court Edit on its own: the five latest decisions added to the case library</span></label>
+            <p><button class="btn btn--quiet" type="submit">Compose</button></p>`}
     </form>
     ${composed
       ? html`<div class="draft stack">
@@ -537,8 +549,8 @@ export function newsletterAdminPage({ user, csrf, subscribers, articles, selecte
 
     <h2>Subscribers</h2>
     ${subscribers.length
-      ? html`<div class="scroll scroll--wide"><table><thead><tr><th>Email</th><th>Status</th><th>Topics</th><th>Signed up from</th><th>Date</th><th></th></tr></thead><tbody>
-          ${subscribers.map((s) => html`<tr><td class="cell-main">${s.email}</td><td><span class="pill pill--sub-${s.status}">${s.status}</span></td><td>${s.topics ? s.topics.split(',').map((t) => TOPIC_BY_SLUG[t]?.name).join(', ') : 'Everything'}</td><td class="small">${s.source_path}</td><td class="small">${fmtDate(s.created_at)}</td>
+      ? html`<div class="scroll scroll--wide"><table><thead><tr><th>Email</th><th>Status</th><th>Reading as</th><th>Topics</th><th>Signed up from</th><th>Date</th><th></th></tr></thead><tbody>
+          ${subscribers.map((s) => html`<tr><td class="cell-main">${s.email}</td><td><span class="pill pill--sub-${s.status}">${s.status}</span></td><td class="small">${AUDIENCES[s.audience] || ''}</td><td>${s.topics ? s.topics.split(',').map((t) => TOPIC_BY_SLUG[t]?.name).join(', ') : 'Everything'}</td><td class="small">${s.source_path}</td><td class="small">${fmtDate(s.created_at)}</td>
             <td><form method="post" action="/admin/subscribers/${s.id}/delete" data-confirm="Erase this person's record permanently? Use this for a deletion request.">${csrfField(csrf)}<button class="linkbtn linkbtn--danger" type="submit">Erase</button></form></td></tr>`)}
         </tbody></table></div>`
       : html`<p class="empty">No subscribers yet.</p>`}`,
@@ -638,8 +650,8 @@ export function enquiriesPage({ user, csrf, enquiries, settings, msg }) {
   return adminLayout({
     title: 'Enquiries', user, csrf, active: 'enquiries', msg,
     body: html`<h1>Legal help enquiries</h1>
-    <p class="notice">${settings.help_enabled === '1' && settings.help_recipient ? html`The enquiry form is open. Readers are told it is received by: <strong>${settings.help_recipient}</strong>` : html`The enquiry form is closed. Open it in <a href="/admin/settings">Settings</a> once you have decided who receives enquiries.`}
-      Passing enquiries to lawyers is ${settings.introductions_enabled === '1' ? 'enabled for readers who give separate consent' : 'disabled'}. Paid introductions are not supported.</p>
+    <p class="notice">${helpOpen(settings) ? html`The enquiry form is open. Readers are told it is received by: <strong>${settings.help_recipient}</strong>` : html`The enquiry form is closed. Open it in <a href="/admin/settings">Settings</a> once you have decided who receives enquiries and how they are connected to Lawgistics.`}
+      Passing enquiries to lawyers is ${settings.introductions_enabled === '1' ? 'enabled for readers who give separate consent' : 'disabled'}. This system has no feature for referral fees.</p>
     <p class="small muted">These messages can contain sensitive personal information. Erase them when they are no longer needed.</p>
     ${enquiries.length
       ? html`<ul class="list list--cards">${enquiries.map((e) => html`<li>
@@ -668,11 +680,12 @@ export function settingsPage({ user, csrf, settings: s, msg, problems = [] }) {
       <h2>Legal help enquiries</h2>
       <label class="check"><input type="checkbox" name="help_enabled" value="1"${chk(s.help_enabled === '1')}> <span>Accept enquiries on the legal help page</span></label>
       <label>Who receives an enquiry <span class="hint">Shown to the reader word for word before they write. Name the person or organisation and say whether they are a law firm. Required to open the form.</span><textarea name="help_recipient" rows="2">${s.help_recipient || ''}</textarea></label>
+      <label>Connection to Lawgistics <span class="hint">Shown to the reader word for word. Say how the recipient, and any lawyer an enquiry may be passed to, is connected to Lawgistics, including through its practice platform for lawyers and any fee or referral arrangement. If there is no connection, say so. Required to open the form.</span><textarea name="help_connection" rows="3">${s.help_connection || ''}</textarea></label>
       <label>What happens next <span class="hint">Optional. Shown to the reader.</span><textarea name="help_process" rows="2">${s.help_process || ''}</textarea></label>
       <label>Notify this address when an enquiry arrives <span class="hint">Needs email configured. The notification never contains the enquiry.</span><input type="email" name="help_notify_email" value="${s.help_notify_email || ''}"></label>
 
       <h2>Introductions to lawyers</h2>
-      <p class="notice">Disabled by default. When enabled, readers see a second, optional consent box allowing their enquiry to be passed to a lawyer. Lawgistics is stated to receive no payment for introductions, and this system has no feature for referral fees. Do not enable until the commercial arrangement and the professional conduct rules that apply to the receiving lawyers have been checked.</p>
+      <p class="notice">Disabled by default. When enabled, readers see a second, optional consent box allowing their enquiry to be passed to a lawyer. Lawgistics also runs a practice platform that refers matters to lawyers in its network, so an introduction from this site may reach a lawyer who has a commercial relationship with Lawgistics. Readers are shown the connection you describe above. This system has no feature for referral fees. Do not enable until the arrangement, and the professional conduct rules on publicity, touting and fee sharing that apply to the receiving lawyers, have been checked.</p>
       <label class="check"><input type="checkbox" name="introductions_enabled" value="1"${chk(s.introductions_enabled === '1')}> <span>Offer readers the option of being introduced to a lawyer</span></label>
       <div class="grid2"><label>Verified by <span class="hint">Required to enable.</span><input type="text" name="introductions_verified_by" value="${s.introductions_verified_by || ''}"></label>
       <label>What was verified, and when <span class="hint">Required to enable.</span><input type="text" name="introductions_verified_note" value="${s.introductions_verified_note || ''}"></label></div>

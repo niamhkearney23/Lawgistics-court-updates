@@ -277,6 +277,7 @@ test('newsletter: consent required, success only after the address is saved', as
   assert.equal(s.topics, 'work,scams');
   assert.ok(s.consent_at && s.consent_text.includes('I agree'));
   assert.equal(s.source_path, `/explained/${slug}`);
+  assert.equal(s.audience, '', 'reader type is optional');
 
   // Honeypot and cross-site posts are refused and save nothing.
   assert.equal((await post('/newsletter/subscribe', { email: 'bot@mail.test', consent: '1', website: 'http://spam' })).status, 400);
@@ -366,21 +367,29 @@ test('workshops: interest is captured; nothing is bookable until confirmed', asy
   assert.equal(repo.getWorkshop(wid).status, 'concept');
 });
 
-test('legal help: closed until a recipient is named; introductions need recorded verification', async () => {
+test('legal help: closed until the recipient and their connection to Lawgistics are named; introductions need recorded verification', async () => {
   assert.match((await get('/legal-help')).text, /not taking enquiries/);
   const data = { name: 'Reader', email: 'r@mail.test', message: 'I need help with a tenancy dispute please.', consent_contact: '1' };
   assert.equal((await post('/legal-help', data)).status, 403);
 
   let res = await adminPost('/admin/settings', { help_enabled: '1', help_recipient: '' });
   assert.equal(res.status, 422);
-  res = await adminPost('/admin/settings', { help_enabled: '1', help_recipient: 'The editor of Lawgistics Malaysia. Not a law firm.', introductions_enabled: '1' });
+  res = await adminPost('/admin/settings', { help_enabled: '1', help_recipient: 'The editor of Lawgistics Malaysia. Not a law firm.' });
+  assert.equal(res.status, 422);
+  assert.match(res.text, /connected to Lawgistics/);
+  const connection = 'The editor works for Lawgistics. Enquiries are not passed to lawyers in its network.';
+  res = await adminPost('/admin/settings', { help_enabled: '1', help_recipient: 'The editor of Lawgistics Malaysia. Not a law firm.', help_connection: connection, introductions_enabled: '1' });
   assert.equal(res.status, 422);
   assert.match(res.text, /record who verified/);
-  res = await adminPost('/admin/settings', { help_enabled: '1', help_recipient: 'The editor of Lawgistics Malaysia. Not a law firm.' });
+  res = await adminPost('/admin/settings', { help_enabled: '1', help_recipient: 'The editor of Lawgistics Malaysia. Not a law firm.', help_connection: connection });
   assert.equal(res.status, 303);
 
   const page = await get('/legal-help');
   assert.match(page.text, /The editor of Lawgistics Malaysia\. Not a law firm\./);
+  assert.match(page.text, /Connection to Lawgistics/);
+  assert.match(page.text, /Enquiries are not passed to lawyers in its network\./);
+  assert.match(page.text, /refers matters to lawyers in its network/);
+  assert.doesNotMatch(page.text, /not paid for introductions/);
   assert.match(page.text, /not passed to any law firm/);
   assert.doesNotMatch(page.text, /name="consent_share"/);
 
@@ -480,6 +489,50 @@ test('a photograph credit links to its source and licence, and unsafe source lin
   assert.match(page, /Illustrative, not the house in this case: <a href="https:\/\/commons\.wikimedia\.org\/wiki\/File:Example\.jpg">A Photographer, Wikimedia Commons<\/a>/);
   assert.match(page, /<a href="https:\/\/creativecommons\.org\/licenses\/by-sa\/4\.0\/" rel="license">CC BY-SA 4\.0<\/a>/);
   q.run("UPDATE articles SET image_path = '', image_alt = '', image_credit = '', image_licence = '', image_source = '' WHERE id = ?", id);
+});
+
+test('lawyers: a page of their own, reader type on signup, the practitioner edition and the platform kept apart', async () => {
+  const page = await get('/for-lawyers');
+  assert.equal(page.status, 200);
+  assert.match(page.text, /href="https:\/\/library\.test\/court-updates\/2026-11-23\/gamma-v-delta\/"/, 'shows The Court Edit');
+  assert.match(page.text, /A separate business/);
+  assert.match(page.text, /no bearing on what we report/);
+  assert.match(page.text, /name="audience" value="lawyer" checked/, 'lawyer is preselected');
+  assert.match((await get('/')).text, /href="\/for-lawyers"/);
+  assert.match((await get('/about')).text, /refers matters to lawyers in its network/);
+  assert.match((await get('/sitemap.xml')).text, /\/for-lawyers/);
+
+  let res = await post('/newsletter/subscribe', { email: 'counsel@firm.test', consent: '1', audience: 'lawyer', src: '/for-lawyers' });
+  assert.equal(res.status, 200);
+  const s = q.get('SELECT * FROM subscribers WHERE email = ?', 'counsel@firm.test');
+  assert.equal(s.audience, 'lawyer');
+  res = await post('/newsletter/subscribe', { email: 'odd@mail.test', consent: '1', audience: '<script>' });
+  assert.equal(q.get('SELECT audience FROM subscribers WHERE email = ?', 'odd@mail.test').audience, '', 'unknown reader types are not stored');
+
+  // A subscriber can change or clear it; a topics-only save keeps it.
+  await post(`/newsletter/preferences?token=${s.token}`, { topics: ['work'], audience: 'student' });
+  assert.equal(q.get('SELECT audience FROM subscribers WHERE id = ?', s.id).audience, 'student');
+  await post(`/newsletter/preferences?token=${s.token}`, { topics: ['work'], audience: '' });
+  assert.equal(q.get('SELECT audience FROM subscribers WHERE id = ?', s.id).audience, '');
+  await post(`/newsletter/preferences?token=${s.token}`, { topics: ['work'], audience: 'lawyer' });
+
+  const all = await get('/admin/subscribers.csv');
+  assert.match(all.text, /reading_as/);
+  const lawyers = await get('/admin/subscribers.csv?audience=lawyer');
+  assert.match(lawyers.text, /counsel@firm\.test/);
+  assert.doesNotMatch(lawyers.text, /odd@mail\.test/);
+  assert.match((await get('/admin/subscribers.csv?audience=none')).text, /odd@mail\.test/);
+
+  const nl = await get('/admin/newsletter?edit=1');
+  assert.match(nl.text, /THE COURT EDIT/);
+  assert.match(nl.text, /https:\/\/library\.test\/court-updates\/2026-11-23\/gamma-v-delta\//);
+  assert.match((await get('/admin')).text, /Who subscribes/);
+
+  // A story drafted from a library summary links lawyers to it from the case file.
+  assert.doesNotMatch((await get(`/explained/${slug}`)).text, /Full case summary for lawyers/);
+  q.run("INSERT INTO sources(article_id, url, title, source_type, note, checked, created_at) VALUES(?, 'https://library.test/court-updates/2026-11-23/gamma-v-delta/', 'Library summary', 'own_summary', '', 1, ?)", id, new Date().toISOString());
+  assert.match((await get(`/explained/${slug}`)).text, /href="https:\/\/library\.test\/court-updates\/2026-11-23\/gamma-v-delta\/">Full case summary for lawyers/);
+  q.run("DELETE FROM sources WHERE article_id = ? AND source_type = 'own_summary'", id);
 });
 
 test('unknown pages and wrong methods fail cleanly', async () => {

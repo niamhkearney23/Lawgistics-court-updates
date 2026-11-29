@@ -15,6 +15,13 @@ The live site already has a library of case summaries at `lawgistics.my/court-up
 - [ ] **"In the news: the legal side".** The feed carries this series as well as court updates. The site has two article types at present: court updates and "Can they do that?". Say whether this series should be a third type.
 - [ ] **Sample "Can they do that?" explainers.** The four hypotheticals are placeholders for preview. They have not been legally reviewed. Rewrite or verify them before entering them as real drafts.
 
+### 1a. Two audiences, and the platform beside them
+The publication is written for the public and for lawyers. lawgistics.my is a separate business for lawyers (the practice platform), which refers matters to lawyers in its network.
+- [ ] **Confirm the independence statements.** The About page, the For lawyers page and the legal help page say that Lawgistics does not accept payment for coverage, that whether a lawyer or firm works with the platform has no bearing on what is reported, and that no enquiry is passed to a lawyer without the reader being told the connection and giving separate consent. Make sure each is true and will stay true, or change the wording before launch.
+- [ ] **Coverage of platform lawyers.** Decide how you will handle a story about a case where a lawyer or firm on the platform acted. A short disclosure line on the article is the usual approach.
+- [ ] **The practitioner edition.** Subscribers can say they are reading as a lawyer. The newsletter workspace can add The Court Edit to an edition and export lawyers separately. Decide whether lawyers get a separate edition, and how often.
+- [ ] **Promotion of the platform.** The For lawyers page links to lawgistics.my in a block marked as a separate business. Keep platform promotion off the public explainers, and check that anything addressed to lawyers is consistent with the Bar's rules on publicity.
+
 ### 1b. Where this sits beside the live site
 - [ ] **Address.** The library owns `lawgistics.my/court-updates/…`. To avoid colliding with it, stories here live at `/explained/…` and hypotheticals at `/can-they-do-that/…`. Decide whether this runs on a subdomain (for example `read.lawgistics.my`) or under paths of the main domain.
 - [ ] **Hosting.** The live site is a static site with form handling by its host. This publication needs a Node.js server with a persistent disk for its database (subscribers, drafts, workflow history), so it cannot be deployed the same way. See Hosting below.
@@ -66,7 +73,7 @@ The workspace will not let a workshop be confirmed until the presenter, scope, d
 ## Before legal help enquiries are opened
 - [ ] Decide who receives enquiries, and write the sentence readers will see (Settings → "Who receives an enquiry"). Say whether the recipient is a law firm.
 - [ ] Decide what happens to an enquiry and how quickly someone replies.
-- [ ] Confirm the statement on the page that Lawgistics is not paid for introductions is true and will stay true.
+- [ ] Write how the recipient is connected to Lawgistics (Settings → "Connection to Lawgistics"). The form stays closed until this is filled in. Lawgistics also runs a practice platform that refers matters to lawyers in its network, so say plainly whether an enquiry could reach one of those lawyers, and whether any fee or referral arrangement exists. If there is no connection, say so.
 
 ## Before introductions to lawyers are enabled
 This is off by default. There is no referral-fee or fee-sharing feature in the system.

@@ -179,3 +179,9 @@ export function checkWorkshopConfirm(w, nowDate = new Date()) {
   if (w.payment_url && !/^https:\/\//.test(w.payment_url)) p.push('The payment link must be an https:// address.');
   return { ok: p.length === 0, problems: p };
 }
+
+/**
+ * The legal help form opens only when readers can be told who reads their enquiry
+ * and how that person or organisation is connected to Lawgistics.
+ */
+export const helpOpen = (s = {}) => s.help_enabled === '1' && Boolean(s.help_recipient) && Boolean(s.help_connection);

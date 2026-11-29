@@ -79,6 +79,7 @@ ${banner ? html`<p class="notice notice--preview" role="note">${banner}</p>` : '
   <div class="wrap mh__top">
     ${edition()}
     <nav class="mh__util" aria-label="Utility">
+      <a class="ul mh__law" href="/for-lawyers"${here('/for-lawyers')}>For lawyers</a>
       <a class="ul" href="${config.libraryUrl}">Case library<span aria-hidden="true"> ↗</span></a>
       <a class="mh__sub" href="/newsletter"${here('/newsletter')}>Subscribe</a>
     </nav>
@@ -111,6 +112,7 @@ ${body}
     <nav class="ft__col" aria-label="Lawgistics">
       <p class="ft__h">Lawgistics</p>
       <a href="/newsletter">Newsletter</a>
+      <a href="/for-lawyers">For lawyers</a>
       <a href="/workshops">Workshops</a>
       <a href="/legal-help">Need legal help?</a>
       <a href="/about">About and standards</a>

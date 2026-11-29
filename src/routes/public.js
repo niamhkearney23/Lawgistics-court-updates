@@ -9,6 +9,7 @@ import { recordConversion } from '../analytics.js';
 import { sendMail, confirmationEmail } from '../mailer.js';
 import { plainText } from '../markdown.js';
 import { courtEdit, libraryStats } from '../library.js';
+import { helpOpen } from '../workflow.js';
 import { html } from '../html.js';
 
 const PER_PAGE = 12;
@@ -24,9 +25,9 @@ async function guardedForm(ctx, bucket, max = 8) {
 }
 
 /** Shared newsletter subscribe logic. Returns { ok, problems } or { ok, heading, paragraphs, manage }. */
-async function subscribe({ email, topics, src }) {
+async function subscribe({ email, topics, audience, src }) {
   const doubleOptIn = mailConfigured();
-  const res = repo.saveSubscriber({ email, topics, sourcePath: src, consentText: view.CONSENT_NEWSLETTER, doubleOptIn });
+  const res = repo.saveSubscriber({ email, topics, audience, sourcePath: src, consentText: view.CONSENT_NEWSLETTER, doubleOptIn });
   if (!res.ok) return res;
   const s = res.subscriber;
   if (res.state === 'already') {
@@ -84,6 +85,8 @@ export function registerPublic(router) {
 
   router.get('/court-edit', () => page(view.courtEditPage({ edit: courtEdit(40), stats: libraryStats() }), { track: true }));
 
+  router.get('/for-lawyers', () => page(view.forLawyersPage({ edit: courtEdit(5), stats: libraryStats(), values: { audience: 'lawyer' } }), { track: true }));
+
   const listing = (kind, path, title, intro, eyebrow) => (ctx) => {
     const n = Math.max(1, Number(ctx.query.get('page')) || 1);
     const rows = repo.publicArticles({ kind, limit: PER_PAGE + 1, offset: (n - 1) * PER_PAGE });
@@ -136,12 +139,12 @@ export function registerPublic(router) {
   router.post('/newsletter/subscribe', async (ctx) => {
     const form = await guardedForm(ctx, 'subscribe');
     const src = safePath(form.src);
-    const values = { email: form.email, topics: form.topics, consent: form.consent === '1', src };
+    const values = { email: form.email, topics: form.topics, audience: form.audience, consent: form.consent === '1', src };
     const problems = [];
     if (!repo.normaliseEmail(form.email)) problems.push('Enter a valid email address.');
     if (form.consent !== '1') problems.push('Tick the box to agree to receive the newsletter.');
     if (problems.length) return { status: 422, body: view.newsletterPage({ topics: topics(), values, problems }) };
-    const res = await subscribe({ email: form.email, topics: form.topics, src });
+    const res = await subscribe({ email: form.email, topics: form.topics, audience: form.audience, src });
     if (!res.ok) return { status: res.status || 422, body: view.newsletterPage({ topics: topics(), values, problems: res.problems }) };
     return page(
       view.messagePage({
@@ -188,7 +191,7 @@ export function registerPublic(router) {
   router.post('/newsletter/preferences', withSubscriber(async (ctx, s) => {
     if (!sameOrigin(ctx.req)) throw new HttpError(403, 'That request did not come from this site.');
     const form = await ctx.form();
-    const updated = repo.updateSubscriberTopics(s.token, form.topics);
+    const updated = repo.updateSubscriberTopics(s.token, form.topics, form.audience);
     return page(view.preferencesPage({ subscriber: updated, topics: topics(), saved: true }));
   }));
   router.get('/newsletter/unsubscribe', withSubscriber((_ctx, s) => {
@@ -269,7 +272,7 @@ export function registerPublic(router) {
 
   router.post('/legal-help', async (ctx) => {
     const settings = repo.allSettings();
-    if (settings.help_enabled !== '1' || !settings.help_recipient) throw new HttpError(403, 'Enquiries are not open at the moment.');
+    if (!helpOpen(settings)) throw new HttpError(403, 'Enquiries are not open at the moment.');
     const form = await guardedForm(ctx, 'help', 4);
     const share = settings.introductions_enabled === '1' && form.consent_share === '1';
     const res = repo.saveEnquiry({
@@ -317,7 +320,7 @@ export function registerPublic(router) {
 
   router.get('/sitemap.xml', () => {
     const urls = [
-      ['/', ''], ['/explained', ''], ['/court-edit', ''], ['/can-they-do-that', ''], ['/newsletter', ''], ['/workshops', ''], ['/legal-help', ''], ['/about', ''], ['/corrections', ''], ['/privacy', ''],
+      ['/', ''], ['/explained', ''], ['/court-edit', ''], ['/for-lawyers', ''], ['/can-they-do-that', ''], ['/newsletter', ''], ['/workshops', ''], ['/legal-help', ''], ['/about', ''], ['/corrections', ''], ['/privacy', ''],
       ...topics().map((t) => [`/topics/${t}`, '']),
       ...repo.publicWorkshops().map((w) => [`/workshops/${w.slug}`, '']),
       ...repo.publicArticles({ limit: 5000 }).map((a) => [view.articleUrl(a), a.updated_at]),

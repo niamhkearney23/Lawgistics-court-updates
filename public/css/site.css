@@ -106,6 +106,18 @@ strong, b { font-weight: 650; }
 .mh { border-bottom: 1px solid var(--ink); }
 .mh__top { display: flex; justify-content: space-between; align-items: center; gap: 1rem; min-height: 2.75rem; border-bottom: 1px solid var(--rule); font-size: .78rem; white-space: nowrap; }
 .mh__util .ul { display: none; }
+.mh__util .mh__law { display: inline; font-size: .82rem; font-weight: 550; white-space: nowrap; }
+/* the narrowest phones: keep edition, date, For lawyers and Subscribe on one line */
+@media (max-width: 24.99rem) {
+  .mh__top { gap: .6rem; font-size: .72rem; }
+  .mh__edition { gap: .55rem; }
+  .mh__util { gap: .7rem; }
+  .mh__util .mh__law { font-size: .76rem; }
+  .mh__sub { padding-inline: .6rem; }
+}
+@media (max-width: 21.99rem) {
+  .mh__no { display: none; }
+}
 .mh__edition { display: flex; align-items: center; gap: .9rem; color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .mh__no { font-weight: 650; color: var(--ink); letter-spacing: .06em; }
 .mh__city, .d-long { display: none; }
@@ -429,6 +441,17 @@ strong, b { font-weight: 650; }
 .row__label .label { margin-bottom: .6rem; }
 .row__lede { font-family: var(--text); font-size: 1.15rem; line-height: 1.5; color: var(--ink-2); margin-bottom: 1.5rem; max-width: 42ch; }
 .row--form .row__body { max-width: 40rem; }
+.row__more { margin-top: 1.25rem; }
+/* a block that sits apart from the editorial content: the separate practice platform */
+.apart { padding: 1.25rem 1.35rem 1.4rem; border: 1px solid var(--ink); background: var(--paper); max-width: 40rem; }
+.apart__label { display: flex; align-items: center; gap: .55rem; margin-bottom: .7rem; font-size: .68rem; font-weight: 650; letter-spacing: .16em; text-transform: uppercase; }
+.apart p + p { margin-top: .9rem; }
+.apart p:not(.apart__label) { font-family: var(--text); font-size: 1.05rem; line-height: 1.5; color: var(--ink-2); }
+.casefile__more { margin-top: .9rem; font-size: .9rem; font-weight: 600; }
+.casefile__more .casefile__note { font-weight: 400; }
+.chips--sm { gap: .4rem; }
+.chips--sm .chip { min-height: 2.5rem; padding: .4rem .75rem; font-size: .84rem; }
+.field--audience legend { margin-bottom: .5rem; }
 .terms { border-top: 1px solid var(--ink); margin-bottom: 1.5rem; }
 .terms > div { display: grid; gap: .2rem; padding: .85rem 0; border-bottom: 1px solid var(--rule); }
 .terms dt { font-family: var(--sans); font-size: .68rem; font-weight: 650; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }

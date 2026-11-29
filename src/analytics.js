@@ -127,6 +127,8 @@ export function dashboard(days = 30) {
     sources: q.all(`SELECT source, COUNT(*) AS visits FROM events WHERE type = 'pageview' AND new_visit = 1 AND day >= ? GROUP BY source ORDER BY visits DESC`, since),
     signupPaths: q.all(`SELECT path, COUNT(*) AS n FROM events WHERE type = 'newsletter_signup' AND day >= ? GROUP BY path ORDER BY n DESC LIMIT 8`, since),
     priceBands: q.all(`SELECT price_band, COUNT(*) AS n FROM workshop_interest GROUP BY price_band ORDER BY n DESC`),
+    // Subscribed readers by the type they chose (public, lawyer, student, business). Counts only.
+    audiences: q.all(`SELECT audience, COUNT(*) AS n FROM subscribers WHERE status = 'subscribed' GROUP BY audience ORDER BY n DESC`),
     daily: q.all(`SELECT day, COALESCE(SUM(new_visit),0) AS visits, COUNT(*) AS views FROM events WHERE type = 'pageview' AND day >= ? GROUP BY day ORDER BY day`, since),
   };
 }

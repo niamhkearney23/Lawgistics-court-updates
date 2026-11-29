@@ -116,6 +116,7 @@ CREATE TABLE IF NOT EXISTS subscribers (
   status TEXT NOT NULL,
   token TEXT NOT NULL UNIQUE,
   topics TEXT NOT NULL DEFAULT '',
+  audience TEXT NOT NULL DEFAULT '',
   source_path TEXT NOT NULL DEFAULT '',
   consent_text TEXT NOT NULL DEFAULT '',
   consent_at TEXT,
@@ -230,6 +231,7 @@ const ADDED_COLUMNS = [
   ['articles', 'court_place', "TEXT NOT NULL DEFAULT ''"],
   ['articles', 'art', "TEXT NOT NULL DEFAULT ''"], // no longer used; kept so older databases match
   ['articles', 'image_source', "TEXT NOT NULL DEFAULT ''"],
+  ['subscribers', 'audience', "TEXT NOT NULL DEFAULT ''"],
 ];
 function migrate() {
   for (const [table, column, type] of ADDED_COLUMNS) {

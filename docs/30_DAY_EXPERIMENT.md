@@ -39,7 +39,7 @@ Use `utm_source` values `instagram`, `tiktok`, `facebook`, `whatsapp`, `linkedin
 **Week 2: do readers subscribe?**
 - Keep the daily rhythm. Add a story or pinned post about the newsletter itself.
 - Send the first newsletter edition at the end of the week, composed in the workspace.
-- Read: signups, signups as a share of visits, which pages signups come from.
+- Read: signups, signups as a share of visits, which pages signups come from, and who subscribes (the dashboard counts subscribers by the reader type they chose: public, lawyer, law student, business).
 
 **Week 3: do they come back, and would they pay?**
 - Send edition two. Post one "Can they do that?" piece that points to the workshop interest page.
@@ -57,6 +57,7 @@ Use `utm_source` values `instagram`, `tiktok`, `facebook`, `whatsapp`, `linkedin
 | --- | --- | --- |
 | Site visits from Instagram are a very small fraction of post views | The posts are being consumed in-feed. Some of that is healthy: the post is the product for most viewers. | Give a clearer reason to tap: the limits, the sources and what happens next live on the site. Compare posts that name the article with posts that do not. |
 | Visits are healthy but fewer than 2 in 100 visits subscribe | The article is not making the case for the newsletter. | Test the newsletter next step on more articles; test wording. |
+| Lawyers are a large share of subscribers | The publication is reaching practitioners as well as the public. | Send lawyers the practitioner edition with The Court Edit; keep the public edition plain. Watch whether For lawyers visits lead to lawgistics.my, which is a separate business. |
 | Signups are growing but returning visits stay flat | The newsletter is not bringing people back. | Check edition content and frequency; ask subscribers one question by reply. |
 | 30 or more people register workshop interest, most choosing a paid band | There is enough stated demand to run one session. | Confirm a presenter and sell it. |
 | Interest is under 10 | Not enough signal yet. | Keep publishing; revisit topic choice. |

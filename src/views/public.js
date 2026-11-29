@@ -2,8 +2,8 @@ import { html, raw } from '../html.js';
 import { renderText, plainText } from '../markdown.js';
 import { config } from '../config.js';
 import { layout, errorList, wordmark, SITE_NAME, TAGLINE, PROMISE, QUESTION, STANDING_NOTE, NEWSLETTER_NAME } from './layout.js';
-import { TOPICS, TOPIC_BY_SLUG, KINDS, STAGES, SOURCE_TYPES, RECORD_TYPES, PRICE_BANDS, FORMAT_PREFS } from '../constants.js';
-import { parseRecord, reliesOnSecondary } from '../workflow.js';
+import { TOPICS, TOPIC_BY_SLUG, KINDS, STAGES, SOURCE_TYPES, RECORD_TYPES, PRICE_BANDS, FORMAT_PREFS, AUDIENCES } from '../constants.js';
+import { parseRecord, reliesOnSecondary, helpOpen } from '../workflow.js';
 import { fmtDate, fmtDayMonth, fmtWeekday, fmtTime, rm } from '../format.js';
 import { areaUrl } from '../library.js';
 
@@ -99,6 +99,17 @@ function readMore(href, label) {
 
 /* ---------- forms ---------- */
 
+/** "I am reading as": optional, so lawyers can be sent the practitioner edition and readers counted by type. */
+function audienceField({ name, value = '', idPrefix, compact = false, allowNone = false }) {
+  return html`<fieldset class="field field--audience${compact ? ' field--compact' : ''}">
+    <legend>I am reading as <span class="hint">Optional.${compact ? '' : ' Lawyers can receive The Court Edit with their edition.'}</span></legend>
+    <div class="chips chips--sm">
+      ${Object.entries(AUDIENCES).map(([k, label]) => html`<label class="chip"><input type="radio" name="${name}" value="${k}"${checked(value === k)}> <span>${label}</span></label>`)}
+      ${allowNone ? html`<label class="chip"><input type="radio" name="${name}" value=""${checked(!value)}> <span>Prefer not to say</span></label>` : ''}
+    </div>
+  </fieldset>`;
+}
+
 export function newsletterForm({ values = {}, problems = [], src = '/', mode = 'full', idPrefix = 'nl' } = {}) {
   const chosen = [].concat(values.topics || []);
   return html`<form class="form form--newsletter" method="post" action="/newsletter/subscribe" novalidate>
@@ -117,6 +128,7 @@ export function newsletterForm({ values = {}, problems = [], src = '/', mode = '
           </div>
         </fieldset>`
       : ''}
+    ${audienceField({ name: 'audience', value: values.audience, idPrefix, compact: mode !== 'full' })}
     <label class="check"><input type="checkbox" name="consent" value="1" required${checked(values.consent)}> <span>${CONSENT_NEWSLETTER} <a href="/privacy">Privacy notice</a>.</span></label>
     <p class="form__submit"><button class="btn btn--ink" type="submit">Subscribe</button><span class="hint">Free. Unsubscribe in one click.</span></p>
   </form>`;
@@ -390,7 +402,7 @@ export function courtEditPage({ edit, stats }) {
           <p class="label"><span class="sq sq--ink" aria-hidden="true"></span>From the case library</p>
           <h1 class="ph-head__title">The Court Edit</h1>
           <div class="ph-head__intro">
-            <p>The latest High Court and Court of Appeal civil decisions added to the Lawgistics case library, where each summary is checked against the full judgment. Each line links to the summary.</p>
+            <p>The latest High Court and Court of Appeal civil decisions added to the Lawgistics case library, where each summary is checked against the full judgment. Each line links to the summary. For lawyers, and for anyone following the courts.</p>
             ${stats.count ? html`<p class="hint">${stats.count} decisions in the library${stats.latestAdded ? html`, last added ${fmtDate(stats.latestAdded)}` : ''}.</p>` : ''}
           </div>
         </div>
@@ -401,6 +413,48 @@ export function courtEditPage({ edit, stats }) {
           : html`<p class="empty">The Court Edit is not available right now. <a href="${config.libraryUrl}">Search the case library directly</a>.</p>`}
       </div>
       ${newsletterFeature({ src: '/court-edit', idPrefix: 'edit' })}`,
+  });
+}
+
+/** For lawyers: what the publication offers practitioners, and the separate practice platform, clearly apart. */
+export function forLawyersPage({ edit = [], stats = {}, values = {}, problems = [] }) {
+  return layout({
+    path: '/for-lawyers',
+    title: 'For lawyers',
+    description: 'What Lawgistics offers lawyers: The Court Edit, the case library and a practitioner edition of the newsletter.',
+    body: html`${pageHead({
+      label: 'For lawyers',
+      title: 'The decisions, and what your clients are reading about them',
+      intro: 'Lawgistics is written for the public and for lawyers. The explainers show how a decision is being told to the people it affects. The case library and The Court Edit give you the decisions themselves.',
+    })}
+      ${row({
+        label: 'The Court Edit', heading: 'The latest decisions, at a glance', id: 'fl-edit',
+        body: edit.length
+          ? html`${ledgerRows(edit, { compact: true })}<p class="row__more">${readMore('/court-edit', 'The full Court Edit')}</p>`
+          : html`<p class="empty">The Court Edit is not available right now. <a href="${config.libraryUrl}">Search the case library directly</a>.</p>`,
+      })}
+      ${row({
+        label: 'The case library', heading: 'Search the decisions', id: 'fl-library',
+        body: html`<p class="row__lede">High Court and Court of Appeal civil decisions, searchable by area of law, legislation and judge. Each summary is checked against the full judgment.${stats.count ? ` ${stats.count} decisions so far.` : ''}</p>
+          <p>${readMore(config.libraryUrl, 'Open the case library')}</p>`,
+      })}
+      ${row({
+        label: 'The newsletter', heading: 'The practitioner edition', id: 'fl-nl', cls: 'row--form',
+        body: html`<p class="row__lede">Tell us you are a lawyer when you subscribe, and your edition can include The Court Edit: the latest decisions added to the library, with the outcome and area of law.</p>
+          ${newsletterForm({ values, problems, src: '/for-lawyers', mode: 'compact', idPrefix: 'law' })}`,
+      })}
+      ${row({
+        label: 'Lawgistics for lawyers', heading: 'Practising under your own name', id: 'fl-platform',
+        body: html`<div class="apart">
+            <p class="apart__label"><span class="sq sq--ink" aria-hidden="true"></span>A separate business</p>
+            <p>Lawgistics also runs a platform for lawyers who want to practise under their own name, with the systems, marketing and support a firm runs on. It is separate from this publication. Whether a lawyer or firm works with it has no bearing on what we report or how.</p>
+            <p>${readMore(config.mainSiteUrl, 'Visit lawgistics.my')}</p>
+          </div>`,
+      })}
+      ${row({
+        label: 'Standards', heading: 'Seen something we got wrong?', id: 'fl-standards',
+        body: html`<p class="row__lede">Tell us. We correct mistakes openly, on the article and on our <a href="/corrections">corrections page</a>. <a href="/about">How we report</a> sets out our standards.</p>`,
+      })}`,
   });
 }
 
@@ -500,6 +554,8 @@ export function articlePage({ article: a, sources, revisions, related, preview =
         </div>
       </header>`;
 
+  // A summary in the case library gives lawyers the judges, legislation and reasoning behind the story.
+  const librarySource = (sources || []).find((x) => x.url && x.url.startsWith(config.libraryUrl));
   const aside = ctdt
     ? html`<div class="casefile casefile--ctdt">
         <p class="casefile__h">About this answer</p>
@@ -514,6 +570,7 @@ export function articlePage({ article: a, sources, revisions, related, preview =
           ${a.decision_date ? html`<div><dt>Decided</dt><dd><time datetime="${a.decision_date}">${fmtDate(a.decision_date)}</time></dd></div>` : ''}
           ${stage ? html`<div><dt>Stage</dt><dd><strong class="${stage.open ? 'stage stage--open' : 'stage'}">${stage.label}</strong><span class="casefile__note">${stage.note}</span></dd></div>` : ''}
         </dl>
+        ${librarySource ? html`<p class="casefile__more"><a class="ul" href="${librarySource.url}">Full case summary for lawyers<span aria-hidden="true"> ↗</span></a><span class="casefile__note">Judges, legislation and reasoning, in the case library.</span></p>` : ''}
       </div>`;
 
   const body = html`<article class="story${ctdt ? ' story--ctdt' : ''}">
@@ -646,6 +703,7 @@ export function preferencesPage({ subscriber, saved = false }) {
             <legend>Topics you want to hear about <span class="hint">Leave all blank to receive everything.</span></legend>
             <div class="chips">${TOPICS.map((t) => html`<label class="chip"><input type="checkbox" name="topics" value="${t.slug}"${checked(chosen.includes(t.slug))}> <span>${t.name}</span></label>`)}</div>
           </fieldset>
+          ${audienceField({ name: 'audience', value: subscriber.audience, idPrefix: 'pref', allowNone: true })}
           <p class="form__submit"><button class="btn btn--ink" type="submit">Save preferences</button></p>
         </form>
         <p class="hint"><a href="/newsletter/unsubscribe${tokenQ}">Unsubscribe from all emails</a></p>
@@ -779,7 +837,7 @@ const HELP_PLACES = [
 ];
 
 export function legalHelpPage({ settings, values = {}, problems = [] }) {
-  const open = settings.help_enabled === '1' && settings.help_recipient;
+  const open = helpOpen(settings);
   const share = open && settings.introductions_enabled === '1';
   return layout({
     path: '/legal-help',
@@ -796,9 +854,10 @@ export function legalHelpPage({ settings, values = {}, problems = [] }) {
         body: open
           ? html`<dl class="terms">
                 <div><dt>Who receives this</dt><dd>${settings.help_recipient}</dd></div>
+                <div><dt>Connection to Lawgistics</dt><dd>${settings.help_connection}<span class="terms__note">Lawgistics also runs a practice platform for lawyers, which refers matters to lawyers in its network. <a href="/about">More on how we work</a>.</span></dd></div>
                 <div><dt>What happens next</dt><dd>${settings.help_process || 'Someone will read your message and reply by email. A reply is not legal advice and does not make anyone your lawyer.'}</dd></div>
                 <div><dt>Sharing</dt><dd>${share ? 'Your details are passed to a lawyer or law firm only if you tick the second box below.' : 'Your details are not passed to any law firm or other third party.'}</dd></div>
-                <div><dt>Money</dt><dd>Sending an enquiry is free. Lawgistics is not paid for introductions.</dd></div>
+                <div><dt>Cost</dt><dd>Sending an enquiry is free.</dd></div>
               </dl>
               <form class="form" method="post" action="/legal-help" novalidate>
                 ${errorList(problems)}
@@ -832,9 +891,9 @@ export function aboutPage({ settings }) {
     description: 'What Lawgistics court explainers are, how we report court decisions, and how we correct mistakes.',
     content: html`
       <h2>What we do</h2>
-      <p>Lawgistics reads Malaysian court decisions and explains them for the people they affect: employees, tenants, homebuyers, consumers, families and small business owners. These explainers are free to read.</p>
+      <p>Lawgistics reads Malaysian court decisions and explains them for the people they affect: employees, tenants, homebuyers, consumers, families and small business owners. It is written for the public and for lawyers, who read it for the decisions themselves and for what their clients will be reading. These explainers are free to read.</p>
       <p>We also publish <a href="/can-they-do-that">Can they do that?</a>, a series that answers everyday questions using made-up situations. Those explainers are always labelled as hypothetical.</p>
-      <p>For the decisions themselves, the <a href="${config.libraryUrl}">case library</a> holds plain-language summaries checked against the full judgments.</p>
+      <p>For the decisions themselves, the <a href="${config.libraryUrl}">case library</a> holds plain-language summaries checked against the full judgments. <a href="/for-lawyers">For lawyers</a> explains what is here for practitioners.</p>
       ${settings.org_name ? html`<p>Lawgistics is published by ${settings.org_name}.</p>` : ''}
       <h2>How we report</h2>
       <ul>
@@ -848,8 +907,9 @@ export function aboutPage({ settings }) {
       <p>We are not your lawyer, and nothing here is legal advice. If you need help with your own situation, see <a href="/legal-help">where to get legal help</a>.</p>
       <h2>Corrections</h2>
       <p>If we get something wrong, we fix it and say so on the article. Corrections and significant updates are listed on our <a href="/corrections">corrections page</a>.${settings.contact_email ? html` To report an error, write to <a href="mailto:${settings.contact_email}">${settings.contact_email}</a>.` : ''}</p>
-      <h2>How we are funded</h2>
-      <p>Court updates are free. We plan to offer paid workshops on subjects readers ask about most. We do not accept payment for coverage, and we are not paid for introducing readers to lawyers.</p>`,
+      <h2>How we are funded, and who else we work with</h2>
+      <p>Court updates are free. We plan to offer paid workshops on subjects readers ask about most. We do not accept payment for coverage.</p>
+      <p>Lawgistics also runs a separate business for lawyers at <a href="${config.mainSiteUrl}">lawgistics.my</a>: a platform that gives lawyers the systems, marketing and support to practise under their own name, and that refers matters to lawyers in its network. Whether a lawyer or firm works with that platform has no bearing on what we report or how. If an enquiry from this site is ever passed to a lawyer, the <a href="/legal-help">legal help page</a> says beforehand who receives it and how they are connected to Lawgistics, and nothing is passed on without your separate consent.</p>`,
   });
 }
 
@@ -867,7 +927,7 @@ export function privacyPage({ settings }) {
       <p>This site is operated by ${org}.${contact ? html` You can reach us about your personal data at <a href="mailto:${contact}">${contact}</a>.` : ''}</p>
       <h2>What we collect, and why</h2>
       <ul>
-        <li><strong>Newsletter.</strong> Your email address and any topics you choose, so we can send you the newsletter you asked for. We also keep the date you agreed and the wording you agreed to.</li>
+        <li><strong>Newsletter.</strong> Your email address, any topics you choose, and, if you tell us, whether you are reading as a member of the public, a lawyer, a law student or a business, so we can send you the edition that suits you and count how many of each subscribe. We also keep the date you agreed and the wording you agreed to.</li>
         <li><strong>Workshop interest and bookings.</strong> Your email address, and your name, question and preferences if you give them, so we can plan workshops and tell you when one is confirmed. For a booking we also keep your name and the payment reference.</li>
         <li><strong>Legal help enquiries.</strong> Your name, contact details and message, so the recipient named on that page can reply. Please do not send identity card numbers, bank details or documents.</li>
       </ul>

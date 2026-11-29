@@ -8,7 +8,9 @@ It is separate from Lawgistics Australia and from the B2B practice operations of
 
 ## How it relates to lawgistics.my
 
-The live site already has a searchable library of case summaries for lawyers at `lawgistics.my/court-updates`, and an Instagram account that tells the same stories to the public. This project is the public-facing layer between them: the Instagram stories in long form, with a newsletter and workshops.
+The live site already has a searchable library of case summaries for lawyers at `lawgistics.my/court-updates`, and an Instagram account that tells the same stories to the public. This project is the publication between them, written for the public and for lawyers: the Instagram stories in long form, The Court Edit for practitioners, a newsletter and workshops.
+
+lawgistics.my itself is a separate business for lawyers, a practice platform that refers matters to lawyers in its network. The publication says so on its About, For lawyers and legal help pages, keeps the platform in a block marked as separate, and will not open legal help enquiries until the recipient's connection to Lawgistics is stated.
 
 - **Design.** An editorial identity of its own: chalk white, ink black, a restrained vermilion and an occasional electric cobalt, set in Libre Caslon Display (headlines and wordmark), Newsreader (reading text) and Hanken Grotesk (labels and interface), all self-hosted under the SIL Open Font License. A vermilion square marks a real court update; a cobalt square marks a "Can they do that?" hypothetical. Photographs are treated by topic in CSS: black and white for work, business and scams, natural colour for property, consumers and family, and a cobalt duotone for every hypothetical. A story with no photograph gets a typographic cover. The Instagram carousel preview in the workspace uses the same type, colours, markers and covers, so a post and its article are recognisably the same publication. The existing feed uses a navy style; see `docs/LAUNCH_CHECKLIST.md`.
 - **The Court Edit.** The home page and `/court-edit` list the most recent additions to the case library, read from the library's own `index.json` on the server (validated, confined to the library's address, refreshed every 30 minutes, and hidden if it cannot be read). Each line links to the library's summary.
@@ -22,7 +24,8 @@ The live site already has a searchable library of case summaries for lawyers at 
 | Article format | A split cover (hook line, headline, summary, photograph or typographic cover with a linked credit), a case file panel, what happened, what the court decided or the current stage, a labelled record (alleged / argued / found / ordered / appeal), why it matters, limits, sources, dates, corrections, a next step. |
 | Editorial workspace (`/admin`) | Draft → Source checked → Reviewed → Scheduled → Published. Sources with types, automatic and manual checks, review notes, full history, corrections and updates. |
 | Social drafts | For each reviewed article: Instagram carousel, Reel script, caption, newsletter paragraph. English and Bahasa Malaysia, reviewed separately. Carousel layout preview. Nothing is posted automatically. |
-| Newsletter | Signup with consent, topic preferences, unsubscribe, CSV export, an edition composer. |
+| For lawyers | A page for practitioners: The Court Edit, the case library, the practitioner edition of the newsletter, and the practice platform in a block marked as a separate business. Each story's case file links to its full library summary. |
+| Newsletter | Signup with consent, topic preferences and an optional reader type (public, lawyer, law student, business), unsubscribe, CSV export by reader type, an edition composer that can add The Court Edit for lawyers. |
 | Workshops | Interest registration with a willingness-to-pay question. A workshop can only show a date, price and booking form once every detail is confirmed. Bookings and payments received are recorded by hand. |
 | Measurement | First-party, aggregate analytics: visits, traffic sources, returning visits, signups, workshop interest, confirmed bookings and revenue. No personal data in analytics. |
 
@@ -61,7 +64,7 @@ Data lives in `DATA_DIR` (default `./data`): one SQLite database and an `uploads
 - Editing the substance of a published article needs a correction or update note, which readers see.
 - Social drafts can only be generated after review. A Bahasa Malaysia draft cannot be marked reviewed while it contains untranslated text.
 - A subscription is reported as successful only after it has been saved. With email configured, signups are double opt-in.
-- Legal help enquiries stay closed until the recipient is named in Settings. Passing enquiries to lawyers is off by default and there is no referral-fee feature.
+- Legal help enquiries stay closed until the recipient, and their connection to Lawgistics, are named in Settings. Passing enquiries to lawyers is off by default, needs recorded verification, and there is no referral-fee feature.
 
 ## Layout
 

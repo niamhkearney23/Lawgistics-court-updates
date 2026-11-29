@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
 import { q, tx, now } from './db.js';
 import { config } from './config.js';
-import { TOPICS, TOPIC_BY_SLUG, KINDS, STAGES, SOURCE_TYPES, FLAG_TYPES, NEXT_STEPS } from './constants.js';
+import { TOPICS, TOPIC_BY_SLUG, KINDS, STAGES, SOURCE_TYPES, FLAG_TYPES, NEXT_STEPS, AUDIENCES } from './constants.js';
 import { checkTransition, requiredAutoFlags, checkWorkshopConfirm } from './workflow.js';
 
 export const token = (bytes = 24) => crypto.randomBytes(bytes).toString('base64url');
@@ -387,6 +387,7 @@ export function normaliseEmail(v) {
   const e = String(v || '').trim().toLowerCase();
   return e.length <= 254 && EMAIL_RE.test(e) ? e : '';
 }
+const cleanAudience = (v) => (AUDIENCES[v] ? v : '');
 function cleanTopics(list) {
   const arr = Array.isArray(list) ? list : list ? [list] : [];
   return [...new Set(arr.filter((t) => TOPIC_BY_SLUG[t]))].join(',');
@@ -397,7 +398,7 @@ function cleanTopics(list) {
  * Returns { ok, created, subscriber, state } where state is 'pending' (needs email confirmation) or 'subscribed'.
  * An address that is already subscribed is left untouched, so nobody can alter another person's preferences.
  */
-export function saveSubscriber({ email, topics, sourcePath, consentText, doubleOptIn }) {
+export function saveSubscriber({ email, topics, audience = '', sourcePath, consentText, doubleOptIn }) {
   const addr = normaliseEmail(email);
   if (!addr) return { ok: false, problems: ['Enter a valid email address.'] };
   const t = now();
@@ -406,13 +407,13 @@ export function saveSubscriber({ email, topics, sourcePath, consentText, doubleO
   if (existing && existing.status === 'subscribed') return { ok: true, created: false, subscriber: existing, state: 'already' };
   if (existing) {
     q.run(
-      `UPDATE subscribers SET status = ?, topics = ?, source_path = ?, consent_text = ?, consent_at = ?, confirmed_at = ?, unsubscribed_at = NULL WHERE id = ?`,
-      status, cleanTopics(topics), String(sourcePath || '').slice(0, 200), consentText, t, doubleOptIn ? null : t, existing.id,
+      `UPDATE subscribers SET status = ?, topics = ?, audience = ?, source_path = ?, consent_text = ?, consent_at = ?, confirmed_at = ?, unsubscribed_at = NULL WHERE id = ?`,
+      status, cleanTopics(topics), cleanAudience(audience), String(sourcePath || '').slice(0, 200), consentText, t, doubleOptIn ? null : t, existing.id,
     );
   } else {
     q.run(
-      `INSERT INTO subscribers(email, status, token, topics, source_path, consent_text, consent_at, confirmed_at, created_at) VALUES(?,?,?,?,?,?,?,?,?)`,
-      addr, status, token(), cleanTopics(topics), String(sourcePath || '').slice(0, 200), consentText, t, doubleOptIn ? null : t, t,
+      `INSERT INTO subscribers(email, status, token, topics, audience, source_path, consent_text, consent_at, confirmed_at, created_at) VALUES(?,?,?,?,?,?,?,?,?,?)`,
+      addr, status, token(), cleanTopics(topics), cleanAudience(audience), String(sourcePath || '').slice(0, 200), consentText, t, doubleOptIn ? null : t, t,
     );
   }
   const subscriber = q.get('SELECT * FROM subscribers WHERE email = ?', addr);
@@ -426,10 +427,11 @@ export function confirmSubscriber(tok) {
   if (s.status === 'pending') q.run(`UPDATE subscribers SET status = 'subscribed', confirmed_at = ? WHERE id = ?`, now(), s.id);
   return subscriberByToken(tok);
 }
-export function updateSubscriberTopics(tok, topics) {
+/** Update a subscriber's own preferences: topics, and (when given) who they are reading as. */
+export function updateSubscriberTopics(tok, topics, audience) {
   const s = subscriberByToken(tok);
   if (!s) return null;
-  q.run('UPDATE subscribers SET topics = ? WHERE id = ?', cleanTopics(topics), s.id);
+  q.run('UPDATE subscribers SET topics = ?, audience = ? WHERE id = ?', cleanTopics(topics), audience === undefined ? s.audience : cleanAudience(audience), s.id);
   return subscriberByToken(tok);
 }
 export function unsubscribe(tok) {
