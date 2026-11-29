@@ -8,11 +8,15 @@ Every number below is read from the workspace dashboard, which shows only real r
 
 Social post → article → newsletter signup → workshop interest → paid booking (only once a workshop is confirmed).
 
+## Starting point
+
+Your Instagram profile on 29 November 2026 showed 46 posts, 6,795 followers and 583.7K views in the previous 30 days, with a bio link to `/court-updates` that already carries a `utm_source` tag. Attention is not the constraint. The experiment measures what happens after the tap.
+
 ## Before day 1
 
 - Complete the "must have" section of `LAUNCH_CHECKLIST.md`.
 - Publish at least five articles through the full workflow, including at least two court updates.
-- Put one link in the Instagram bio: the site homepage with `?utm_source=instagram&utm_campaign=bio`.
+- Keep the existing bio link to `/court-updates` and make sure it reads `?utm_source=instagram&utm_campaign=bio`. Every post should name the article it belongs to, so readers can find it from that page.
 - Tally the last 60 days of audience questions by topic. This decides which workshop concept leads.
 
 ## Tagging links
@@ -51,7 +55,7 @@ Use `utm_source` values `instagram`, `tiktok`, `facebook`, `whatsapp`, `linkedin
 
 | Signal after 30 days | Reading | Next step |
 | --- | --- | --- |
-| Fewer than 1 in 100 post viewers reach the site | The posts are being consumed in-feed. | Test stronger hooks and a clearer reason to click (the limits and the sources live on the site). |
+| Site visits from Instagram are a very small fraction of post views | The posts are being consumed in-feed. Some of that is healthy: the post is the product for most viewers. | Give a clearer reason to tap: the limits, the sources and what happens next live on the site. Compare posts that name the article with posts that do not. |
 | Visits are healthy but fewer than 2 in 100 visits subscribe | The article is not making the case for the newsletter. | Test the newsletter next step on more articles; test wording. |
 | Signups are growing but returning visits stay flat | The newsletter is not bringing people back. | Check edition content and frequency; ask subscribers one question by reply. |
 | 30 or more people register workshop interest, most choosing a paid band | There is enough stated demand to run one session. | Confirm a presenter and sell it. |

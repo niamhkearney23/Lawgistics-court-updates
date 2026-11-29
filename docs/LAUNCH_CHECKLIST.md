@@ -7,8 +7,11 @@ Legal and regulatory items are flagged for you to confirm. They are prompts, not
 ## Must have
 
 ### 1. Your content
-- [ ] **Existing court updates and "Can they do that?" posts.** None were available to this build: the repository was empty, the Google Drive connection failed, and lawgistics.my was not reachable from the build environment. Supply the posts (text, captions, source links) so they can be entered as drafts and taken through the workflow.
-- [ ] **The worked example.** `npm run seed:example` adds a draft about *PJD Regency Sdn Bhd v Tribunal Tuntutan Pembeli Rumah* (Federal Court, 2021). It was written from search summaries of secondary commentary. The judgment was not read and the commentary pages could not be opened. Before it is published: obtain the judgment, add it as a source, check every statement against it, check for later developments, and put a named author on it. The draft carries these as open checks.
+- [ ] **Your existing court updates.** The Instagram feed shows the posts (for example the car park theft appeal, the AirAsia pilot dismissal, the MYAirline investors case, the hospital meal award, the contractor refund, the cloned car, the work laptop appeal). Only the cover lines are visible in a screenshot. To enter each one as an article I need its caption or script and the source: the judgment, the court's release, or the report it was written from. Each then goes through source check, review and approval like any other article.
+- [ ] **Original photographs.** The site renders any uploaded photograph in the feed's navy duotone automatically. Upload the original pictures used on the posts, without text, with a credit and licence note for each. Until then the preview uses low-resolution crops taken from the feed screenshot as placeholders; they are not in the repository.
+- [ ] **"In the news: the legal side".** The feed carries this series as well as court updates. The site has two article types at present: court updates and "Can they do that?". Say whether this series should be a third type.
+- [ ] **The existing page at lawgistics.my/court-updates.** The bio already links there. Court updates on this site live at `/court-updates`, so the link keeps working if this site takes over that address. Confirm whether it replaces the existing page or sits alongside it.
+- [ ] **The worked example.** `npm run seed:example` adds a draft about *PJD Regency Sdn Bhd v Tribunal Tuntutan Pembeli Rumah* (Federal Court, 2021). It was written from search summaries of secondary commentary. The judgment was not read and the commentary pages could not be opened. Before it is published: obtain the judgment, add it as a source, check every statement against it, check for later developments, and put a named author on it. The draft carries these as open checks. Once your own posts are entered, it can simply be deleted.
 - [ ] **Sample explainers.** The four "Can they do that?" samples are placeholders for design preview. They have not been legally reviewed. Rewrite or verify them before entering them as real drafts.
 
 ### 2. Who publishes
@@ -67,7 +70,7 @@ This is off by default. There is no referral-fee or fee-sharing feature in the s
 - [ ] `ANTHROPIC_API_KEY` for AI-assisted social drafts and Bahasa Malaysia translation. Run `npm install` first. Output is saved as an unreviewed draft. This path has not been run against the live service.
 - [ ] A named Bahasa Malaysia reviewer. Without AI, Bahasa Malaysia drafts keep the article text in English, marked `[TERJEMAH]`, for a person to translate.
 - [ ] Photography you own or have licensed. The design works without images. Each image needs alt text, a credit and a licence note before the article can pass the source check.
-- [ ] The Instagram handle and bio link, tagged as described in `30_DAY_EXPERIMENT.md`.
+- [ ] Brand files: the logo, the exact typefaces used on the posts and their licences, and the colour values. The site's colours were sampled from a screenshot of the feed and its typefaces are the closest open-licence matches; with the originals they can be made exact.
 
 ## Later
 - Individual accounts and roles for several editors.

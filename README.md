@@ -11,7 +11,7 @@ It is separate from Lawgistics Australia and from the B2B practice operations of
 | Area | What it does |
 | --- | --- |
 | Public site | Homepage with a lead story, court updates, "Can they do that?" explainers, topic pages (only topics with published articles appear), newsletter, workshops, legal help, about, privacy, corrections, RSS, sitemap. |
-| Article format | Summary, what happened, what the court decided or the current stage, a labelled record (alleged / argued / found / ordered / appeal), why it matters, limits, sources, dates, corrections, a next step. |
+| Article format | Hook line and headline in the same grammar as the Instagram post covers, court and city, summary, what happened, what the court decided or the current stage, a labelled record (alleged / argued / found / ordered / appeal), why it matters, limits, sources, dates, corrections, a next step. |
 | Editorial workspace (`/admin`) | Draft → Source checked → Reviewed → Scheduled → Published. Sources with types, automatic and manual checks, review notes, full history, corrections and updates. |
 | Social drafts | For each reviewed article: Instagram carousel, Reel script, caption, newsletter paragraph. English and Bahasa Malaysia, reviewed separately. Carousel layout preview. Nothing is posted automatically. |
 | Newsletter | Signup with consent, topic preferences, unsubscribe, CSV export, an edition composer. |
