@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CheckInHero, OverdueCheckIns } from "@/components/CheckIn";
+import { PageHeading } from "@/components/ui/PageHeading";
 import { StatusLabel } from "@/components/ui/primitives";
 import { requireLawyer } from "@/lib/auth";
 import { buildWeek } from "@/lib/blocks.ts";
@@ -24,22 +25,21 @@ export default async function CheckInPage() {
 
   return (
     <main className="page page--narrow">
-      <div className="pagehead__text">
-        <p className="overline">{formatLongDate(today)}</p>
-        <h1>Check-in</h1>
+      <PageHeading eyebrow={formatLongDate(today)} title="Check-in" />
+
+      <div className="dash__lead" style={{ paddingBottom: "var(--lg-6)" }}>
+        <CheckInHero block={queue.current} moreToday={queue.moreToday} idle={queue.idle} />
+        <OverdueCheckIns blocks={queue.overdue} defaultOpen={!queue.current} />
       </div>
 
-      <CheckInHero block={queue.current} moreToday={queue.moreToday} idle={queue.idle} />
-      <OverdueCheckIns blocks={queue.overdue} defaultOpen={!queue.current} />
-
       {todays.length ? (
-        <section className="card" aria-labelledby="today-heading">
-          <div className="card__head">
+        <section className="section" aria-labelledby="today-heading">
+          <div className="section__head">
             <h2 id="today-heading">Today</h2>
           </div>
-          <dl className="card__body statlist" style={{ marginTop: 0, borderTop: 0, paddingTop: 4 }}>
+          <dl className="statement">
             {todays.map((c) => (
-              <div key={c.slot}>
+              <div key={c.slot} className="statement__row">
                 <dt>
                   {c.slot} block
                   <small>
@@ -60,7 +60,7 @@ export default async function CheckInPage() {
         </section>
       ) : null}
 
-      <p>
+      <p style={{ paddingTop: "var(--lg-4)" }}>
         <Link className="link" href="/week">
           Back to week
         </Link>

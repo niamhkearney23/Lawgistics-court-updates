@@ -39,9 +39,9 @@ export function CheckInHero({ block, moreToday, idle }: { block: DueBlock | null
 
   if (flash) {
     return (
-      <section className="card checkin checkin--done" aria-live="polite">
-        <svg className="checkmark" viewBox="0 0 44 44" aria-hidden="true" width="36" height="36">
-          <circle className="checkmark__circle" cx="22" cy="22" r="22" />
+      <section className="checkin checkin--done" aria-live="polite">
+        <svg className="checkmark" viewBox="0 0 44 44" aria-hidden="true" width="40" height="40">
+          <circle className="checkmark__circle" cx="22" cy="22" r="21" />
           <path className="checkmark__tick" d="M14 22.5l5.5 5.5L30.5 17" />
         </svg>
         <div>
@@ -54,7 +54,7 @@ export function CheckInHero({ block, moreToday, idle }: { block: DueBlock | null
 
   if (!block) {
     return (
-      <section className="card idle">
+      <section className="idle">
         <span className={idle.tone === "done" ? "idle__icon" : "idle__icon idle__icon--neutral"}>
           {idle.tone === "done" ? <Check size={15} strokeWidth={2.5} /> : <Clock size={15} />}
         </span>
@@ -70,9 +70,9 @@ export function CheckInHero({ block, moreToday, idle }: { block: DueBlock | null
   const inputId = `checkin-${block.date}-${block.slot}`;
 
   return (
-    <section className="card checkin" aria-label={`${block.slot} block check-in`}>
+    <section className="checkin" aria-label={`${block.slot} block check-in`}>
       <div className="checkin__head">
-        <span className="overline">
+        <span className="eyebrow">
           <i aria-hidden="true" />
           {block.slot} block &middot; {block.dayLabel === "Today" ? "Due now" : block.dayLabel}
         </span>
@@ -118,9 +118,8 @@ export function CheckInHero({ block, moreToday, idle }: { block: DueBlock | null
             {block.planned}
           </p>
         )}
-        <button type="submit" className="btn btn--primary btn--touch checkin__confirm" disabled={pending} aria-busy={pending}>
-          <Check size={17} strokeWidth={2.5} />
-          {pending ? "Confirming" : "Confirm"}
+        <button type="submit" className="btn btn--light checkin__confirm" disabled={pending} aria-busy={pending}>
+          {pending ? "Confirming" : `Confirm ${block.slot} block`}
         </button>
       </form>
 
@@ -138,7 +137,7 @@ export function CheckInHero({ block, moreToday, idle }: { block: DueBlock | null
 export function OverdueCheckIns({ blocks, defaultOpen = false }: { blocks: DueBlock[]; defaultOpen?: boolean }) {
   if (blocks.length === 0) return null;
   return (
-    <details className="card overdue" open={defaultOpen || undefined}>
+    <details className="overdue" open={defaultOpen || undefined}>
       <summary>
         <span className="overdue__icon">
           <AlertCircle size={15} />
@@ -175,7 +174,7 @@ export function OverdueCheckIns({ blocks, defaultOpen = false }: { blocks: DueBl
                   autoCapitalize="characters"
                   spellCheck={false}
                 />
-                <SubmitButton className="btn" pendingLabel="Saving">
+                <SubmitButton className="btn btn--quiet" pendingLabel="Saving">
                   Confirm late
                 </SubmitButton>
               </ActionForm>

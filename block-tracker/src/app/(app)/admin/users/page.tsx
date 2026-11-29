@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { ChevronDown } from "lucide-react";
 import { adminCreateUser, adminResetPassword, adminSetActive } from "@/app/actions";
 import { ActionForm, SubmitButton } from "@/components/ActionForm";
+import { PageHeading } from "@/components/ui/PageHeading";
 import { Avatar, StatusLabel } from "@/components/ui/primitives";
 import { requireAdmin, type Profile } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -29,20 +30,17 @@ export default async function AdminUsersPage() {
 
   return (
     <main className="page">
-      <div className="pagehead__text">
-        <h1>Accounts</h1>
-        <p className="pagehead__sub">There is no public sign-up. Create each account here and pass on the temporary password.</p>
-      </div>
+      <PageHeading eyebrow="Admin" title="Accounts" lede="There is no public sign-up. Create each account here and pass on the temporary password." />
 
       {emailError ? (
-        <p role="alert" className="form-error">{emailError}</p>
+        <p role="alert" className="form-error" style={{ marginBottom: "var(--lg-5)" }}>{emailError}</p>
       ) : null}
 
-      <div className="twocol">
-        <section className="card" aria-labelledby="existing-heading">
-          <div className="card__head card__head--rule">
+      <div className="split">
+        <section aria-labelledby="existing-heading">
+          <div className="section__head">
             <h2 id="existing-heading">People</h2>
-            <span className="overline">{profiles.length}</span>
+            <span className="section__meta">{profiles.length}</span>
           </div>
           <div>
             {profiles.map((p) => (
@@ -57,7 +55,7 @@ export default async function AdminUsersPage() {
                     </span>
                     <span className="acct__role">{p.role === "admin" ? "Admin" : "Lawyer"}</span>
                     <StatusLabel state={p.active ? "confirmed" : "missed"}>{p.active ? "Active" : "Inactive"}</StatusLabel>
-                    <ChevronDown size={16} className="muted" aria-hidden="true" />
+                    <ChevronDown size={16} strokeWidth={1.5} className="muted" aria-hidden="true" />
                     <span className="visually-hidden">Manage {p.display_name}</span>
                   </summary>
                   <div className="acct__panel">
@@ -67,16 +65,16 @@ export default async function AdminUsersPage() {
                         <label htmlFor={`pw-${p.id}`}>New temporary password</label>
                         <input id={`pw-${p.id}`} name="password" type="text" className="input input--mono" minLength={10} autoComplete="off" placeholder="At least 10 characters" required />
                       </div>
-                      <SubmitButton className="btn" pendingLabel="Saving">Reset password</SubmitButton>
+                      <SubmitButton className="btn btn--quiet" pendingLabel="Saving">Reset password</SubmitButton>
                     </ActionForm>
                     {p.id === admin.id ? null : (
                       <ActionForm action={adminSetActive}>
                         <input type="hidden" name="user_id" value={p.id} />
                         <input type="hidden" name="active" value={p.active ? "false" : "true"} />
-                        <p className="muted" style={{ fontSize: "var(--lg-text-sm)", alignSelf: "center" }}>
+                        <p className="secondary small" style={{ alignSelf: "center" }}>
                           {p.active ? "Deactivating blocks sign-in and keeps all history." : "Reactivating restores sign-in."}
                         </p>
-                        <SubmitButton className="btn" pendingLabel="Saving">{p.active ? "Deactivate" : "Reactivate"}</SubmitButton>
+                        <SubmitButton className="btn btn--quiet" pendingLabel="Saving">{p.active ? "Deactivate" : "Reactivate"}</SubmitButton>
                       </ActionForm>
                     )}
                   </div>
@@ -86,11 +84,12 @@ export default async function AdminUsersPage() {
           </div>
         </section>
 
-        <section className="card" aria-labelledby="new-heading">
-          <div className="card__head">
+        <aside className="split__aside">
+        <section className="section section--ink" aria-labelledby="new-heading" style={{ paddingTop: "var(--lg-5)" }}>
+          <div className="section__head">
             <h2 id="new-heading">New account</h2>
           </div>
-          <ActionForm action={adminCreateUser} className="card__body stack" inlineOk>
+          <ActionForm action={adminCreateUser} className="stack" inlineOk>
             <div className="field">
               <label htmlFor="display_name">Name</label>
               <input id="display_name" name="display_name" className="input" maxLength={80} required />
@@ -123,10 +122,11 @@ export default async function AdminUsersPage() {
             </div>
             <span className="field__hint">Block value and weekly cost apply to lawyer accounts only.</span>
             <div>
-              <SubmitButton pendingLabel="Creating">Create account</SubmitButton>
+              <SubmitButton className="btn" pendingLabel="Creating">Create account</SubmitButton>
             </div>
           </ActionForm>
         </section>
+        </aside>
       </div>
     </main>
   );

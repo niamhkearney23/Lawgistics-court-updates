@@ -1,17 +1,17 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { ChevronRight } from "lucide-react";
 import { adminSaveBlocks } from "@/app/actions";
 import { ActionForm, SubmitButton } from "@/components/ActionForm";
-import { FinancePanel } from "@/components/FinancePanel";
-import { CalendarLegend, WeekCalendar } from "@/components/WeekCalendar";
+import { FinanceOverview, FinanceStatement } from "@/components/Finance";
+import { Planner, PlannerLegend } from "@/components/WeekCalendar";
 import { WeekNav } from "@/components/WeekNav";
+import { PageHeading } from "@/components/ui/PageHeading";
 import { WeekSegments } from "@/components/ui/primitives";
 import { requireAdmin } from "@/lib/auth";
 import { cellKey, type Cell } from "@/lib/blocks.ts";
 import { fetchBlocks, fetchEvents, fetchLawyers, fetchSettings } from "@/lib/data";
-import { TIME_ZONE, formatDayMonth, formatWeekRange, formatWeekday, formatWeekdayLong, klMinutes, klToday, latestMonday, parseMonday } from "@/lib/dates.ts";
+import { TIME_ZONE, formatDayMonth, formatDayMonthLong, formatWeekday, formatWeekdayLong, isoWeekNumber, klMinutes, klToday, latestMonday, parseMonday } from "@/lib/dates.ts";
 import { BLOCKS_PER_WEEK } from "@/lib/money.ts";
 import { summariseLawyer } from "@/lib/summary.ts";
 import { createClient } from "@/lib/supabase/server";
@@ -52,43 +52,53 @@ export default async function AdminLawyerPage({ params }: { params: Promise<{ id
   ]);
   const s = summariseLawyer(lawyer, monday, rows, settingsRows, klToday(), klMinutes());
   const picker = weekOptions(monday);
+  const exceptions = [s.counts.missed ? `${s.counts.missed} missed` : "", s.counts.late ? `${s.counts.late} late` : ""].filter(Boolean).join(", ");
 
   return (
     <main className="page">
-      <div className="pagehead">
-        <div className="pagehead__text">
-          <nav className="crumbs overline" aria-label="Breadcrumb">
-            <Link href={`/admin/week/${monday}`}>Overview</Link>
-            <ChevronRight size={12} aria-hidden="true" />
-            <span>{formatWeekRange(monday)}</span>
-          </nav>
-          <h1>{lawyer.display_name}</h1>
-        </div>
+      <PageHeading
+        eyebrow={
+          <span className="crumbs">
+            <Link href={`/admin/week/${monday}`}>Firm overview</Link>
+            <span aria-hidden="true">/</span>
+            <span>Week {isoWeekNumber(monday)}</span>
+          </span>
+        }
+        title={lawyer.display_name}
+        lede={`Week of ${formatDayMonthLong(monday)}`}
+      >
         <WeekNav basePath={`/admin/lawyers/${lawyer.id}/`} monday={monday} options={picker.options} prev={picker.prev} next={picker.next} />
-      </div>
+      </PageHeading>
 
-      <div className="dash">
-        <div className="dash__main">
-          <section className="card" aria-labelledby="blocks-heading">
-            <div className="card__head">
-              <h2 id="blocks-heading">Week</h2>
-              <p className="muted num" style={{ fontSize: "var(--lg-text-sm)" }}>
-                {s.counts.confirmed} of {BLOCKS_PER_WEEK} confirmed
-                {s.counts.missed ? `, ${s.counts.missed} missed` : ""}
-                {s.counts.late ? `, ${s.counts.late} late` : ""}
-              </p>
+      <section className="section section--ink finance" aria-label="Financial overview">
+        {s.money ? <FinanceOverview money={s.money} /> : <p className="secondary">No block value or weekly cost applies to this week.</p>}
+      </section>
+
+      <div className="split">
+        <div>
+          <section className="section" aria-labelledby="blocks-heading">
+            <div className="section__head">
+              <h2 id="blocks-heading">Blocks</h2>
             </div>
-            <div className="card__body card__body--cal stack">
-              <WeekSegments cells={s.cells} />
-              <WeekCalendar cells={s.cells} hrefFor={(c) => `#block-${cellKey(c.date, c.slot)}`} />
-              <CalendarLegend />
+            <div className="stack">
+              <div className="progressline">
+                <p className="progressline__top">
+                  <span>
+                    <strong>{s.counts.confirmed}</strong> of {BLOCKS_PER_WEEK} confirmed
+                  </span>
+                  <span>{exceptions}</span>
+                </p>
+                <WeekSegments cells={s.cells} />
+              </div>
+              <Planner cells={s.cells} hrefFor={(c) => `#block-${cellKey(c.date, c.slot)}`} />
+              <PlannerLegend />
             </div>
           </section>
 
-          <section className="card" aria-labelledby="edit-heading">
-            <div className="card__head card__head--rule">
+          <section className="section" aria-labelledby="edit-heading">
+            <div className="section__head">
               <h2 id="edit-heading">Correct blocks</h2>
-              <span className="overline">Audited</span>
+              <span className="section__meta">Recorded in the audit log</span>
             </div>
             <ActionForm action={adminSaveBlocks}>
               <input type="hidden" name="lawyer_id" value={lawyer.id} />
@@ -122,22 +132,32 @@ export default async function AdminLawyerPage({ params }: { params: Promise<{ id
                   );
                 })}
               </div>
-              <div className="savebar savebar--inset">
-                <span className="muted">A confirmed block with no confirmed matter uses the planned matter.</span>
-                <SubmitButton pendingLabel="Saving">Save corrections</SubmitButton>
+              <div className="savebar">
+                <span>A confirmed block with no confirmed matter uses the planned matter.</span>
+                <SubmitButton className="btn" pendingLabel="Saving">
+                  Save corrections
+                </SubmitButton>
               </div>
             </ActionForm>
           </section>
         </div>
 
-        <aside className="dash__side">
-          <FinancePanel money={s.money} settings={s.settings} confirmed={s.counts.confirmed} />
-          <section className="card" aria-labelledby="activity-heading">
-            <div className="card__head card__head--rule">
+        <aside className="split__aside">
+          {s.money && s.settings ? (
+            <section className="section" aria-labelledby="statement-heading">
+              <div className="section__head">
+                <h2 id="statement-heading">Statement</h2>
+                <span className="section__meta">Estimate</span>
+              </div>
+              <FinanceStatement money={s.money} settings={s.settings} confirmed={s.counts.confirmed} />
+            </section>
+          ) : null}
+          <section className="section" aria-labelledby="activity-heading">
+            <div className="section__head">
               <h2 id="activity-heading">Recent activity</h2>
             </div>
             {events.length === 0 ? (
-              <p className="card__body muted">No activity recorded yet.</p>
+              <p className="secondary">No activity recorded yet.</p>
             ) : (
               <ul>
                 {events.map((e) => (
@@ -145,8 +165,7 @@ export default async function AdminLawyerPage({ params }: { params: Promise<{ id
                     <span>
                       {ACTION_LABEL[e.action] ?? e.action}
                       {e.new_row ? (
-                        <span className="muted">
-                          {" · "}
+                        <span className="secondary" style={{ display: "block", fontSize: "var(--lg-t-13)" }}>
                           {formatWeekday(e.new_row.block_date)} {e.new_row.slot}
                           {e.new_row.confirmed_matter ?? e.new_row.planned_matter ? (
                             <>

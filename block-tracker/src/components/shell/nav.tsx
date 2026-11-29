@@ -51,25 +51,6 @@ function currentKey(pathname: string, items: NavItem[]) {
   return key;
 }
 
-export function TopNav({ items }: { items: NavItem[] }) {
-  const pathname = usePathname();
-  const current = currentKey(pathname, items);
-  return (
-    <nav className="topbar__nav" aria-label="Main">
-      {items.map((item) => (
-        <Link key={item.key} href={item.href} className="navlink" aria-current={item.key === current ? "page" : undefined}>
-          {item.label}
-          {item.count ? (
-            <span className="navlink__count" aria-label={`${item.count} due`}>
-              {item.count}
-            </span>
-          ) : null}
-        </Link>
-      ))}
-    </nav>
-  );
-}
-
 export function BottomNav({ items }: { items: NavItem[] }) {
   const pathname = usePathname();
   const current = currentKey(pathname, items);
@@ -80,7 +61,7 @@ export function BottomNav({ items }: { items: NavItem[] }) {
         return (
           <Link key={item.key} href={item.href} className="tabbar__item" aria-current={item.key === current ? "page" : undefined}>
             <span className="tabbar__icon">
-              <Icon size={23} />
+              <Icon size={22} />
               {item.count ? (
                 <span className="tabbar__count" aria-label={`${item.count} due`}>
                   {item.count}
@@ -100,8 +81,37 @@ export function SidebarLink({ item, children }: { item: NavItem; children?: Reac
   const Icon = ICONS[item.key];
   return (
     <Link href={item.href} className="sidebar__link" aria-current={isCurrent(pathname, item) ? "page" : undefined} title={item.label}>
-      {children ?? <Icon size={17} strokeWidth={1.75} />}
+      {children ?? <Icon size={16} strokeWidth={1.6} />}
       <span className="sidebar__hide">{item.label}</span>
+      {item.count ? (
+        <span className="sidebar__count sidebar__hide" aria-label={`${item.count} due`}>
+          {item.count}
+        </span>
+      ) : null}
     </Link>
+  );
+}
+
+/** Sidebar links for a set where the longest match wins (Week vs Plan). */
+export function SidebarNav({ items, label }: { items: NavItem[]; label: string }) {
+  const pathname = usePathname();
+  const current = currentKey(pathname, items);
+  return (
+    <nav className="sidebar__group" aria-label={label}>
+      {items.map((item) => {
+        const Icon = ICONS[item.key];
+        return (
+          <Link key={item.key} href={item.href} className="sidebar__link" aria-current={item.key === current ? "page" : undefined} title={item.label}>
+            <Icon size={16} strokeWidth={1.6} />
+            <span className="sidebar__hide">{item.label}</span>
+            {item.count ? (
+              <span className="sidebar__count sidebar__hide" aria-label={`${item.count} due`}>
+                {item.count}
+              </span>
+            ) : null}
+          </Link>
+        );
+      })}
+    </nav>
   );
 }

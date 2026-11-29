@@ -19,13 +19,14 @@ export function Heatmap({ rows, monday, today }: { rows: LawyerSummary[]; monday
   const dates = weekDates(monday);
   return (
     <div className="stack">
+      <div>
       <table className="heat">
         <thead>
           <tr>
             <th className="heat__name" />
             {dates.map((d) => (
               <th key={d} colSpan={2} scope="colgroup" className={d === today ? "is-today" : undefined}>
-                <span className="overline">{formatWeekday(d)}</span>
+                <span className="eyebrow">{formatWeekday(d)}</span>
               </th>
             ))}
             <th className="heat__total">
@@ -71,6 +72,7 @@ export function Heatmap({ rows, monday, today }: { rows: LawyerSummary[]; monday
           ))}
         </tbody>
       </table>
+      </div>
       <div className="legend" aria-hidden="true">
         <StatusLabel state="confirmed" />
         <StatusLabel state="late" />

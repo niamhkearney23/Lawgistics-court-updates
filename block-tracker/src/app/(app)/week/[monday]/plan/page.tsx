@@ -3,11 +3,12 @@ import { redirect } from "next/navigation";
 import { savePlan } from "@/app/actions";
 import { ActionForm, SubmitButton } from "@/components/ActionForm";
 import { WeekNav } from "@/components/WeekNav";
+import { PageHeading } from "@/components/ui/PageHeading";
 import { StatusLabel } from "@/components/ui/primitives";
 import { requireLawyer } from "@/lib/auth";
 import { buildWeek, cellKey, type Cell } from "@/lib/blocks.ts";
 import { fetchBlocks } from "@/lib/data";
-import { formatDayMonth, formatWeekRange, formatWeekdayLong, klMinutes, klToday, latestMonday, parseMonday } from "@/lib/dates.ts";
+import { formatDayMonth, formatDayMonthLong, formatWeekdayLong, isoWeekNumber, klMinutes, klToday, latestMonday, parseMonday } from "@/lib/dates.ts";
 import { createClient } from "@/lib/supabase/server";
 import { weekOptions } from "@/lib/weeks.ts";
 
@@ -29,67 +30,66 @@ export default async function PlanPage({ params }: { params: Promise<{ monday: s
 
   return (
     <main className="page page--medium">
-      <div className="pagehead">
-        <div className="pagehead__text">
-          <p className="overline">Weekly plan</p>
-          <h1>{formatWeekRange(monday)}</h1>
-        </div>
+      <PageHeading
+        eyebrow={`Plan · Week ${isoWeekNumber(monday)}`}
+        title={`Week of ${formatDayMonthLong(monday)}`}
+        lede="Assign an iManage matter number to each block. A block stays editable until it is confirmed or its day has passed."
+      >
         <WeekNav basePath="/week/" suffix="/plan" monday={monday} options={picker.options} prev={picker.prev} next={picker.next} />
-      </div>
-      <p className="pagehead__sub">
-        Assign an iManage matter number to each block. A block stays editable until it is confirmed or its day has passed.
-      </p>
+      </PageHeading>
 
-      <ActionForm action={savePlan} className="stack">
+      <ActionForm action={savePlan}>
         <input type="hidden" name="monday" value={monday} />
-        <div className="card">
-          {days.map((pair) => (
-            <fieldset key={pair[0].date} className="plan__day">
-              <legend className="plan__legend">
-                {formatWeekdayLong(pair[0].date)}
-                <span>
-                  {formatDayMonth(pair[0].date)}
-                  {pair[0].isToday ? <em> Today</em> : null}
-                </span>
-              </legend>
-              <div className="plan__slots">
-                {pair.map((cell) => {
-                  const id = `matter_${cellKey(cell.date, cell.slot)}`;
-                  return (
-                    <div key={cell.slot} className="field">
-                      <label htmlFor={id}>{cell.slot}</label>
-                      {cell.planEditable ? (
-                        <input
-                          id={id}
-                          name={id}
-                          className="input input--mono"
-                          defaultValue={cell.row?.planned_matter ?? ""}
-                          placeholder="Matter number"
-                          maxLength={40}
-                          autoComplete="off"
-                          autoCapitalize="characters"
-                          spellCheck={false}
-                        />
-                      ) : (
-                        <div id={id} className="plan__locked">
-                          <span className="mono">{cell.matter ?? "No matter"}</span>
-                          <StatusLabel state={cell.state} />
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-            </fieldset>
-          ))}
-        </div>
+        {days.map((pair) => (
+          <div key={pair[0].date} className="plan__day" role="group" aria-labelledby={`day-${pair[0].date}`}>
+            <div className="plan__legend" id={`day-${pair[0].date}`}>
+              {formatWeekdayLong(pair[0].date)}
+              <span>
+                {formatDayMonth(pair[0].date)}
+                {pair[0].isToday ? <em> Today</em> : null}
+              </span>
+            </div>
+            <div className="plan__slots">
+              {pair.map((cell) => {
+                const id = `matter_${cellKey(cell.date, cell.slot)}`;
+                return (
+                  <div key={cell.slot} className="field">
+                    <label htmlFor={id}>{cell.slot}</label>
+                    {cell.planEditable ? (
+                      <input
+                        id={id}
+                        name={id}
+                        className="input input--mono"
+                        defaultValue={cell.row?.planned_matter ?? ""}
+                        placeholder="Matter number"
+                        maxLength={40}
+                        autoComplete="off"
+                        autoCapitalize="characters"
+                        spellCheck={false}
+                      />
+                    ) : (
+                      <div id={id} className="plan__locked">
+                        <span className="mono">{cell.matter ?? "No matter"}</span>
+                        <StatusLabel state={cell.state} />
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        ))}
         {editable ? (
           <div className="savebar">
-            <span className="muted">Changes apply when you save.</span>
-            <SubmitButton pendingLabel="Saving">Save plan</SubmitButton>
+            <span>Changes apply when you save.</span>
+            <SubmitButton className="btn" pendingLabel="Saving">
+              Save plan
+            </SubmitButton>
           </div>
         ) : (
-          <p className="muted">This week is closed for planning.</p>
+          <p className="secondary" style={{ paddingTop: "var(--lg-4)" }}>
+            This week is closed for planning.
+          </p>
         )}
       </ActionForm>
     </main>

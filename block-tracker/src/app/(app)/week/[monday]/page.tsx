@@ -2,15 +2,16 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { CheckInHero, OverdueCheckIns } from "@/components/CheckIn";
-import { FinancePanel } from "@/components/FinancePanel";
-import { CalendarLegend, WeekCalendar } from "@/components/WeekCalendar";
+import { FinanceOverview, FinanceStatement } from "@/components/Finance";
+import { Planner, PlannerLegend } from "@/components/WeekCalendar";
 import { WeekNav } from "@/components/WeekNav";
+import { PageHeading } from "@/components/ui/PageHeading";
 import { WeekSegments } from "@/components/ui/primitives";
 import { requireLawyer } from "@/lib/auth";
 import { buildWeek, cellKey, countStates } from "@/lib/blocks.ts";
 import { checkInQueue } from "@/lib/checkin.ts";
 import { fetchBlocks, fetchSettings } from "@/lib/data";
-import { formatLongDate, formatWeekRange, greeting, klMinutes, klToday, latestMonday, parseMonday } from "@/lib/dates.ts";
+import { formatDayMonthLong, formatLongDate, greeting, isoWeekNumber, klMinutes, klToday, latestMonday, parseMonday } from "@/lib/dates.ts";
 import { BLOCKS_PER_WEEK, computeMoney, settingsForWeek } from "@/lib/money.ts";
 import { createClient } from "@/lib/supabase/server";
 import { weekOptions } from "@/lib/weeks.ts";
@@ -40,57 +41,76 @@ export default async function WeekPage({ params }: { params: Promise<{ monday: s
   const queue = checkInQueue(cells, today, now);
   const unplanned = cells.filter((c) => c.state === "empty").length;
   const canPlan = cells.some((c) => c.planEditable);
+  const hasLead = isThisWeek || queue.overdue.length > 0;
+  const exceptions = [counts.missed ? `${counts.missed} missed` : "", counts.late ? `${counts.late} late` : ""].filter(Boolean).join(", ");
 
   return (
     <main className="page">
-      <header className="hero">
-        <div className="hero__text">
-          <p className="overline">{isThisWeek ? formatLongDate(today) : isFuture ? "Next week" : "Past week"}</p>
-          <h1>{isThisWeek ? `${greeting(now)}, ${profile.display_name}` : formatWeekRange(monday)}</h1>
-        </div>
-        <div className="hero__progress">
-          <p className="hero__progress-top">
-            <span>
-              <strong>{counts.confirmed}</strong> of {BLOCKS_PER_WEEK} blocks confirmed
-            </span>
-            <span>
-              {[counts.missed ? `${counts.missed} missed` : "", counts.late ? `${counts.late} late` : ""].filter(Boolean).join(", ")}
-            </span>
-          </p>
-          <WeekSegments cells={cells} />
-        </div>
-      </header>
+      <PageHeading
+        className="heading hero"
+        eyebrow={isThisWeek ? `${greeting(now)}, ${profile.display_name}` : isFuture ? "Next week" : "Past week"}
+        title={`Week of ${formatDayMonthLong(monday)}`}
+        lede={isThisWeek ? `${formatLongDate(today)} · Week ${isoWeekNumber(monday)}` : `Week ${isoWeekNumber(monday)}`}
+      >
+        <WeekNav basePath="/week/" monday={monday} options={picker.options} prev={picker.prev} next={picker.next} />
+      </PageHeading>
 
       <div className="dash">
-        <div className="dash__main">
-          {isThisWeek ? <CheckInHero block={queue.current} moreToday={queue.moreToday} idle={queue.idle} /> : null}
-          <OverdueCheckIns blocks={queue.overdue} />
+        <div className="dash__col">
+          <section className="section section--ink dash__finance finance" aria-labelledby="finance-heading">
+            <h2 id="finance-heading" className="visually-hidden">
+              Financial overview
+            </h2>
+            {money ? <FinanceOverview money={money} /> : <p className="secondary">No block value or weekly cost applies to this week.</p>}
+          </section>
 
-          <section className="card" aria-labelledby="blocks-heading">
-            <div className="card__head">
-              <h2 id="blocks-heading">Week</h2>
-              <WeekNav basePath="/week/" monday={monday} options={picker.options} prev={picker.prev} next={picker.next} />
+          <section className="section dash__blocks" aria-labelledby="blocks-heading">
+            <div className="section__head">
+              <h2 id="blocks-heading">Blocks</h2>
+              {canPlan ? (
+                <Link className="link" href={`/week/${monday}/plan`}>
+                  {unplanned > 0 ? `Plan ${unplanned} open ${unplanned === 1 ? "block" : "blocks"}` : "Edit plan"}
+                </Link>
+              ) : null}
             </div>
-            <div className="card__body card__body--cal stack">
-              <WeekCalendar
-                cells={cells}
-                hrefFor={(c) => (c.planEditable ? `/week/${monday}/plan#matter_${cellKey(c.date, c.slot)}` : null)}
-              />
-              <div className="row row--between">
-                <CalendarLegend />
-                {canPlan ? (
-                  <Link className="link" href={`/week/${monday}/plan`}>
-                    {unplanned > 0 ? `Plan ${unplanned} open ${unplanned === 1 ? "block" : "blocks"}` : "Edit plan"}
-                  </Link>
-                ) : null}
+            <div className="stack">
+              <div className="progressline">
+                <p className="progressline__top">
+                  <span>
+                    <strong>{counts.confirmed}</strong> of {BLOCKS_PER_WEEK} confirmed
+                  </span>
+                  <span>{exceptions}</span>
+                </p>
+                <WeekSegments cells={cells} />
               </div>
+              <Planner
+                cells={cells}
+                hrefFor={(c) =>
+                  c.due && c.isToday ? "/check-in" : c.planEditable ? `/week/${monday}/plan#matter_${cellKey(c.date, c.slot)}` : null
+                }
+              />
+              <PlannerLegend />
             </div>
           </section>
         </div>
 
-        <aside className="dash__side">
-          <FinancePanel money={money} settings={settings} confirmed={counts.confirmed} />
-        </aside>
+        <div className="dash__col dash__col--side">
+          {hasLead ? (
+            <div className="dash__lead">
+              {isThisWeek ? <CheckInHero block={queue.current} moreToday={queue.moreToday} idle={queue.idle} /> : null}
+              <OverdueCheckIns blocks={queue.overdue} />
+            </div>
+          ) : null}
+          {money && settings ? (
+            <section className="section dash__statement" aria-labelledby="statement-heading">
+              <div className="section__head">
+                <h2 id="statement-heading">Statement</h2>
+                <span className="section__meta">Estimate</span>
+              </div>
+              <FinanceStatement money={money} settings={settings} confirmed={counts.confirmed} />
+            </section>
+          ) : null}
+        </div>
       </div>
     </main>
   );

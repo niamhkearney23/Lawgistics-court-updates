@@ -1,9 +1,8 @@
 import Link from "next/link";
-import { ChevronRight, CircleCheck, Clock, Radio, X } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import { cellKey, type Cell } from "@/lib/blocks.ts";
 import { formatDayMonth, formatWeekday } from "@/lib/dates.ts";
 import type { LawyerSummary } from "@/lib/summary.ts";
-import { EmptyState } from "@/components/ui/primitives";
 
 type Item = { lawyerId: string; name: string; cell: Cell };
 
@@ -25,36 +24,35 @@ export function Exceptions({ rows, monday }: { rows: LawyerSummary[]; monday: st
   }
 
   const groups = [
-    { key: "due", title: "Open now", phrase: "has a check-in open", icon: <Radio size={14} strokeWidth={2.25} />, items: open },
-    { key: "missed", title: "Missed", phrase: "missed a block", icon: <X size={14} strokeWidth={2.75} />, items: missed },
-    { key: "late", title: "Confirmed late", phrase: "confirmed late", icon: <Clock size={14} strokeWidth={2.25} />, items: late },
+    { key: "due", title: "Open now", phrase: "has a check-in open", items: open },
+    { key: "missed", title: "Missed", phrase: "missed a block", items: missed },
+    { key: "late", title: "Confirmed late", phrase: "confirmed late", items: late },
   ].filter((g) => g.items.length > 0);
   const actionable = open.length + missed.length;
 
   return (
-    <section className="card" aria-labelledby="exc-heading">
-      <div className="card__head card__head--rule">
+    <section className="section" aria-labelledby="exc-heading">
+      <div className="section__head">
         <h2 id="exc-heading">Needs attention</h2>
-        <span className="overline">{actionable} to resolve</span>
+        <span className="section__meta">{actionable} to resolve</span>
       </div>
       {groups.length === 0 ? (
-        <EmptyState icon={<CircleCheck size={22} strokeWidth={1.5} />} title="Nothing needs attention">
-          No open, missed or late check-ins this week.
-        </EmptyState>
+        <div className="empty" style={{ paddingTop: 0 }}>
+          <strong>Nothing needs attention</strong>
+          <p>No open, missed or late check-ins this week.</p>
+        </div>
       ) : (
         groups.map((g) => (
           <div key={g.key} className="exc__group">
             <p className="exc__label">
-              <span className="overline">{g.title}</span>
+              <span className="eyebrow">{g.title}</span>
               <span className="exc__count">{g.items.length}</span>
             </p>
             <ul>
               {g.items.map(({ lawyerId, name, cell }) => (
                 <li key={`${lawyerId}-${cellKey(cell.date, cell.slot)}`}>
                   <Link className="exc__item" href={`/admin/lawyers/${lawyerId}/${monday}#block-${cellKey(cell.date, cell.slot)}`}>
-                    <span className={`exc__icon exc__icon--${g.key}`} aria-hidden="true">
-                      {g.icon}
-                    </span>
+                    <span className={`exc__icon exc__icon--${g.key}`} aria-hidden="true" />
                     <span style={{ minWidth: 0 }}>
                       <span className="exc__who" style={{ display: "block" }}>
                         {name} <span>{g.phrase}</span>
@@ -71,7 +69,7 @@ export function Exceptions({ rows, monday }: { rows: LawyerSummary[]; monday: st
                         )}
                       </span>
                     </span>
-                    <ChevronRight size={15} />
+                    <ChevronRight size={16} strokeWidth={1.5} />
                   </Link>
                 </li>
               ))}

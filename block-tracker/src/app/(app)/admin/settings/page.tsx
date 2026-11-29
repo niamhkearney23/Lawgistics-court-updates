@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Users } from "lucide-react";
 import { adminSaveSettings } from "@/app/actions";
 import { ActionForm, SubmitButton } from "@/components/ActionForm";
-import { Avatar, EmptyState } from "@/components/ui/primitives";
+import { PageHeading } from "@/components/ui/PageHeading";
+import { Avatar } from "@/components/ui/primitives";
 import { requireAdmin } from "@/lib/auth";
 import { fetchLawyers, fetchSettings } from "@/lib/data";
 import { addDays, currentMonday, formatDayMonth } from "@/lib/dates.ts";
@@ -22,18 +22,22 @@ export default async function AdminSettingsPage() {
 
   return (
     <main className="page">
-      <div className="pagehead__text">
-        <h1>Settings</h1>
-        <p className="pagehead__sub">
-          Block value, weekly cost and profit share for each lawyer. A change applies from the Monday you choose; earlier weeks keep the figures they ran on.
-        </p>
-      </div>
+      <PageHeading
+        eyebrow="Admin"
+        title="Settings"
+        lede="Block value, weekly cost and profit share for each lawyer. A change applies from the Monday you choose; earlier weeks keep the figures they ran on."
+      />
 
-      <section className="card" aria-label="Lawyer settings">
+      <section aria-label="Lawyer settings">
         {lawyers.length === 0 ? (
-          <EmptyState icon={<Users size={24} strokeWidth={1.5} />} title="No lawyers yet">
-            <Link className="link" href="/admin/users">Create accounts</Link>
-          </EmptyState>
+          <div className="empty">
+            <strong>No lawyers yet</strong>
+            <p>
+              <Link className="link" href="/admin/users">
+                Create accounts
+              </Link>
+            </p>
+          </div>
         ) : null}
         {lawyers.map((lawyer) => {
           const rows = settingsRows.filter((s) => s.lawyer_id === lawyer.id);
@@ -79,7 +83,7 @@ export default async function AdminSettingsPage() {
                     <option value="this">This week, {formatDayMonth(thisMonday)}</option>
                   </select>
                 </div>
-                <SubmitButton className="btn" pendingLabel="Saving">Save</SubmitButton>
+                <SubmitButton className="btn btn--quiet" pendingLabel="Saving">Save</SubmitButton>
               </ActionForm>
             </div>
           );

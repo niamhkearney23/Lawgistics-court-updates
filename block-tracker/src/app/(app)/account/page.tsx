@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { changePassword } from "@/app/actions";
 import { ActionForm, SubmitButton } from "@/components/ActionForm";
 import { SignOutButton } from "@/components/shell/Shells";
-import { Avatar } from "@/components/ui/primitives";
+import { PageHeading } from "@/components/ui/PageHeading";
 import { requireProfile } from "@/lib/auth";
 
 export const metadata: Metadata = { title: "Account" };
@@ -11,28 +11,13 @@ export default async function AccountPage() {
   const profile = await requireProfile();
   return (
     <main className="page page--narrow">
-      <h1>Account</h1>
+      <PageHeading eyebrow={profile.role === "admin" ? "Admin" : "Lawyer"} title={profile.display_name} />
 
-      <section className="card">
-        <div className="card__body row row--between">
-          <div className="row">
-            <Avatar name={profile.display_name} />
-            <div>
-              <div style={{ fontWeight: 500 }}>{profile.display_name}</div>
-              <div className="muted" style={{ fontSize: "var(--lg-text-sm)" }}>
-                {profile.role === "admin" ? "Admin" : "Lawyer"}
-              </div>
-            </div>
-          </div>
-          <SignOutButton />
-        </div>
-      </section>
-
-      <section className="card" aria-labelledby="password-heading">
-        <div className="card__head">
+      <section className="section section--ink" aria-labelledby="password-heading">
+        <div className="section__head">
           <h2 id="password-heading">Change password</h2>
         </div>
-        <ActionForm action={changePassword} className="card__body stack">
+        <ActionForm action={changePassword} className="stack">
           <div className="field">
             <label htmlFor="password">New password</label>
             <input id="password" name="password" type="password" className="input" minLength={10} autoComplete="new-password" required />
@@ -43,9 +28,18 @@ export default async function AccountPage() {
             <input id="confirm" name="confirm" type="password" className="input" minLength={10} autoComplete="new-password" required />
           </div>
           <div>
-            <SubmitButton pendingLabel="Saving">Change password</SubmitButton>
+            <SubmitButton className="btn" pendingLabel="Saving">
+              Change password
+            </SubmitButton>
           </div>
         </ActionForm>
+      </section>
+
+      <section className="section" aria-labelledby="session-heading">
+        <div className="section__head" style={{ alignItems: "center", marginBottom: 0 }}>
+          <h2 id="session-heading">Session</h2>
+          <SignOutButton />
+        </div>
       </section>
     </main>
   );

@@ -69,8 +69,7 @@ and `block_opens_at` in the migration.
 | `/admin/users` | admin | Create accounts, reset passwords, deactivate |
 
 `/week`, `/plan`, `/admin` and `/admin/lawyers/[id]` redirect to the current week.
-Lawyers get a fixed bottom navigation on phones and a top bar from tablet width.
-Admins get a collapsible sidebar from tablet width (the choice is remembered) and bottom navigation on phones.
+Both roles get a slim ink sidebar from tablet width (collapsible, and the choice is remembered) and a bottom tab bar on phones.
 Every admin route is gated in `src/app/(app)/admin/layout.tsx`, so a non-admin receives a server redirect before anything renders.
 
 ## How money is labelled
@@ -95,31 +94,67 @@ with a marker at weekly cost. Revenue past the marker is drawn in the success to
 ## Lawgistics OS design system
 
 `src/styles/tokens.css` is the foundation for every Lawgistics OS product. All tokens use the `--lg-` prefix
-and components read only tokens: no raw colour, size or radius values elsewhere.
+and components read only tokens.
 
-| Group | What it defines |
+### Principles
+
+1. **Content sits on the page.** Structure comes from thin rules and space. There are no floating cards.
+2. **Ink navy is the brand surface.** It is used for the sidebar, the check-in panel and the primary button, and nowhere else.
+3. **Cobalt means "current" or "due".** It marks today, an open check-in, links and focus. It is never a general button colour.
+4. **Numbers lead.** Money is large, tabular and undecorated. The currency code is set small beside headline figures and at full size in statements.
+5. **Nothing smaller than 12px. Corners are 2px or 4px.** One shadow exists, for toasts.
+
+### Tokens
+
+| Group | Values |
 |---|---|
-| Neutrals | Warm grey background `#F7F7F5`, white surfaces, ink `#16161D`, two border weights |
-| Brand | Deep indigo `#3A34A3` with hover, soft, tint and border steps |
-| Inverse | Indigo-black surface for the sidebar, toasts and tooltips |
-| Semantic | Success, warning and danger, each as text, soft background, fill and mid tone. Text on soft and on fill passes 4.5:1 |
-| Spacing | 8px grid with a 4px half step |
-| Radii | 4, 6, 8, 12 |
-| Elevation | Borders carry structure. One shadow, used only for things that float (toasts, tooltips) |
-| Type | Geist for the interface, Geist Mono for matter numbers and overlines, tabular numerals for money |
-| Motion | Three durations and one easing curve; all motion is disabled under `prefers-reduced-motion` |
+| Page and surfaces | Warm off-white `#F8F7F4`, white for inputs and planned blocks, a wash for hover, two rule weights |
+| Text | Primary `#15171A`, secondary `#4D5159`, muted `#737780` (labels at 13px and above only: it is 4.2:1 on the page) |
+| Brand | Ink navy `#111827` with raised and rule steps, cobalt `#3454D1` |
+| States | Sage (confirmed), ochre (late), terracotta (missed), each as text, wash, fill and mid tone |
+| Spacing | 4, 8, 12, 16, 24, 32, 48, 64. Page gutter 20px on phones, 40px from tablet, 56px on wide screens |
+| Type | Geist, Geist Mono for matter numbers. Sizes 12, 13, 14, 15, 17, 20, 28, 36, 48, 60 |
+| Controls | 48px on touch, 40px from tablet width |
+| Motion | Three durations and one curve; disabled under `prefers-reduced-motion` |
 
-Type hierarchy: tight semibold display figures, quiet 14px titles, and uppercase Geist Mono overlines for metadata
-(dates, column headers, metric labels).
+### Typography
 
-Reusable pieces:
-- `src/components/ui`: `Wordmark` (stacked, inline and inverse), `Money`, `Progress`, `WeekSegments`, `BreakEvenTrack`,
-  `Avatar`, `StatusLabel`, `EmptyState`, toasts, skeletons.
-- `src/components/shell`: top bar, phone tab bar and the admin sidebar. A new product passes its own name to `Wordmark`
-  and its own items to the shells.
-- Status is never carried by colour alone: every state has an icon or label as well.
-- The phone tab bar is opaque with a hairline rule and respects the home-indicator safe area. Page content,
-  sticky save bars and toasts all clear it.
+- **Page title:** 28px on phones, 36px on tablets, 48px on desktop, weight 500, tight tracking.
+- **Display figures:** 28 to 60px by breakpoint, weight 500, tabular numerals.
+- **Section title:** 15px semibold. Used sparingly; a section without a useful title has none.
+- **Eyebrow:** 12px uppercase, tracked, muted. One line of context above a title or figure.
+- **Body:** 15px. Secondary copy 13 to 14px in the secondary text colour.
+
+### Navigation
+
+- From tablet width: a slim ink sidebar (208px, or a 60px rail). Text and a small functional icon per item;
+  the current item is marked with a cobalt bar. It collapses, and remembers the choice.
+- On phones: a top bar with the wordmark and a bottom tab bar. The current tab is marked with a short cobalt rule.
+  Content, sticky save bars and toasts all clear the tab bar and the home indicator.
+- One shell (`AppShell`) serves every role; the role decides the items.
+
+### Interactive states
+
+- **Hover:** a wash on rows; a darker outline on blocks and controls. No lift, no glow.
+- **Focus:** a 2px cobalt outline with a 2px offset, white on ink surfaces.
+- **Pressed:** reduced opacity.
+- **Status** is never colour alone: each state has a label or glyph.
+
+### Responsive behaviour
+
+| Width | Layout |
+|---|---|
+| Under 768px | Single column designed for the phone: check-in first, then the ten blocks as a row per day, then finance. Tab bar. |
+| 768 to 1023px | Sidebar rail. Planner switches to a column per day. Single content column. |
+| 1024px and up | Two columns: finance and planner on the left; check-in panel, statement or needs-attention on the right. |
+| 1280px and up | Wider gutters and larger display figures. |
+
+### Components
+
+- `src/components/ui`: `Wordmark`, `PageHeading`, `Money`, `Progress`, `WeekSegments`, `BreakEvenTrack`, `Avatar`, `StatusLabel`, toasts, skeletons.
+- `src/components/shell`: `AppShell`, sidebar and tab bar.
+- `src/components`: `Planner`, `CheckInHero`, `FinanceOverview`, `FinanceStatement`.
+- A new product passes its own name to `Wordmark` and its own items to `AppShell`.
 
 ## Checks
 

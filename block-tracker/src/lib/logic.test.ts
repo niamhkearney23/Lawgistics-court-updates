@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { computeMoney, formatRM, settingsForWeek } from "./money.ts";
-import { addDays, currentMonday, klMinutes, klToday, mondayOf, parseMonday, weekDates } from "./dates.ts";
+import { isoWeekNumber, addDays, currentMonday, klMinutes, klToday, mondayOf, parseMonday, weekDates } from "./dates.ts";
 import { buildWeek, countStates, type BlockRow } from "./blocks.ts";
 
 const std = { block_value: 1500, weekly_cost: 5000, share_percent: null };
@@ -73,6 +73,10 @@ test("dates: Kuala Lumpur day and week boundaries", () => {
   assert.equal(parseMonday("2026-12-01"), null);
   assert.equal(parseMonday("2026-13-40"), null);
   assert.equal(addDays("2026-12-31", 1), "2027-01-01");
+  assert.equal(isoWeekNumber("2026-11-30"), 49);
+  assert.equal(isoWeekNumber("2026-12-28"), 53);
+  assert.equal(isoWeekNumber("2027-01-04"), 1);
+  assert.equal(isoWeekNumber("2025-12-29"), 1);
 });
 
 test("blocks: states, due and counts", () => {

@@ -1,32 +1,32 @@
 import { cookies } from "next/headers";
-import { AdminShell, LawyerShell } from "@/components/shell/Shells";
+import { AppShell } from "@/components/shell/Shells";
 import { requireProfile } from "@/lib/auth";
 import { buildWeek } from "@/lib/blocks.ts";
 import { fetchBlocks, fetchLawyers } from "@/lib/data";
 import { currentMonday, klMinutes, klToday } from "@/lib/dates.ts";
 import { createClient } from "@/lib/supabase/server";
 
-/** Signed-in area. Picks the shell for the user's role. */
+/** Signed-in area. The shell is shared; the role decides its navigation. */
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const profile = await requireProfile();
   const supabase = await createClient();
+  const saved = (await cookies()).get("lg_sidebar")?.value;
+  const collapsed = saved === "true" || saved === "false" ? saved : "auto";
 
   if (profile.role === "admin") {
     const lawyers = (await fetchLawyers(supabase)).filter((l) => l.active);
-    const saved = (await cookies()).get("lg_sidebar")?.value;
-    const collapsed = saved === "true" || saved === "false" ? saved : "auto";
     return (
-      <AdminShell profile={profile} lawyers={lawyers} collapsed={collapsed}>
+      <AppShell profile={profile} lawyers={lawyers} collapsed={collapsed}>
         {children}
-      </AdminShell>
+      </AppShell>
     );
   }
 
   const monday = currentMonday();
   const cells = buildWeek(monday, await fetchBlocks(supabase, monday, profile.id), klToday(), klMinutes());
   return (
-    <LawyerShell profile={profile} dueCount={cells.filter((c) => c.due).length}>
+    <AppShell profile={profile} dueCount={cells.filter((c) => c.due).length} collapsed={collapsed}>
       {children}
-    </LawyerShell>
+    </AppShell>
   );
 }

@@ -5,102 +5,71 @@ import { signOut } from "@/app/actions";
 import type { Profile } from "@/lib/auth";
 import { Avatar } from "@/components/ui/primitives";
 import { Wordmark } from "@/components/ui/Wordmark";
-import { BottomNav, SidebarLink, TopNav, type NavItem } from "./nav";
+import { BottomNav, SidebarLink, SidebarNav, type NavItem } from "./nav";
 import { SidebarToggle } from "./SidebarToggle";
 
-function SignOutButton({ compact = false }: { compact?: boolean }) {
+export function SignOutButton() {
   return (
     <form action={signOut}>
-      {compact ? (
-        <button type="submit" className="sidebar__link sidebar__link--button" title="Sign out">
-          <LogOut size={17} strokeWidth={1.75} />
-          <span className="sidebar__hide">Sign out</span>
-        </button>
-      ) : (
-        <button type="submit" className="btn btn--ghost btn--sm">
-          Sign out
-        </button>
-      )}
+      <button type="submit" className="btn btn--quiet">
+        Sign out
+      </button>
     </form>
   );
 }
 
-export function LawyerShell({ profile, dueCount, children }: { profile: Profile; dueCount: number; children: ReactNode }) {
-  const items: NavItem[] = [
-    { key: "week", href: "/week", label: "Week", match: ["^/week"] },
-    { key: "plan", href: "/plan", label: "Plan", match: ["^/plan", "^/week/[^/]+/plan"] },
-    { key: "checkin", href: "/check-in", label: "Check-in", match: ["^/check-in"], count: dueCount },
-    { key: "account", href: "/account", label: "Account", match: ["^/account"] },
-  ];
-  return (
-    <>
-      <header className="topbar">
-        <div className="topbar__inner">
-          <Link href="/week" aria-label="Lawgistics OS Block Tracker, home">
-            <Wordmark layout="inline" />
-          </Link>
-          <TopNav items={items} />
-          <div className="topbar__end">
-            <span className="topbar__name">{profile.display_name}</span>
-            <Link href="/account" aria-label="Account">
-              <Avatar name={profile.display_name} />
-            </Link>
-          </div>
-        </div>
-      </header>
-      <div className="shell__main">{children}</div>
-      <BottomNav items={items} />
-    </>
-  );
-}
-
-export function AdminShell({
+/**
+ * One shell for every Lawgistics OS product: an ink sidebar from tablet width,
+ * and a top bar with a tab bar on phones. The role decides the navigation.
+ */
+export function AppShell({
   profile,
-  lawyers,
+  dueCount = 0,
+  lawyers = [],
   collapsed,
   children,
 }: {
   profile: Profile;
-  lawyers: Profile[];
+  dueCount?: number;
+  lawyers?: Profile[];
   collapsed: "true" | "false" | "auto";
   children: ReactNode;
 }) {
-  const items: NavItem[] = [
-    { key: "overview", href: "/admin", label: "Overview", match: ["^/admin/week", "^/admin$"] },
-    { key: "settings", href: "/admin/settings", label: "Settings", match: ["^/admin/settings"] },
-    { key: "users", href: "/admin/users", label: "Accounts", match: ["^/admin/users"] },
-  ];
-  const account: NavItem = { key: "password", href: "/account", label: "Password", match: ["^/account"] };
-  const mobile: NavItem[] = [...items, { key: "account", href: "/account", label: "Account", match: ["^/account"] }];
+  const admin = profile.role === "admin";
+  const home = admin ? "/admin" : "/week";
+  const items: NavItem[] = admin
+    ? [
+        { key: "overview", href: "/admin", label: "Overview", match: ["^/admin/week", "^/admin$"] },
+        { key: "settings", href: "/admin/settings", label: "Settings", match: ["^/admin/settings"] },
+        { key: "users", href: "/admin/users", label: "Accounts", match: ["^/admin/users"] },
+      ]
+    : [
+        { key: "week", href: "/week", label: "Week", match: ["^/week"] },
+        { key: "plan", href: "/plan", label: "Plan", match: ["^/plan", "^/week/[^/]+/plan"] },
+        { key: "checkin", href: "/check-in", label: "Check-in", match: ["^/check-in"], count: dueCount },
+      ];
+  const account: NavItem = { key: "account", href: "/account", label: "Account", match: ["^/account"] };
 
   return (
-    <div className="adminshell" data-collapsed={collapsed}>
+    <div className="shell" data-collapsed={collapsed}>
       <header className="topbar">
-        <div className="topbar__inner">
-          <Link href="/admin" aria-label="Lawgistics OS Block Tracker, home">
-            <Wordmark />
-          </Link>
-          <div className="topbar__end">
-            <Link href="/account" aria-label="Account">
-              <Avatar name={profile.display_name} />
-            </Link>
-          </div>
-        </div>
+        <Link href={home} aria-label="Lawgistics OS Block Tracker, home">
+          <Wordmark />
+        </Link>
+        <Link href="/account" aria-label="Account">
+          <Avatar name={profile.display_name} />
+        </Link>
       </header>
 
       <aside className="sidebar" aria-label="Sidebar">
         <div className="sidebar__head">
-          <Link href="/admin" aria-label="Lawgistics OS Block Tracker, home">
+          <Link href={home} aria-label="Lawgistics OS Block Tracker, home">
             <Wordmark tone="inverse" />
           </Link>
           <SidebarToggle variant="collapse" />
         </div>
         <div className="sidebar__scroll">
-          <nav className="sidebar__group" aria-label="Main">
-            {items.map((item) => (
-              <SidebarLink key={item.key} item={item} />
-            ))}
-          </nav>
+          <SidebarNav items={items} label="Main" />
           {lawyers.length ? (
             <nav className="sidebar__group" aria-label="Lawyers">
               <p className="sidebar__label sidebar__hide">Lawyers</p>
@@ -121,18 +90,21 @@ export function AdminShell({
             <Avatar name={profile.display_name} />
             <div className="sidebar__hide" style={{ minWidth: 0 }}>
               <div className="sidebar__user-name">{profile.display_name}</div>
-              <div className="sidebar__user-role">Admin</div>
+              <div className="sidebar__user-role">{admin ? "Admin" : "Lawyer"}</div>
             </div>
           </div>
           <SidebarLink item={account} />
-          <SignOutButton compact />
+          <form action={signOut}>
+            <button type="submit" className="sidebar__link sidebar__link--button" title="Sign out">
+              <LogOut size={16} strokeWidth={1.6} />
+              <span className="sidebar__hide">Sign out</span>
+            </button>
+          </form>
         </div>
       </aside>
 
       <div className="shell__main">{children}</div>
-      <BottomNav items={mobile} />
+      <BottomNav items={[...items, account]} />
     </div>
   );
 }
-
-export { SignOutButton };

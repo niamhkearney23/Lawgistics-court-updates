@@ -3,13 +3,24 @@ import { STATE_LABEL, type BlockState, type Cell } from "@/lib/blocks.ts";
 import { formatRMShort } from "@/lib/money.ts";
 
 /** compact drops ".00" on whole amounts, for headline figures. Tables keep decimals so columns align. */
-export function Money({ value, signed = false, compact = false }: { value: number; signed?: boolean; compact?: boolean }) {
+export function Money({
+  value,
+  signed = false,
+  compact = false,
+  flat = false,
+}: {
+  value: number;
+  signed?: boolean;
+  compact?: boolean;
+  /** flat sets "RM" at the same size as the figure, for tables and statements. */
+  flat?: boolean;
+}) {
   const abs = Math.abs(value);
   const [whole, dec] = abs.toFixed(2).split(".");
   const grouped = Number(whole).toLocaleString("en-MY");
   const sign = value < 0 ? "−" : signed && value > 0 ? "+" : "";
   return (
-    <span className="money">
+    <span className={flat ? "money money--flat" : "money"}>
       <span className="money__cur">RM</span>
       {sign}
       {grouped}

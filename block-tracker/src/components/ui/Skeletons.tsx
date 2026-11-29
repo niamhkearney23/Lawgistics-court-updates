@@ -1,24 +1,33 @@
-const Bar = ({ w, h = 16 }: { w: string | number; h?: number }) => (
-  <div className="skeleton" style={{ width: w, height: h }} />
-);
+const Bar = ({ w, h = 16 }: { w: string | number; h?: number }) => <div className="skeleton" style={{ width: w, height: h }} />;
+
+function Heading() {
+  return (
+    <div className="heading">
+      <div className="heading__text">
+        <Bar w={160} h={14} />
+        <Bar w={320} h={40} />
+      </div>
+    </div>
+  );
+}
 
 export function LawyerDashboardSkeleton() {
   return (
     <main className="page" aria-busy="true" aria-label="Loading">
-      <div className="hero">
-        <div className="stack stack--sm">
-          <Bar w={140} h={14} />
-          <Bar w={220} h={26} />
-        </div>
-        <Bar w="100%" h={6} />
-      </div>
+      <Heading />
       <div className="dash">
-        <div className="dash__main">
-          <div className="skeleton" style={{ height: 96, borderRadius: 12 }} />
-          <div className="skeleton" style={{ height: 232, borderRadius: 12 }} />
+        <div className="dash__col">
+          <div className="section section--ink dash__finance">
+            <Bar w="100%" h={120} />
+          </div>
+          <div className="section dash__blocks">
+            <Bar w="100%" h={260} />
+          </div>
         </div>
-        <div className="dash__side">
-          <div className="skeleton" style={{ height: 300, borderRadius: 12 }} />
+        <div className="dash__col dash__col--side">
+          <div className="dash__lead">
+            <div className="skeleton" style={{ height: 176 }} />
+          </div>
         </div>
       </div>
     </main>
@@ -27,21 +36,13 @@ export function LawyerDashboardSkeleton() {
 
 export function AdminOverviewSkeleton() {
   return (
-    <main className="page page--wide" aria-busy="true" aria-label="Loading">
-      <div className="pagehead">
-        <div className="stack stack--sm">
-          <Bar w={120} h={14} />
-          <Bar w={200} h={26} />
-        </div>
-        <Bar w={220} h={32} />
+    <main className="page" aria-busy="true" aria-label="Loading">
+      <Heading />
+      <div className="section section--ink">
+        <Bar w="100%" h={180} />
       </div>
-      <div className="skeleton" style={{ height: 220, borderRadius: 12 }} />
-      <div className="admingrid">
-        <div className="stack">
-          <div className="skeleton" style={{ height: 280, borderRadius: 12 }} />
-          <div className="skeleton" style={{ height: 320, borderRadius: 12 }} />
-        </div>
-        <div className="skeleton" style={{ height: 320, borderRadius: 12 }} />
+      <div className="section">
+        <Bar w="100%" h={280} />
       </div>
     </main>
   );
@@ -50,11 +51,10 @@ export function AdminOverviewSkeleton() {
 export function PageSkeleton() {
   return (
     <main className="page page--medium" aria-busy="true" aria-label="Loading">
-      <div className="stack stack--sm">
-        <Bar w={120} h={14} />
-        <Bar w={240} h={26} />
+      <Heading />
+      <div className="section section--ink">
+        <Bar w="100%" h={320} />
       </div>
-      <div className="skeleton" style={{ height: 360, borderRadius: 12 }} />
     </main>
   );
 }

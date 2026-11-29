@@ -2,104 +2,100 @@
    Lawgistics OS design tokens
    The foundation for every Lawgistics OS product. Components read these
    variables only; no raw colour, size or radius values live elsewhere.
+
+   Principles
+   1. Content sits on the page. Structure comes from rules and space, not boxes.
+   2. Ink navy is the brand surface: sidebar, action panel, primary button.
+   3. Cobalt means "current" or "due" and nothing else.
+   4. Numbers lead. Money is large, tabular and never decorated.
+   5. Nothing smaller than 12px. Corners are 2px or 4px.
    ========================================================================== */
 :root {
   color-scheme: light;
 
-  /* Neutrals: warm grey, no yellow cast */
-  --lg-bg: #f7f7f5;
+  /* Page and surfaces */
+  --lg-page: #f8f7f4;
   --lg-surface: #ffffff;
-  --lg-surface-subtle: #fafaf9;
-  --lg-surface-sunken: #f0f0ed;
-  --lg-ink: #16161d;
-  --lg-ink-2: #3b3b45;
-  --lg-ink-3: #686873;
-  --lg-ink-4: #a2a2ab;
-  --lg-border: #e9e8e4;
-  --lg-border-strong: #d7d6d0;
+  --lg-wash: #f1efea; /* hover, sunken, zebra */
+  --lg-rule: #e3e1da;
+  --lg-rule-strong: #cdcac1;
 
-  /* Brand: deep indigo */
-  --lg-accent: #3a34a3;
-  --lg-accent-hover: #2e2885;
-  --lg-accent-soft: #f1f0fb;
-  --lg-accent-tint: #f8f7fd;
-  --lg-accent-border: #d5d2f0;
-  --lg-on-accent: #ffffff;
+  /* Text */
+  --lg-text: #15171a;
+  --lg-text-2: #4d5159; /* small secondary copy; 7.5:1 on page */
+  --lg-muted: #737780; /* labels at 13px and above */
+  --lg-faint: #a3a5aa; /* non-text marks only */
 
-  /* Inverse surface (sidebar, toasts, tooltips) */
-  --lg-inverse: #15142b;
-  --lg-inverse-raised: #24223f;
-  --lg-inverse-ink: #f3f2fa;
-  --lg-inverse-ink-2: #b6b4cc;
-  --lg-inverse-ink-3: #8a88a6;
-  --lg-inverse-border: #2c2a4a;
+  /* Brand */
+  --lg-ink: #111827;
+  --lg-ink-raised: #1c2536;
+  --lg-ink-rule: #2a3447;
+  --lg-on-ink: #f8f7f4;
+  --lg-on-ink-2: #aab1bf;
+  --lg-on-ink-3: #7f8797;
+  --lg-accent: #3454d1;
+  --lg-accent-strong: #2942ad;
+  --lg-accent-wash: #ebeefa;
 
-  /* Semantic: muted. "fg on soft" and "fg on fill" both pass 4.5:1 */
-  --lg-success: #2c6a51;
-  --lg-success-soft: #eef5f1;
-  --lg-success-fill: #d9e9e0;
-  --lg-warning: #84560f;
-  --lg-warning-soft: #f9f3e4;
-  --lg-warning-fill: #f1e3c2;
-  --lg-danger: #9d3c35;
-  --lg-danger-soft: #f9eeec;
-  --lg-danger-fill: #f1d9d5;
-  --lg-planned-fill: #e6e5ee;
-  /* Mid tones for thin marks (segments, dots) where a soft fill would vanish */
-  --lg-success-mid: #5a977e;
-  --lg-warning-mid: #c4974a;
-  --lg-danger-mid: #c5746c;
+  /* States: sage (confirmed), ochre (late), terracotta (missed) */
+  --lg-sage: #42604e;
+  --lg-sage-wash: #e9efe8;
+  --lg-sage-fill: #d5e1d5;
+  --lg-sage-mid: #7c9a85;
+  --lg-ochre: #76540f;
+  --lg-ochre-wash: #f5eedb;
+  --lg-ochre-fill: #ecdfbd;
+  --lg-ochre-mid: #c2a052;
+  --lg-terracotta: #96452f;
+  --lg-terracotta-wash: #f6e9e2;
+  --lg-terracotta-fill: #eed6cb;
+  --lg-terracotta-mid: #c27a62;
+  --lg-planned-fill: #e6e4de;
 
   /* Spacing: 8px grid with a 4px half step */
-  --lg-space-1: 4px;
-  --lg-space-2: 8px;
-  --lg-space-3: 12px;
-  --lg-space-4: 16px;
-  --lg-space-5: 24px;
-  --lg-space-6: 32px;
-  --lg-space-7: 40px;
-  --lg-space-8: 48px;
+  --lg-1: 4px;
+  --lg-2: 8px;
+  --lg-3: 12px;
+  --lg-4: 16px;
+  --lg-5: 24px;
+  --lg-6: 32px;
+  --lg-7: 48px;
+  --lg-8: 64px;
+  --lg-gutter: 20px; /* page side padding; grows at breakpoints */
 
-  /* Radii */
-  --lg-radius-xs: 4px;
-  --lg-radius-sm: 6px;
-  --lg-radius-md: 8px;
-  --lg-radius-lg: 12px;
-  --lg-radius-full: 999px;
-
-  /* Elevation: borders carry structure; shadow is reserved for things that float */
-  --lg-shadow-float: 0 10px 24px -8px rgb(22 22 29 / 0.18), 0 2px 6px -2px rgb(22 22 29 / 0.06);
-  --lg-focus-ring: 0 0 0 3px rgb(58 52 163 / 0.16);
+  /* Shape and elevation */
+  --lg-radius-s: 2px;
+  --lg-radius: 4px;
+  --lg-shadow-float: 0 12px 28px -10px rgb(17 24 39 / 0.28);
 
   /* Type */
-  --lg-font-sans: "Geist Variable", "Geist", -apple-system, "Segoe UI", "Helvetica Neue", sans-serif;
+  --lg-font: "Geist Variable", "Geist", -apple-system, "Segoe UI", "Helvetica Neue", sans-serif;
   --lg-font-mono: "Geist Mono Variable", "Geist Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
-  --lg-text-2xs: 0.6875rem; /* 11 */
-  --lg-text-xs: 0.75rem; /* 12 */
-  --lg-text-sm: 0.8125rem; /* 13 */
-  --lg-text-md: 0.875rem; /* 14 */
-  --lg-text-lg: 1rem; /* 16 */
-  --lg-text-xl: 1.25rem; /* 20 */
-  --lg-text-2xl: 1.625rem; /* 26 */
-  --lg-text-3xl: 2rem; /* 32 */
-  --lg-text-4xl: 2.5rem; /* 40 */
-  --lg-weight-regular: 400;
-  --lg-weight-medium: 500;
-  --lg-weight-semibold: 600;
-  --lg-tracking-display: -0.035em;
-  --lg-tracking-tight: -0.022em;
-  --lg-tracking-snug: -0.008em;
-  --lg-tracking-caps: 0.06em;
+  --lg-t-12: 0.75rem;
+  --lg-t-13: 0.8125rem;
+  --lg-t-14: 0.875rem;
+  --lg-t-15: 0.9375rem;
+  --lg-t-17: 1.0625rem;
+  --lg-t-20: 1.25rem;
+  --lg-t-28: 1.75rem;
+  --lg-t-36: 2.25rem;
+  --lg-t-48: 3rem;
+  --lg-t-60: 3.75rem;
 
-  /* Layout and motion */
-  --lg-control-h: 36px;
-  --lg-control-h-touch: 44px;
-  --lg-topbar-h: 52px;
-  --lg-tabbar-h: 50px;
-  --lg-sidebar-w: 232px;
-  --lg-sidebar-w-collapsed: 60px;
+  /* Controls and chrome */
+  --lg-control: 40px;
+  --lg-control-touch: 48px;
+  --lg-topbar: 56px;
+  --lg-tabbar: 56px;
+  --lg-sidebar: 208px;
+  --lg-sidebar-rail: 60px;
+
+  /* Motion */
   --lg-ease: cubic-bezier(0.2, 0, 0, 1);
-  --lg-duration-fast: 120ms;
-  --lg-duration: 200ms;
-  --lg-duration-slow: 480ms;
+  --lg-fast: 120ms;
+  --lg-med: 220ms;
+  --lg-slow: 520ms;
 }
+
+@media (min-width: 768px) { :root { --lg-gutter: 40px; } }
+@media (min-width: 1280px) { :root { --lg-gutter: 56px; } }

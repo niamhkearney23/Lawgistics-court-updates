@@ -121,3 +121,17 @@ export function greeting(minutes: number): string {
 
 export const formatClock = (minutes: number) =>
   `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
+
+/** ISO 8601 week number of the week starting on this Monday. */
+export function isoWeekNumber(monday: string): number {
+  const d = new Date(`${monday}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + 3); // Thursday decides the year
+  const jan4 = new Date(Date.UTC(d.getUTCFullYear(), 0, 4));
+  const jan4Monday = new Date(jan4);
+  jan4Monday.setUTCDate(jan4.getUTCDate() - ((jan4.getUTCDay() + 6) % 7));
+  return 1 + Math.round((d.getTime() - 3 * 86400000 - jan4Monday.getTime()) / (7 * 86400000));
+}
+
+const monthDay = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", timeZone: "UTC" });
+/** "30 November" */
+export const formatDayMonthLong = (iso: string) => monthDay.format(new Date(`${iso}T00:00:00Z`));
