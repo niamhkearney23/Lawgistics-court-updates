@@ -6,7 +6,7 @@ import { PageHeading } from "@/components/ui/PageHeading";
 import { requireProfile } from "@/lib/auth";
 import { fetchBlocks, fetchLawyers, fetchSettings } from "@/lib/data";
 import { formatDayMonthLong, isoWeekNumber, klMinutes, klToday, latestMonday, parseMonday } from "@/lib/dates.ts";
-import { assignRanks, rankStandings, type StandingRow } from "@/lib/standings.ts";
+import { assignRanks, nudge, rankStandings, type StandingRow } from "@/lib/standings.ts";
 import { summariseLawyer } from "@/lib/summary.ts";
 import { createClient } from "@/lib/supabase/server";
 import { weekOptions } from "@/lib/weeks.ts";
@@ -24,6 +24,7 @@ export default async function StandingsPage({ params }: { params: Promise<{ mond
   const board = rankStandings((data ?? []) as StandingRow[]);
   const picker = weekOptions(monday);
   const admin = profile.role === "admin";
+  const line = admin ? null : nudge(board, profile.id, monday < picker.thisMonday ? "final" : "live");
 
   // The break-even board is admin only: lawyers only ever see block counts.
   let breakEven = null;
@@ -43,7 +44,7 @@ export default async function StandingsPage({ params }: { params: Promise<{ mond
       <PageHeading
         eyebrow={`Week ${isoWeekNumber(monday)} · ${formatDayMonthLong(monday)}`}
         title="Standings"
-        lede="A friendly look at who is keeping their blocks up to date. Confirm each block on the day to count. A streak is a run of weeks with all 10 confirmed on the day. Ties share a place."
+        lede="Who is on top of their blocks? Confirm each block on the day to climb. A streak is a run of weeks with all 10 confirmed on the day. Ties share a place."
       >
         <WeekNav basePath="/standings/" monday={monday} options={picker.options} prev={picker.prev} next={picker.next} />
       </PageHeading>
@@ -53,6 +54,7 @@ export default async function StandingsPage({ params }: { params: Promise<{ mond
           <h2 id="discipline-heading">Confirmed on the day</h2>
           <span className="section__meta">Out of 10 blocks</span>
         </div>
+        {line ? <p className="board__nudge">{line}</p> : null}
         <DisciplineBoard rows={board} meId={admin ? undefined : profile.id} />
         <p className="footnote" style={{ marginTop: "var(--lg-4)" }}>
           {admin

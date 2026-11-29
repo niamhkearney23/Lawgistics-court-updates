@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { computeMoney, formatRM, settingsForWeek } from "./money.ts";
 import { isoWeekNumber, addDays, currentMonday, klMinutes, klToday, mondayOf, parseMonday, weekDates } from "./dates.ts";
 import { buildWeek, countStates, type BlockRow } from "./blocks.ts";
-import { assignRanks, rankStandings } from "./standings.ts";
+import { assignRanks, nudge, ordinal, rankStandings } from "./standings.ts";
 
 const std = { block_value: 1500, weekly_cost: 5000, share_percent: null };
 const kim = { block_value: 2000, weekly_cost: 5000, share_percent: null };
@@ -111,4 +111,22 @@ test("standings: ties share a place and the next place is skipped", () => {
   // Everyone level at the start of the week: all first, listed by name.
   assert.deepEqual(rankStandings([row("B", 0), row("A", 0)]).map((r) => [r.display_name, r.rank]), [["A", 1], ["B", 1]]);
   assert.deepEqual(assignRanks([9, 9, 7, 7, 7, 2], (n) => n).map((r) => r.rank), [1, 1, 3, 3, 3, 6]);
+});
+
+test("standings: ordinals and the nudge line", () => {
+  assert.deepEqual([1, 2, 3, 4, 11, 12, 13, 21, 22, 23, 101, 112].map(ordinal), ["1st", "2nd", "3rd", "4th", "11th", "12th", "13th", "21st", "22nd", "23rd", "101st", "112th"]);
+  const row = (name: string, on_time: number) => ({ lawyer_id: name, display_name: name, on_time, streak_weeks: 0 });
+  const board = rankStandings([row("Kimberley", 5), row("Chyi", 4), row("Frantasia", 4), row("Sadya", 3), row("Ferhat", 1)]);
+  assert.equal(nudge(board, "Sadya", "live"), "1 block from 2nd place.");
+  assert.equal(nudge(board, "Ferhat", "live"), "2 blocks from 4th place.");
+  assert.equal(nudge(board, "Chyi", "live"), "1 block from 1st place.");
+  assert.equal(nudge(board, "Kimberley", "live"), "You are out in front. Keep it going.");
+  assert.equal(nudge(board, "Sadya", "final"), "You finished 4th.");
+  assert.equal(nudge(board, "Kimberley", "final"), "You finished first.");
+  const level = rankStandings([row("A", 0), row("B", 0)]);
+  assert.match(nudge(level, "A", "live")!, /^Everyone is level/);
+  const shared = rankStandings([row("A", 6), row("B", 6), row("C", 2)]);
+  assert.match(nudge(shared, "A", "live")!, /^Level at the top/);
+  assert.equal(nudge(rankStandings([row("A", 10), row("B", 4)]), "A", "live"), "A perfect week. Well played.");
+  assert.equal(nudge(board, "Nobody", "live"), null);
 });

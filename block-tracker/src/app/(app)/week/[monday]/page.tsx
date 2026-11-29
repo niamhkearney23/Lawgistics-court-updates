@@ -42,6 +42,7 @@ export default async function WeekPage({ params }: { params: Promise<{ monday: s
   const unplanned = cells.filter((c) => c.state === "empty").length;
   const canPlan = cells.some((c) => c.planEditable);
   const hasLead = isThisWeek || queue.overdue.length > 0;
+  const perfect = counts.confirmed === BLOCKS_PER_WEEK && counts.late === 0;
   const exceptions = [counts.missed ? `${counts.missed} missed` : "", counts.late ? `${counts.late} late` : ""].filter(Boolean).join(", ");
 
   return (
@@ -79,7 +80,7 @@ export default async function WeekPage({ params }: { params: Promise<{ monday: s
                   <span>
                     <strong>{counts.confirmed}</strong> of {BLOCKS_PER_WEEK} confirmed
                   </span>
-                  <span>{exceptions}</span>
+                  <span className={perfect ? "is-positive" : undefined} style={perfect ? { fontWeight: 500 } : undefined}>{perfect ? "Perfect week" : exceptions}</span>
                 </p>
                 <WeekSegments cells={cells} />
               </div>
@@ -97,7 +98,7 @@ export default async function WeekPage({ params }: { params: Promise<{ monday: s
         <div className="dash__col dash__col--side">
           {hasLead ? (
             <div className="dash__lead">
-              {isThisWeek ? <CheckInHero block={queue.current} moreToday={queue.moreToday} idle={queue.idle} /> : null}
+              {isThisWeek ? <CheckInHero block={queue.current} moreToday={queue.moreToday} idle={queue.idle} confirmedSoFar={counts.confirmed} /> : null}
               <OverdueCheckIns blocks={queue.overdue} />
             </div>
           ) : null}

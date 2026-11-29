@@ -639,7 +639,7 @@ a.slot--due:hover { box-shadow: inset 3px 0 0 var(--lg-accent), inset 0 0 0 1px 
 .board__row--you { margin: 0 calc(var(--lg-3) * -1); padding-left: var(--lg-3); padding-right: var(--lg-3); background: var(--lg-surface); box-shadow: inset 3px 0 0 var(--lg-accent); }
 .board__rank { font-size: var(--lg-t-20); font-weight: 500; letter-spacing: -0.03em; color: var(--lg-text-2); font-variant-numeric: tabular-nums; }
 .board__who { display: grid; gap: 2px; min-width: 0; }
-.board__name { font-size: var(--lg-t-17); font-weight: 500; letter-spacing: -0.015em; display: flex; align-items: baseline; gap: var(--lg-2); }
+.board__name { font-size: var(--lg-t-17); font-weight: 500; letter-spacing: -0.015em; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px var(--lg-2); }
 .board__you { font-size: var(--lg-t-12); font-weight: 600; letter-spacing: 0.07em; text-transform: uppercase; color: var(--lg-accent-strong); }
 .board__sub { font-size: var(--lg-t-13); color: var(--lg-text-2); }
 .board__score { display: flex; align-items: center; gap: var(--lg-3); }
@@ -649,3 +649,14 @@ a.slot--due:hover { box-shadow: inset 3px 0 0 var(--lg-accent), inset 0 0 0 1px 
 .ticks i { height: 16px; background: var(--lg-rule); }
 .ticks i.on { background: var(--lg-ink); }
 @media (min-width: 560px) { .ticks { grid-template-columns: repeat(10, 8px); gap: 3px; } .board__bar { width: 160px; } .board__row { grid-template-columns: 40px minmax(0, 1fr) auto; } }
+
+/* ==========================================================================
+   Small moments: a nudge, a tag, ticks that fill in one by one.
+   Ease-out only, no bounce. Disabled by the reduced-motion rule above.
+   ========================================================================== */
+@keyframes lg-fill { from { background-color: var(--lg-rule); transform: scaleY(0.35); transform-origin: bottom; } }
+.ticks i.on { animation: lg-fill var(--lg-slow) var(--lg-ease) both; animation-delay: calc(var(--i, 0) * 55ms + 120ms); }
+.segs__seg--confirmed, .segs__seg--late, .segs__seg--missed { animation: lg-fill var(--lg-slow) var(--lg-ease) both; animation-delay: calc(var(--i, 0) * 45ms + 100ms); }
+.board__nudge { font-size: var(--lg-t-17); font-weight: 500; letter-spacing: -0.015em; margin-bottom: var(--lg-4); }
+.board__tag { white-space: nowrap; font-size: var(--lg-t-12); font-weight: 600; letter-spacing: 0.04em; color: var(--lg-sage); background: var(--lg-sage-wash); padding: 1px var(--lg-2); border-radius: var(--lg-radius-s); }
+.checkin__done-note { font-size: var(--lg-t-15); font-weight: 500; color: var(--lg-on-ink); margin-top: 2px; }

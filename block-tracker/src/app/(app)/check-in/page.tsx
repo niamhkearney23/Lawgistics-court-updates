@@ -4,7 +4,7 @@ import { CheckInHero, OverdueCheckIns } from "@/components/CheckIn";
 import { PageHeading } from "@/components/ui/PageHeading";
 import { StatusLabel } from "@/components/ui/primitives";
 import { requireLawyer } from "@/lib/auth";
-import { buildWeek } from "@/lib/blocks.ts";
+import { buildWeek, countStates } from "@/lib/blocks.ts";
 import { checkInQueue } from "@/lib/checkin.ts";
 import { fetchBlocks } from "@/lib/data";
 import { CHECK_IN_OPENS, currentMonday, formatClock, formatLongDate, klMinutes, klToday } from "@/lib/dates.ts";
@@ -28,7 +28,7 @@ export default async function CheckInPage() {
       <PageHeading eyebrow={formatLongDate(today)} title="Check-in" />
 
       <div className="dash__lead" style={{ paddingBottom: "var(--lg-6)" }}>
-        <CheckInHero block={queue.current} moreToday={queue.moreToday} idle={queue.idle} />
+        <CheckInHero block={queue.current} moreToday={queue.moreToday} idle={queue.idle} confirmedSoFar={countStates(cells).confirmed} />
         <OverdueCheckIns blocks={queue.overdue} defaultOpen={!queue.current} />
       </div>
 

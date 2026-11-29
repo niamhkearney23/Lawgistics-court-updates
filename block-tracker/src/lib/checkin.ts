@@ -20,12 +20,12 @@ export function checkInQueue(cells: Cell[], today: string, nowMinutes: number) {
   if (isoWeekday(today) > 5 || todays.length === 0) {
     idle = overdue.length
       ? { title: "No check-in due today", detail: "You still have overdue blocks below.", tone: "waiting" }
-      : { title: "You're up to date", detail: "Nothing is waiting for a check-in.", tone: "done" };
+      : { title: "All caught up", detail: "Nothing is waiting on you.", tone: "done" };
   } else {
     const next = todays.find((c) => c.state !== "confirmed" && c.state !== "late" && nowMinutes < CHECK_IN_OPENS[c.slot]);
     idle = next
       ? { title: "Nothing to confirm right now", detail: `${next.slot} check-in opens at ${formatClock(CHECK_IN_OPENS[next.slot])}.`, tone: "waiting" }
-      : { title: "Today's blocks are confirmed", detail: "Nothing else is due today.", tone: "done" };
+      : { title: "Today's blocks are done", detail: "Nothing else is due today.", tone: "done" };
   }
   return { current: dueToday[0] ?? null, moreToday: Math.max(dueToday.length - 1, 0), overdue, idle, total: dueToday.length + overdue.length };
 }

@@ -9,7 +9,7 @@ function Ticks({ filled }: { filled: number }) {
   return (
     <span className="ticks" aria-hidden="true">
       {Array.from({ length: BLOCKS_PER_WEEK }, (_, i) => (
-        <i key={i} className={i < filled ? "on" : undefined} />
+        <i key={i} className={i < filled ? "on" : undefined} style={{ ["--i" as string]: i }} />
       ))}
     </span>
   );
@@ -31,6 +31,7 @@ export function DisciplineBoard({ rows, meId }: { rows: Ranked<StandingRow>[]; m
               <span className="board__name">
                 {r.display_name}
                 {you ? <span className="board__you">You</span> : null}
+                {r.on_time === BLOCKS_PER_WEEK ? <span className="board__tag">Perfect week</span> : null}
               </span>
               {r.streak_weeks > 0 ? (
                 <span className="board__sub">

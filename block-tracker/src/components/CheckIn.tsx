@@ -16,16 +16,24 @@ export type DueBlock = {
 
 type Idle = { title: string; detail: string; tone: "done" | "waiting" };
 
+/** A short line at a few points in the week. Keyed by how many blocks are confirmed after this one. */
+const MILESTONES: Record<number, string> = {
+  1: "First one in.",
+  5: "Halfway there.",
+  8: "Two to go.",
+  10: "That is the whole week.",
+};
+
 /**
  * The primary check-in. One tap confirms the planned matter; "Change matter"
  * reveals an input. After a confirmation the card shows a brief success state
  * before moving on to the next due block.
  */
-export function CheckInHero({ block, moreToday, idle }: { block: DueBlock | null; moreToday: number; idle: Idle }) {
+export function CheckInHero({ block, moreToday, idle, confirmedSoFar }: { block: DueBlock | null; moreToday: number; idle: Idle; confirmedSoFar: number }) {
   const [state, formAction, pending] = useActionState(confirmBlock, null);
-  const [flash, setFlash] = useState<{ slot: string; matter: string } | null>(null);
+  const [flash, setFlash] = useState<{ slot: string; matter: string; note?: string } | null>(null);
   const [editing, setEditing] = useState(false);
-  const submitted = useRef<{ slot: string; matter: string } | null>(null);
+  const submitted = useRef<{ slot: string; matter: string; note?: string } | null>(null);
   const toast = useToast();
 
   useEffect(() => {
@@ -47,6 +55,7 @@ export function CheckInHero({ block, moreToday, idle }: { block: DueBlock | null
         <div>
           <p className="checkin__done-title">{flash.slot} block confirmed</p>
           <p className="checkin__done-sub mono">{flash.matter}</p>
+          {flash.note ? <p className="checkin__done-note">{flash.note}</p> : null}
         </div>
       </section>
     );
@@ -87,7 +96,7 @@ export function CheckInHero({ block, moreToday, idle }: { block: DueBlock | null
         key={`${block.date}-${block.slot}`}
         style={{ display: "contents" }}
         action={(form) => {
-          submitted.current = { slot: block.slot, matter: String(form.get("matter") ?? "").trim() };
+          submitted.current = { slot: block.slot, matter: String(form.get("matter") ?? "").trim(), note: MILESTONES[confirmedSoFar + 1] };
           formAction(form);
         }}
       >

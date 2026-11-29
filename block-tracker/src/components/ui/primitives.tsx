@@ -66,11 +66,11 @@ export function WeekSegments({ cells }: { cells: Cell[] }) {
   const days = [0, 2, 4, 6, 8].map((i) => cells.slice(i, i + 2));
   return (
     <div className="segs" role="img" aria-label={`${confirmed} of ${cells.length} blocks confirmed`}>
-      {days.map((pair) => (
+      {days.map((pair, d) => (
         <span key={pair[0].date} className="segs__day">
-          {pair.map((c) => {
+          {pair.map((c, k) => {
             const state = c.state === "confirmed" || c.state === "late" || c.state === "missed" ? c.state : c.due ? "due" : "open";
-            return <i key={c.slot} className={`segs__seg segs__seg--${state}`} />;
+            return <i key={c.slot} className={`segs__seg segs__seg--${state}`} style={{ ["--i" as string]: d * 2 + k }} />;
           })}
         </span>
       ))}
