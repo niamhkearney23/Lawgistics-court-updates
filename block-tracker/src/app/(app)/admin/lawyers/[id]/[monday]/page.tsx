@@ -13,6 +13,7 @@ import { cellKey, type Cell } from "@/lib/blocks.ts";
 import { fetchBlocks, fetchEvents, fetchLawyers, fetchSettings } from "@/lib/data";
 import { TIME_ZONE, formatDayMonth, formatDayMonthLong, formatWeekday, formatWeekdayLong, isoWeekNumber, klMinutes, klToday, latestMonday, parseMonday } from "@/lib/dates.ts";
 import { BLOCKS_PER_WEEK } from "@/lib/money.ts";
+import { targetPace } from "@/lib/pace.ts";
 import { summariseLawyer } from "@/lib/summary.ts";
 import { createClient } from "@/lib/supabase/server";
 import { weekOptions } from "@/lib/weeks.ts";
@@ -52,6 +53,8 @@ export default async function AdminLawyerPage({ params }: { params: Promise<{ id
   ]);
   const s = summariseLawyer(lawyer, monday, rows, settingsRows, klToday(), klMinutes());
   const picker = weekOptions(monday);
+  const pace = s.money ? targetPace(s.cells, s.money.breakEvenBlocks) : null;
+  const phase = monday === picker.thisMonday ? "current" : monday > picker.thisMonday ? "future" : "past";
   const exceptions = [s.counts.missed ? `${s.counts.missed} missed` : "", s.counts.late ? `${s.counts.late} late` : ""].filter(Boolean).join(", ");
 
   return (
@@ -71,7 +74,7 @@ export default async function AdminLawyerPage({ params }: { params: Promise<{ id
       </PageHeading>
 
       <section className="section section--ink finance" aria-label="Financial overview">
-        {s.money ? <FinanceOverview money={s.money} /> : <p className="secondary">No block value or weekly cost applies to this week.</p>}
+        {s.money ? <FinanceOverview money={s.money} pace={pace} phase={phase} /> : <p className="secondary">No block value or weekly cost applies to this week.</p>}
       </section>
 
       <div className="split">

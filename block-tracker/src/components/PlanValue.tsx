@@ -3,41 +3,59 @@
 import { useEffect, useRef, useState } from "react";
 import { Money } from "@/components/ui/primitives";
 import { BLOCKS_PER_WEEK, formatPercent, formatRM, planProjection } from "@/lib/money.ts";
+import { finishPoint } from "@/lib/pace.ts";
 
 type Props = {
   /** ledger: the full summary at the top of the form. bar: one line beside the save button. */
   variant: "ledger" | "bar";
   /** Blocks already confirmed this week. */
   done: number;
-  /** Upcoming blocks that have a matter when the page loads. */
-  initialPlanned: number;
+  /** Keys of the upcoming blocks that have a matter when the page loads. */
+  initialFilled: string[];
   /** Upcoming blocks that can still be edited (each has an input). */
   editable: number;
   settings: { block_value: number; weekly_cost: number; share_percent: number | null } | null;
+  /** The week's ten blocks in order: confirmed (done), editable (input) or gone (none). */
+  slots: { key: string; label: string; kind: "done" | "input" | "none" }[];
 };
 
-/** Counts the filled matter fields in the surrounding form and keeps the count live as people type. */
-function usePlannedCount(initial: number) {
+/** Tracks which matter fields in the surrounding form are filled, and keeps that live as people type. */
+function useFilledSlots(initial: string[]) {
   const ref = useRef<HTMLElement>(null);
-  const [planned, setPlanned] = useState(initial);
+  const [filled, setFilled] = useState<string[]>(initial);
   useEffect(() => {
     const form = ref.current?.closest("form");
     if (!form) return;
-    const count = () =>
-      setPlanned(Array.from(form.querySelectorAll<HTMLInputElement>('input[name^="matter_"]')).filter((i) => i.value.trim() !== "").length);
-    form.addEventListener("input", count);
-    count();
-    return () => form.removeEventListener("input", count);
+    const read = () =>
+      setFilled(
+        Array.from(form.querySelectorAll<HTMLInputElement>('input[name^="matter_"]'))
+          .filter((i) => i.value.trim() !== "")
+          .map((i) => i.name.slice("matter_".length)),
+      );
+    form.addEventListener("input", read);
+    read();
+    return () => form.removeEventListener("input", read);
   }, []);
-  return [ref, planned] as const;
+  return [ref, filled] as const;
 }
 
 /** The value of the plan as it stands, as a projection. Never billing. */
-export function PlanValue({ variant, done, initialPlanned, editable, settings }: Props) {
-  const [ref, planned] = usePlannedCount(initialPlanned);
+export function PlanValue({ variant, done, initialFilled, editable, settings, slots }: Props) {
+  const [ref, filled] = useFilledSlots(initialFilled);
+  const planned = filled.length;
   const open = Math.max(editable - planned, 0);
   const total = done + planned;
   const p = settings ? planProjection(done, planned, open, settings) : null;
+  const counted = slots.map((s) => s.kind === "done" || (s.kind === "input" && filled.includes(s.key)));
+  const needed = p?.money.breakEvenBlocks ?? null;
+  const at = needed ? finishPoint(counted, needed) : null;
+  const doneOnly = needed ? finishPoint(slots.map((s) => s.kind === "done"), needed) : null;
+  const pace =
+    at && needed
+      ? doneOnly
+        ? `Break-even reached by ${slots[doneOnly - 1].label}, block ${doneOnly}. That leaves ${BLOCKS_PER_WEEK - doneOnly} blocks free.`
+        : `At break-even by ${slots[at - 1].label}, block ${at}. That would leave ${BLOCKS_PER_WEEK - at} ${BLOCKS_PER_WEEK - at === 1 ? "block" : "blocks"} free.`
+      : null;
 
   if (variant === "bar") {
     return (
@@ -97,6 +115,7 @@ export function PlanValue({ variant, done, initialPlanned, editable, settings }:
                   ? `Plan ${p.blocksToGo} more ${p.blocksToGo === 1 ? "block" : "blocks"} to cover this week's costs.`
                   : "Break-even is out of reach this week with the blocks left."}
             </p>
+            {pace ? <p className="finance__pace">{pace}</p> : null}
             <p className="footnote">A projection, not billing. It assumes every planned block is confirmed.</p>
           </div>
         </>

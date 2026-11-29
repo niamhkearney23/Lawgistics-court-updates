@@ -675,3 +675,12 @@ a.slot--due:hover { box-shadow: inset 3px 0 0 var(--lg-accent), inset 0 0 0 1px 
   .plan > .plan__value { order: 2; border-top-color: var(--lg-rule); padding-top: var(--lg-5); }
   .plan > .savebar, .plan > .form-error, .plan > .form-ok { order: 3; }
 }
+
+/* The pace line: when the target is hit and how many blocks that frees up. */
+.finance__pace { font-size: var(--lg-t-15); font-weight: 500; letter-spacing: -0.01em; }
+
+/* Blocks free: the count is the headline, the sentence says when it happens. */
+.pace { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: var(--lg-4); padding-top: var(--lg-3); }
+.pace__n { font-size: var(--lg-t-48); font-weight: 500; letter-spacing: -0.045em; line-height: 1; font-variant-numeric: tabular-nums; min-width: 1ch; }
+.pace__body { display: grid; gap: 2px; min-width: 0; }
+@media (min-width: 768px) { .pace { padding-top: var(--lg-4); column-gap: var(--lg-5); } .pace__n { font-size: var(--lg-t-60); } }

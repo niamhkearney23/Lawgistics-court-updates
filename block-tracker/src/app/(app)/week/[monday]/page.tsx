@@ -10,6 +10,7 @@ import { WeekSegments } from "@/components/ui/primitives";
 import { requireLawyer } from "@/lib/auth";
 import { buildWeek, cellKey, countStates } from "@/lib/blocks.ts";
 import { checkInQueue } from "@/lib/checkin.ts";
+import { targetPace } from "@/lib/pace.ts";
 import { fetchBlocks, fetchSettings } from "@/lib/data";
 import { formatDayMonthLong, formatLongDate, greeting, isoWeekNumber, klMinutes, klToday, latestMonday, parseMonday } from "@/lib/dates.ts";
 import { BLOCKS_PER_WEEK, computeMoney, settingsForWeek } from "@/lib/money.ts";
@@ -39,6 +40,8 @@ export default async function WeekPage({ params }: { params: Promise<{ monday: s
   const isThisWeek = monday === picker.thisMonday;
   const isFuture = monday > picker.thisMonday;
   const queue = checkInQueue(cells, today, now);
+  const pace = money ? targetPace(cells, money.breakEvenBlocks) : null;
+  const phase = isThisWeek ? "current" : isFuture ? "future" : "past";
   const unplanned = cells.filter((c) => c.state === "empty").length;
   const canPlan = cells.some((c) => c.planEditable);
   const hasLead = isThisWeek || queue.overdue.length > 0;
@@ -62,7 +65,7 @@ export default async function WeekPage({ params }: { params: Promise<{ monday: s
             <h2 id="finance-heading" className="visually-hidden">
               Financial overview
             </h2>
-            {money ? <FinanceOverview money={money} /> : <p className="secondary">No block value or weekly cost applies to this week.</p>}
+            {money ? <FinanceOverview money={money} pace={pace} phase={phase} /> : <p className="secondary">No block value or weekly cost applies to this week.</p>}
           </section>
 
           <section className="section dash__blocks" aria-labelledby="blocks-heading">

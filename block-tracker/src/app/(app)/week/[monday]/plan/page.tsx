@@ -8,6 +8,7 @@ import { PageHeading } from "@/components/ui/PageHeading";
 import { StatusLabel } from "@/components/ui/primitives";
 import { requireLawyer } from "@/lib/auth";
 import { buildWeek, cellKey, type Cell } from "@/lib/blocks.ts";
+import { slotLabel } from "@/lib/pace.ts";
 import { fetchBlocks, fetchSettings } from "@/lib/data";
 import { formatDayMonth, formatDayMonthLong, formatWeekdayLong, isoWeekNumber, klMinutes, klToday, latestMonday, parseMonday } from "@/lib/dates.ts";
 import { settingsForWeek } from "@/lib/money.ts";
@@ -29,7 +30,8 @@ export default async function PlanPage({ params }: { params: Promise<{ monday: s
   const settings = settingsForWeek(settingsRows, monday);
   const done = cells.filter((c) => c.state === "confirmed" || c.state === "late").length;
   const upcoming = cells.filter((c) => c.planEditable);
-  const plannedNow = upcoming.filter((c) => c.row?.planned_matter).length;
+  const slots = cells.map((c) => ({ key: cellKey(c.date, c.slot), label: slotLabel(c), kind: (c.state === "confirmed" || c.state === "late" ? "done" : c.planEditable ? "input" : "none") as "done" | "input" | "none" }));
+  const filledNow = upcoming.filter((c) => c.row?.planned_matter).map((c) => cellKey(c.date, c.slot));
 
   const days: Cell[][] = [];
   for (let i = 0; i < cells.length; i += 2) days.push(cells.slice(i, i + 2));
@@ -47,7 +49,7 @@ export default async function PlanPage({ params }: { params: Promise<{ monday: s
       <ActionForm action={savePlan} className="plan">
         <input type="hidden" name="monday" value={monday} />
         {editable ? (
-          <PlanValue variant="ledger" done={done} initialPlanned={plannedNow} editable={upcoming.length} settings={settings} />
+          <PlanValue variant="ledger" done={done} initialFilled={filledNow} editable={upcoming.length} settings={settings} slots={slots} />
         ) : null}
         {days.map((pair) => (
           <div key={pair[0].date} className="plan__day" role="group" aria-labelledby={`day-${pair[0].date}`}>
@@ -90,7 +92,7 @@ export default async function PlanPage({ params }: { params: Promise<{ monday: s
         ))}
         {editable ? (
           <div className="savebar">
-            <PlanValue variant="bar" done={done} initialPlanned={plannedNow} editable={upcoming.length} settings={settings} />
+            <PlanValue variant="bar" done={done} initialFilled={filledNow} editable={upcoming.length} settings={settings} slots={slots} />
             <SubmitButton className="btn" pendingLabel="Saving">
               Save plan
             </SubmitButton>

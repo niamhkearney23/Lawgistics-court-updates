@@ -1,18 +1,44 @@
 import { BreakEvenTrack, Money } from "@/components/ui/primitives";
 import { BLOCKS_PER_WEEK, formatPercent, formatRM, type Money as MoneyModel, type Settings } from "@/lib/money.ts";
+import type { Pace } from "@/lib/pace.ts";
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
+
+export type WeekPhase = "past" | "current" | "future";
+
+/**
+ * Reaching the target early frees up the rest of the week: break-even on block 4
+ * of 10 leaves 6 blocks free. Says where the target was reached, or where it would
+ * be if every planned block is confirmed.
+ */
+export function paceText(pace: Pace | null, phase: WeekPhase): string | null {
+  if (!pace) return null;
+  if (pace.reached) {
+    const { label, index, freed } = pace.reached;
+    if (freed === 0) return "Break-even reached on the last block of the week.";
+    return `Break-even reached by ${label}, block ${index}. That ${phase === "past" ? "left" : "leaves"} ${plural(freed, "block")} free.`;
+  }
+  if (phase === "past") return null;
+  if (pace.projected) {
+    const { label, index, freed } = pace.projected;
+    return `Confirm what is planned and you reach break-even by ${label}, block ${index}${freed > 0 ? `, leaving ${plural(freed, "block")} free` : ""}.`;
+  }
+  if (pace.missing > 0) return `Break-even takes ${plural(pace.needed, "block")}. Plan ${pace.missing} more to see when you could be done.`;
+  return null;
+}
 
 /**
  * The financial overview: three large figures, then the break-even milestone
  * as a sentence and a track. On a phone the sentence leads and the figures
  * are left to the statement below.
  */
-export function FinanceOverview({ money }: { money: MoneyModel }) {
+export function FinanceOverview({ money, pace = null, phase = "current" }: { money: MoneyModel; pace?: Pace | null; phase?: WeekPhase }) {
   const reached = money.breakEvenPercent >= 100;
   const toGo = money.blocksToBreakEven;
   const at = money.breakEvenBlocks;
   const reachable = at !== null && at <= BLOCKS_PER_WEEK;
+  // The blocks left over once the target is hit: actual if reached, otherwise what the plan would leave.
+  const free = pace?.reached ? { ...pace.reached, actual: true } : phase !== "past" && pace?.projected ? { ...pace.projected, actual: false } : null;
 
   return (
     <>
@@ -67,6 +93,19 @@ export function FinanceOverview({ money }: { money: MoneyModel }) {
           </p>
         </div>
         <BreakEvenTrack revenue={money.billed} cost={money.cost} fullWeek={money.fullWeekRevenue} fullWeekProfit={money.fullWeekTarget} />
+        {paceText(pace, phase) ? (
+          free && free.freed > 0 ? (
+            <div className="pace">
+              <span className="pace__n">{free.freed}</span>
+              <div className="pace__body">
+                <p className="eyebrow">{free.actual ? (free.freed === 1 ? "Block free" : "Blocks free") : "Free on plan"}</p>
+                <p className="finance__pace">{paceText(pace, phase)}</p>
+              </div>
+            </div>
+          ) : (
+            <p className="finance__pace">{paceText(pace, phase)}</p>
+          )
+        ) : null}
       </div>
     </>
   );

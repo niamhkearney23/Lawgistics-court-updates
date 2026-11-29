@@ -4,6 +4,7 @@ import { computeMoney, formatRM, planProjection, settingsForWeek } from "./money
 import { isoWeekNumber, addDays, currentMonday, klMinutes, klToday, mondayOf, parseMonday, weekDates } from "./dates.ts";
 import { buildWeek, countStates, type BlockRow } from "./blocks.ts";
 import { assignRanks, nudge, ordinal, rankStandings } from "./standings.ts";
+import { finishPoint, targetPace } from "./pace.ts";
 
 const std = { block_value: 1500, weekly_cost: 5000, share_percent: null };
 const kim = { block_value: 2000, weekly_cost: 5000, share_percent: null };
@@ -152,4 +153,40 @@ test("plan projection: what a plan is worth if every planned block is confirmed"
   assert.equal(lost.blocksToGo, 4);
   // Exactly at cost counts as reached.
   assert.equal(planProjection(0, 5, 5, { block_value: 1000, weekly_cost: 5000, share_percent: null }).reached, true);
+});
+
+test("pace: how early the target is hit and how many blocks that frees", () => {
+  assert.equal(finishPoint([true, true, true, false, true], 4), 5);
+  assert.equal(finishPoint([true, true, false], 4), null);
+  assert.equal(finishPoint([true], 0), null);
+  const row = (date: string, slot: "AM" | "PM", over: Partial<BlockRow>): BlockRow => ({
+    id: date + slot, lawyer_id: "l", block_date: date, slot, week_start: "2026-11-30",
+    planned_matter: "M1", confirmed_matter: null, confirmed_at: null, is_late: false, ...over,
+  });
+  const done = { confirmed_matter: "M1", confirmed_at: "x" };
+  // Wed 2 Dec 13:10. Mon AM, Mon PM, Tue AM confirmed; Tue PM missed; Wed AM and PM and Thu AM planned.
+  const rows = [
+    row("2026-11-30", "AM", done), row("2026-11-30", "PM", done), row("2026-12-01", "AM", done), row("2026-12-01", "PM", {}),
+    row("2026-12-02", "AM", {}), row("2026-12-02", "PM", {}), row("2026-12-03", "AM", {}),
+  ];
+  const cells = buildWeek("2026-11-30", rows, "2026-12-02", 13 * 60);
+  // Break-even takes 4 blocks (1,500 against 5,000).
+  const pace = targetPace(cells, 4)!;
+  assert.equal(pace.reached, null);
+  assert.deepEqual(pace.projected, { index: 5, label: "Wed AM", freed: 5 });
+  assert.equal(pace.missing, 0);
+  // Confirm Tue PM late and Wed AM: reached on block 4, Tue PM, freeing 6.
+  const later = buildWeek("2026-11-30", [
+    ...rows.slice(0, 3), row("2026-12-01", "PM", { ...done, is_late: true }), row("2026-12-02", "AM", done), ...rows.slice(5),
+  ], "2026-12-02", 13 * 60);
+  assert.deepEqual(targetPace(later, 4)!.reached, { index: 4, label: "Tue PM", freed: 6 });
+  // Kimberley needs 3 blocks and has them by Tue AM: 7 free.
+  assert.deepEqual(targetPace(cells, 3)!.reached, { index: 3, label: "Tue AM", freed: 7 });
+  // Too little planned to show a finish point.
+  const sparse = buildWeek("2026-11-30", rows.slice(0, 2), "2026-12-02", 13 * 60);
+  const none = targetPace(sparse, 4)!;
+  assert.equal(none.projected, null);
+  assert.equal(none.missing, 2);
+  assert.equal(targetPace(cells, null), null);
+  assert.equal(targetPace(cells, 11), null);
 });

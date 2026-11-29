@@ -88,6 +88,21 @@ Missed blocks are gone and count for nothing. If break-even can no longer be rea
 It is a projection, never billing, and is labelled that way. On phones the matter fields come first and a one-line version
 sits beside the Save button; the full summary follows the days. The calculation is `planProjection` in `src/lib/money.ts`.
 
+## Pace: reaching the target early frees up the week
+
+The aim of the week is to hit break-even early, so the rest of the week is free. If break-even takes 4 blocks and the
+fourth is confirmed on Tuesday PM (block 4 of 10), the 6 blocks after it are free.
+
+- **Blocks to target** is `ceil(weekly cost / block value)`: 4 for RM 1,500 blocks, 3 for Kimberley's RM 2,000 blocks.
+- **Where it was reached** is the block, in week order from Monday AM, at which the running count of confirmed blocks
+  hits that number. **Blocks free** is the number of blocks after it. Missed blocks never count.
+- **Projected:** if the target has not been reached yet, the same calculation runs over confirmed plus planned blocks,
+  and is shown as "Free on plan". On the Plan page it updates live as matter numbers are typed.
+- Past weeks are worded in the past tense ("That left 6 blocks free").
+
+"The target" here is break-even. The full-week profit target needs all 10 blocks by definition, so it can never free any.
+The calculation is `targetPace` in `src/lib/pace.ts`.
+
 ## Standings (healthy competition)
 
 A firm leaderboard, built to be friendly rather than a podium. It is a ruled list with no medals, no red and no
