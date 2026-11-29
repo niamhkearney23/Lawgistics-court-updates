@@ -6,7 +6,7 @@ import {
 } from '../constants.js';
 import { fmtDate, fmtDateTime, rm, toLocalInput } from '../format.js';
 import { articleUrl } from './public.js';
-import { parseSlides, draftWarnings } from '../social.js';
+import { parseSlides, draftWarnings, slideKind } from '../social.js';
 import { helpOpen } from '../workflow.js';
 
 const sel = (on) => (on ? raw(' selected') : '');
@@ -474,11 +474,26 @@ export function carouselPreview({ article: a, draft, lang }) {
       ${notes.length ? html`<div class="cz__notes">${notes.map((l) => html`<p>${l}</p>`)}</div>` : ''}
     </div>`;
   };
-  // Inner slides: the first line is the statement, the rest are small lines under the rule.
-  const inner = ([lead = '', ...notes], i) => html`<p class="cz__no" aria-hidden="true">${String(i).padStart(2, '0')}</p><div class="cz__body">
-      <p class="cz__lead${lead.length > 200 ? ' cz__lead--long' : ''}">${lead}</p>
+  // Inner slides use the site's own devices: the section marker, the stage tag, a key figure, the reading face.
+  const stage = !explainer && STAGES[a.procedural_stage] ? STAGES[a.procedural_stage].label : '';
+  // A key figure is set large only when an editor puts it on a line of its own, such as "RM27,706.65".
+  const FIGURE = /^(?:RM\s?)?\d[\d,]*(?:\.\d+)?\s?(?:%|km|years?|months?|days?)?$/i;
+  const inner = (s) => {
+    const kind = slideKind(s.heading);
+    const fig = s.lines.length > 1 && FIGURE.test(s.lines[0].trim()) ? s.lines[0].trim() : '';
+    const [lead = '', ...notes] = fig ? s.lines.slice(1) : s.lines;
+    // "Why it matters" opens with its first sentence set large.
+    const split = kind === 'why' ? /^(.+?[.?!])\s+(.+)$/.exec(lead) : null;
+    return html`<div class="cz__body cz__body--${kind || 'plain'}">
+      <p class="cz__mk"><span class="cz__mksq" aria-hidden="true"></span>${s.heading}</p>
+      ${fig ? html`<p class="cz__fig">${fig}</p>` : ''}
+      ${kind === 'point' && stage ? html`<p class="cz__tag">${stage}</p>` : ''}
+      ${split
+        ? html`<p class="cz__first">${split[1]}</p><p class="cz__lead">${split[2]}</p>`
+        : html`<p class="cz__lead${lead.length > 200 ? ' cz__lead--long' : ''}">${lead}</p>`}
       ${notes.length ? html`<div class="cz__notes">${notes.map((l) => html`<p>${l}</p>`)}</div>` : ''}
     </div>`;
+  };
   return html`<!doctype html><html lang="${lang === 'ms' ? 'ms' : 'en'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
 <title>Carousel preview</title><link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/assets/css/carousel.css"></head>
 <body class="cz${explainer ? ' cz--explainer' : ''}">
@@ -495,9 +510,9 @@ export function carouselPreview({ article: a, draft, lang }) {
 <p class="cz__bar ${reviewed ? 'cz__bar--ok' : 'cz__bar--hold'}"><span class="cz__state">${reviewed ? 'Reviewed draft.' : html`<strong>Unreviewed draft.</strong> Do not post.`} ${lang === 'ms' && !draft.translated ? html`<strong>Translation not complete.</strong>` : ''}</span> <span class="cz__meta">${slides.length} slides, 4:5. Preview for layout only; export from your design tool.</span></p>
 <ol class="cz__grid">
 ${slides.map((s, i) => html`<li class="cz__slide${i === 0 ? ' cz__slide--cover' : ''}${i > 0 && i === slides.length - 1 ? ' cz__slide--end' : ''}"><div class="cz__in">
-  <p class="cz__head"><span class="cz__brand">Lawgistics<span class="cz__sq" aria-hidden="true"></span></span><span class="cz__where">${s.heading}</span></p>
+  <p class="cz__head"><span class="cz__brand">Lawgistics<span class="cz__sq" aria-hidden="true"></span></span><span class="cz__where">${i === 0 || !explainer ? slides[0].heading : KINDS[a.kind]?.label}</span></p>
   <p class="cz__count">${i + 1} / ${slides.length}</p>
-  ${i === 0 ? cover(s.lines) : inner(s.lines, i)}
+  ${i === 0 ? cover(s.lines) : inner(s)}
 </div></li>`)}
 </ol>
 </main></body></html>`;

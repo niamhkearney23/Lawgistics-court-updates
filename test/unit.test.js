@@ -5,7 +5,7 @@ process.env.NODE_ENV = 'test';
 const { checkTransition, parseRecord, requiredAutoFlags, checkWorkshopConfirm, reliesOnSecondary } = await import('../src/workflow.js');
 const { visitState, classifySource } = await import('../src/analytics.js');
 const { renderText, fitSentences, plainText } = await import('../src/markdown.js');
-const { generateTemplateDrafts, draftWarnings, parseSlides, UNTRANSLATED_MARK } = await import('../src/social.js');
+const { generateTemplateDrafts, draftWarnings, parseSlides, UNTRANSLATED_MARK, slideKind } = await import('../src/social.js');
 const { html } = await import('../src/html.js');
 const { normaliseIndex, areaUrl, firstDate } = await import('../src/library.js');
 
@@ -177,4 +177,12 @@ test('the first full date is read from the library decision field', () => {
   assert.equal(firstDate('Orders made 19 October 2026; grounds dated 16 November 2026'), '2026-10-19');
   assert.equal(firstDate('not stated'), '');
   assert.equal(firstDate(undefined), '');
+});
+
+test('carousel slides are recognised by their heading in either language', () => {
+  assert.equal(slideKind('The legal point'), 'point');
+  assert.equal(slideKind('Kedudukan umum'), 'point');
+  assert.equal(slideKind('why it matters'), 'why');
+  assert.equal(slideKind('Perlu diingat'), 'limits');
+  assert.equal(slideKind('Something the editor wrote'), '');
 });

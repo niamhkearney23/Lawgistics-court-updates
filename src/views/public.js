@@ -506,12 +506,19 @@ function nextStep(a, path) {
   return text ? html`<aside class="next" aria-label="Next step"><p class="label">A next step</p><p class="next__text">${text}</p></aside>` : '';
 }
 
-function relatedRow(a) {
-  return html`<li class="rel__item t-${a.topic || 'none'}">
-    <div class="rel__media">${media(a, { ratio: '4-5', caption: false })}</div>
-    ${marker(a, { context: false })}
-    <h3 class="rel__title"><a href="${articleUrl(a)}">${a.title}</a></h3>
-  </li>`;
+/** Keep reading: one story with its picture, the others as lines beside it. */
+function relatedRow(a, i) {
+  return i === 0
+    ? html`<li class="rel__item rel__item--main t-${a.topic || 'none'}">
+        <div class="rel__media">${media(a, { ratio: '3-2', caption: false })}</div>
+        ${marker(a, { context: false })}
+        <h3 class="rel__title"><a href="${articleUrl(a)}">${a.title}</a></h3>
+      </li>`
+    : html`<li class="rel__item t-${a.topic || 'none'}">
+        ${marker(a, { context: false })}
+        ${a.hook ? html`<p class="rel__hook">${a.hook}</p>` : ''}
+        <h3 class="rel__title"><a href="${articleUrl(a)}">${a.title}</a></h3>
+      </li>`;
 }
 
 export function articlePage({ article: a, sources, revisions, related, preview = null }) {
@@ -541,6 +548,8 @@ export function articlePage({ article: a, sources, revisions, related, preview =
       : null,
   ].filter(Boolean);
 
+  // Property and family stories with a photograph open on a wide architectural band; others split text and picture.
+  const wide = !ctdt && Boolean(a.image_path) && ['renting-property', 'family'].includes(a.topic);
   const head = ctdt
     ? html`<header class="story-head story-head--ctdt">
         <div class="wrap story-head__grid">
@@ -555,10 +564,10 @@ export function articlePage({ article: a, sources, revisions, related, preview =
           <div class="story-head__media reveal-first">${a.image_path ? media(a, { ratio: '4-5', eager: true }) : html`<span class="story-head__glyph" aria-hidden="true">?</span>`}</div>
         </div>
       </header>`
-    : html`<header class="story-head t-${a.topic || 'none'}">
+    : html`<header class="story-head${wide ? ' story-head--wide' : ''} t-${a.topic || 'none'}">
         <div class="wrap story-head__grid">
           <div class="story-head__text">
-            <p class="crumb"><a href="/explained">The Brief</a>${t ? html` <span aria-hidden="true">/</span> <a href="/topics/${t.slug}">${t.name}</a>` : ''}</p>
+            <p class="crumb"><a href="/explained">The Daily Brief</a>${t ? html` <span aria-hidden="true">/</span> <a href="/topics/${t.slug}">${t.name}</a>` : ''}</p>
             ${marker(a)}
             ${a.hook ? html`<p class="story-head__hook">${a.hook}</p>` : ''}
             <h1 class="story-head__title">${a.title}</h1>
@@ -593,12 +602,12 @@ export function articlePage({ article: a, sources, revisions, related, preview =
     <div class="wrap story__body">
       <aside class="story__aside">
         ${aside}
-        <nav class="toc" aria-label="On this page"><p class="toc__h">On this page</p>${sections.map(([id, label], i) => html`<a href="#${id}"><span aria-hidden="true">${two(i + 1)}</span>${label}</a>`)}</nav>
+        <nav class="toc" aria-label="On this page"><p class="toc__h">On this page</p>${sections.map(([id, label]) => html`<a href="#${id}">${label}</a>`)}</nav>
       </aside>
       <div class="story__main">
         ${!ctdt && stage?.open ? html`<p class="alert alert--stage"><strong>${stage.label}.</strong> ${stage.note}</p>` : ''}
         ${sections.map(([id, label, content], i) => html`<section class="sec" aria-labelledby="${id}">
-          <h2 class="sec__h" id="${id}"><span class="sec__no" aria-hidden="true">${two(i + 1)}</span>${label}</h2>
+          <h2 class="sec__h" id="${id}">${label}</h2>
           ${content}
         </section>`)}
         ${nextStep(a, path)}
@@ -861,7 +870,7 @@ export function legalHelpPage({ settings, values = {}, problems = [] }) {
     body: html`${pageHead({ label: 'Legal help', title: 'Reading about the law is not the same as advice on your situation', intro: 'Nothing on this site is legal advice, and we cannot tell you what to do about a dispute through an article, an email or a comment.' })}
       ${row({
         label: 'Where to turn', heading: 'Places that can help', id: 'lh-places',
-        body: html`<ol class="places">${HELP_PLACES.map(([name, what], i) => html`<li><span class="places__no" aria-hidden="true">${two(i + 1)}</span><b>${name}</b><span>${what}</span></li>`)}</ol>
+        body: html`<ol class="places">${HELP_PLACES.map(([name, what]) => html`<li><b>${name}</b><span>${what}</span></li>`)}</ol>
           <p class="hint">Eligibility rules and claim limits change. Check with each body directly. If you have a deadline, such as a court date or a time limit to bring a claim, speak to a lawyer promptly.</p>`,
       })}
       ${row({

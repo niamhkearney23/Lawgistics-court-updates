@@ -162,6 +162,19 @@ export function parseSlides(content) {
     });
 }
 
+/** Which part of the story a carousel slide carries, from its heading in either language. '' if edited to something else. */
+export function slideKind(heading) {
+  const h = String(heading || '').trim().toLowerCase();
+  for (const lang of Object.values(L)) {
+    for (const kind of ['what', 'point', 'why', 'limits', 'next']) {
+      const v = lang[kind];
+      const names = typeof v === 'string' ? [v] : Object.values(v || {});
+      if (names.some((n) => n.toLowerCase() === h)) return kind;
+    }
+  }
+  return '';
+}
+
 /** Practical checks an editor sees next to each draft. */
 export function draftWarnings(format, content) {
   const w = [];
