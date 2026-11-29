@@ -40,12 +40,12 @@ export function FinanceOverview({ money }: { money: MoneyModel }) {
       <div className="milestone">
         <div className="milestone__line">
           {reached ? (
-            <p className="finance__headline">
-              Break-even reached.{" "}
+            <p className="finance__headline finance__headline--stack">
+              <span>Break-even reached. </span>
               <span className="finance__big is-positive">
                 <Money value={Math.max(money.profit, 0)} compact flat />
               </span>{" "}
-              estimated contribution
+              <span>estimated contribution</span>
             </p>
           ) : toGo !== null && reachable ? (
             <p className="finance__headline">

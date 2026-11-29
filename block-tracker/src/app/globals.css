@@ -623,3 +623,9 @@ a.slot--due:hover { box-shadow: inset 3px 0 0 var(--lg-accent), inset 0 0 0 1px 
   .dash__col--side > .section:first-child { border-top-color: var(--lg-text); }
 }
 @media (min-width: 1280px) { .dash { column-gap: var(--lg-8); } }
+
+/* On a phone the break-even statement stacks: sentence, large figure, label. */
+@media (max-width: 767px) {
+  .finance__headline--stack { display: grid; gap: var(--lg-1); }
+  .finance__headline--stack .finance__big { margin: 0; }
+}
