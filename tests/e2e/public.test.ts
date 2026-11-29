@@ -1,0 +1,167 @@
+import { afterAll, describe, expect, it } from "vitest";
+import { BASE, closeBrowser, horizontalOverflow, openPage } from "./helpers";
+
+const PUBLIC_PAGES = ["/", "/pilot", "/os", "/about", "/discuss", "/privacy"];
+
+afterAll(async () => {
+  await closeBrowser();
+});
+
+describe("public pages", () => {
+  for (const path of PUBLIC_PAGES) {
+    it(`${path} renders cleanly on a desktop and on a phone`, async () => {
+      for (const mobile of [false, true]) {
+        const { context, page, problems } = await openPage({ mobile });
+        const response = await page.goto(path, { waitUntil: "networkidle" });
+        expect(response?.status(), `${path} status`).toBe(200);
+        expect(await page.locator("h1").count(), `${path} must have exactly one h1`).toBe(1);
+        expect((await page.title()).length).toBeGreaterThan(10);
+        expect(await page.locator("html").getAttribute("lang")).toBe("en-MY");
+        // Placeholders are for people previewing the site. The public must never see one.
+        expect(await page.locator("[data-placeholder]").count(), `${path} shows a placeholder in production`).toBe(0);
+        expect(await horizontalOverflow(page), `${path} scrolls sideways${mobile ? " on a phone" : ""}`).toBe(0);
+        expect(problems, `${path} browser errors`).toEqual([]);
+        await context.close();
+      }
+    });
+  }
+
+  it("publish no price, no invented proof and no claim that the software is available", async () => {
+    const { context, page } = await openPage();
+    for (const path of PUBLIC_PAGES) {
+      await page.goto(path);
+      const text = await page.locator("body").innerText();
+      expect(text, `${path} shows a ringgit amount`).not.toMatch(/RM\s?\d/);
+      expect(text, `${path} carries an unresolved template marker`).not.toMatch(/\{\{|\[[A-Z]{3,}[A-Z ,]*\]/);
+      expect(text.toLowerCase(), `${path} uses a banned claim`).not.toMatch(
+        /revolutionis|unlock your|pdpa[- ]compliant|bank-level|guaranteed confidential|trusted by|award-winning/,
+      );
+    }
+    await context.close();
+  });
+
+  it("say on every page that Lawgistics is not a law firm", async () => {
+    const { context, page } = await openPage();
+    for (const path of PUBLIC_PAGES) {
+      await page.goto(path);
+      await expect.poll(() => page.locator("footer").innerText()).toContain("not a law firm");
+    }
+    await context.close();
+  });
+
+  it("offer one enquiry action, and it leads to the form", async () => {
+    const { context, page } = await openPage();
+    for (const path of ["/", "/pilot", "/os", "/about"]) {
+      await page.goto(path);
+      const hrefs = await page.locator("main a.button").evaluateAll((links) => links.map((link) => link.getAttribute("href")));
+      expect(hrefs.length, `${path} has no call to action in the page body`).toBeGreaterThan(0);
+      expect(new Set(hrefs), `${path} has competing calls to action`).toEqual(new Set(["/discuss"]));
+    }
+    await context.close();
+  });
+
+  it("send the security headers", async () => {
+    const response = await fetch(`${BASE}/pilot`);
+    const csp = response.headers.get("content-security-policy") ?? "";
+    expect(csp).toContain("default-src 'self'");
+    expect(csp).toContain("frame-ancestors 'none'");
+    expect(csp).toContain("form-action 'self'");
+    expect(response.headers.get("x-content-type-options")).toBe("nosniff");
+    expect(response.headers.get("x-frame-options")).toBe("DENY");
+    expect(response.headers.get("referrer-policy")).toBe("strict-origin-when-cross-origin");
+    expect(response.headers.get("x-powered-by")).toBeNull();
+  });
+
+  it("load nothing from another origin", async () => {
+    const { context, page } = await openPage();
+    const foreign: string[] = [];
+    page.on("request", (request) => {
+      const url = new URL(request.url());
+      if (url.origin !== BASE && url.protocol !== "data:") foreign.push(request.url());
+    });
+    for (const path of PUBLIC_PAGES) await page.goto(path, { waitUntil: "networkidle" });
+    expect(foreign).toEqual([]);
+    await context.close();
+  });
+
+  it("return a real 404 with a way back", async () => {
+    const { context, page } = await openPage();
+    const response = await page.goto("/no-such-page");
+    expect(response?.status()).toBe(404);
+    expect(await page.locator("h1").count()).toBe(1);
+    expect(await page.getByRole("link", { name: /discuss your practice/i }).count()).toBeGreaterThan(0);
+    await context.close();
+  });
+
+  it("publish a sitemap of the public pages and keep the pipeline out of search engines", async () => {
+    const robots = await (await fetch(`${BASE}/robots.txt`)).text();
+    expect(robots).toMatch(/Disallow: \/admin/);
+    const sitemap = await (await fetch(`${BASE}/sitemap.xml`)).text();
+    for (const path of ["/pilot", "/os", "/about", "/discuss"]) expect(sitemap).toContain(`${BASE}${path}`);
+    expect(sitemap).not.toContain("/admin");
+  });
+});
+
+describe("keyboard and small screens", () => {
+  it("reaches the skip link first, and it moves focus to the content", async () => {
+    const { context, page } = await openPage();
+    await page.goto("/");
+    await page.keyboard.press("Tab");
+    const first = page.locator(":focus");
+    expect(await first.innerText()).toMatch(/skip to the main content/i);
+    await page.keyboard.press("Enter");
+    await expect.poll(() => page.evaluate(() => document.activeElement?.id)).toBe("main");
+    await context.close();
+  });
+
+  it("shows a visible focus ring on links and buttons", async () => {
+    const { context, page } = await openPage();
+    await page.goto("/pilot");
+    for (let presses = 0; presses < 4; presses += 1) await page.keyboard.press("Tab");
+    const outline = await page.evaluate(() => {
+      const element = document.activeElement as HTMLElement;
+      const style = getComputedStyle(element);
+      return { width: style.outlineWidth, style: style.outlineStyle, tag: element.tagName };
+    });
+    expect(outline.style, `focused ${outline.tag} has no outline`).not.toBe("none");
+    expect(Number.parseFloat(outline.width)).toBeGreaterThanOrEqual(2);
+    await context.close();
+  });
+
+  it("opens the phone menu from the keyboard, closes it with Escape, and navigates", async () => {
+    const { context, page } = await openPage({ mobile: true });
+    await page.goto("/");
+    const toggle = page.locator("summary", { hasText: "Menu" });
+    await toggle.focus();
+    await page.keyboard.press("Enter");
+    const panelLink = page.getByRole("navigation", { name: "Main, small screens" }).getByRole("link", { name: "The pilot" });
+    await expect.poll(() => panelLink.isVisible()).toBe(true);
+    await page.keyboard.press("Escape");
+    await expect.poll(() => panelLink.isVisible()).toBe(false);
+    await toggle.click();
+    await panelLink.click();
+    await page.waitForURL("**/pilot");
+    await expect.poll(() => panelLink.isVisible()).toBe(false);
+    await context.close();
+  });
+
+  it("opens FAQ answers from the keyboard", async () => {
+    const { context, page } = await openPage();
+    await page.goto("/pilot");
+    const question = page.locator("summary", { hasText: "Do we need to buy new software?" });
+    await question.focus();
+    await page.keyboard.press("Enter");
+    await expect.poll(() => page.getByText("If the review suggests you would be better served").isVisible()).toBe(true);
+    await context.close();
+  });
+
+  it("works with JavaScript switched off", async () => {
+    const { context, page } = await openPage({ javaScript: false, mobile: true });
+    await page.goto("/pilot");
+    expect(await page.locator("h1").innerText()).toContain("Practice Operations Pilot");
+    await page.locator("summary", { hasText: "Menu" }).click();
+    await page.getByRole("navigation", { name: "Main, small screens" }).getByRole("link", { name: "About" }).click();
+    await page.waitForURL("**/about");
+    await context.close();
+  });
+});

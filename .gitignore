@@ -1,0 +1,29 @@
+# dependencies
+/node_modules
+
+# next.js
+/.next/
+/.next-e2e/
+/out/
+next-env.d.ts
+*.tsbuildinfo
+
+# local database and anything else that holds enquiry data
+/.data/
+*.csv
+
+# env files: never commit real values
+.env*
+!.env.example
+
+# netlify
+.netlify
+
+# internal commercial documents are deliberately kept out of this public repository
+/internal/
+
+# misc
+.DS_Store
+npm-debug.log*
+test-results/
+/coverage

@@ -1,0 +1,46 @@
+{
+  "name": "lawgistics-practice",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Lawgistics Malaysia B2B site, enquiry form and internal pilot pipeline",
+  "scripts": {
+    "dev": "tsx scripts/dev.mts",
+    "build": "next build",
+    "start": "next start",
+    "preview": "tsx scripts/preview.mts",
+    "lint": "eslint",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:e2e": "vitest run --config vitest.e2e.config.mts",
+    "db:migrate": "tsx scripts/migrate.mts",
+    "admin:user": "tsx scripts/admin-user.mts",
+    "launch:check": "tsx scripts/launch-check.mts",
+    "verify": "npm run typecheck && npm run lint && npm run test && npm run build && npm run test:e2e"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "@netlify/database": "^2.0.4",
+    "jose": "^6.2.18",
+    "next": "^16.4.6",
+    "pg": "^8.23.1",
+    "react": "^19.2.8",
+    "react-dom": "^19.2.8",
+    "server-only": "^0.0.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@netlify/database-dev": "^1.0.2",
+    "@types/node": "^22.20.7",
+    "@types/pg": "^8.23.1",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "eslint": "^9.39.5",
+    "eslint-config-next": "^16.4.6",
+    "playwright": "^1.63.0",
+    "tsx": "^4.23.15",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2"
+  }
+}

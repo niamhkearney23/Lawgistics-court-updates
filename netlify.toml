@@ -1,0 +1,21 @@
+# Lawgistics practice-operations site on Netlify.
+#
+# Netlify detects Next.js and installs its own adapter: do not pin @netlify/plugin-nextjs.
+# The database is Netlify Database. It is provisioned automatically because @netlify/database is a
+# dependency, and the SQL files under netlify/database/migrations are applied on every deploy.
+#
+# Set these in Project configuration > Environment variables (scopes: Builds and Functions), never here:
+#   ADMIN_USERS          who may sign in to /admin      (create with `npm run admin:user`)
+#   SESSION_SECRET       signs admin sessions           (printed by `npm run admin:user`)
+#   SITE_URL             the public address, e.g. https://practice.example.my
+#   ENQUIRY_WEBHOOK_URL  optional ping for each new enquiry
+#
+# Create a NEW Netlify project for this site. Do not point the existing lawgistics-court-updates project at it.
+
+[build]
+  command = "npm run build"
+  publish = ".next"
+
+[build.environment]
+  NODE_VERSION = "22"
+  NEXT_TELEMETRY_DISABLED = "1"

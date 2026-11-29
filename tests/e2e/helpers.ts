@@ -1,0 +1,78 @@
+import pg from "pg";
+import { chromium, type Browser, type BrowserContext, type Page } from "playwright";
+
+/** Shared plumbing for the browser tests: one browser, pages that record what went wrong, and database access. */
+
+export const BASE = process.env.E2E_BASE_URL ?? "http://127.0.0.1:3471";
+
+export const SIGN_IN = {
+  email: "e2e-owner@example.test",
+  password: "an end-to-end test passphrase",
+};
+
+let browser: Browser | undefined;
+
+export async function getBrowser(): Promise<Browser> {
+  browser ??= await chromium.launch();
+  return browser;
+}
+
+export async function closeBrowser(): Promise<void> {
+  await browser?.close();
+  browser = undefined;
+}
+
+export interface Watched {
+  context: BrowserContext;
+  page: Page;
+  /** Console errors, page errors and Content-Security-Policy violations seen so far. */
+  problems: string[];
+}
+
+export async function openPage(options: { mobile?: boolean; javaScript?: boolean; reducedMotion?: boolean } = {}): Promise<Watched> {
+  const context = await (await getBrowser()).newContext({
+    baseURL: BASE,
+    viewport: options.mobile ? { width: 390, height: 844 } : { width: 1280, height: 900 },
+    isMobile: Boolean(options.mobile),
+    hasTouch: Boolean(options.mobile),
+    javaScriptEnabled: options.javaScript ?? true,
+    reducedMotion: options.reducedMotion ? "reduce" : "no-preference",
+    locale: "en-MY",
+    timezoneId: "Asia/Kuala_Lumpur",
+  });
+  const page = await context.newPage();
+  const problems: string[] = [];
+  page.on("console", (message) => {
+    if (message.type() === "error") problems.push(`console: ${message.text()}`);
+  });
+  page.on("pageerror", (error) => problems.push(`pageerror: ${error.message}`));
+  return { context, page, problems };
+}
+
+let pool: pg.Pool | undefined;
+
+/** Direct access to the test database, to check what was really saved. */
+export async function sql<Row extends Record<string, unknown>>(text: string, params: unknown[] = []): Promise<Row[]> {
+  const url = process.env.E2E_DATABASE_URL;
+  if (!url) throw new Error("E2E_DATABASE_URL is not set: run these tests with `npm run test:e2e`.");
+  pool ??= new pg.Pool({ connectionString: url, max: 2 });
+  return (await pool.query(text, params)).rows as Row[];
+}
+
+export async function closeSql(): Promise<void> {
+  await pool?.end();
+  pool = undefined;
+}
+
+export async function signIn(page: Page): Promise<void> {
+  await page.goto("/admin/sign-in");
+  await page.getByLabel("Email").fill(SIGN_IN.email);
+  await page.getByLabel("Password").fill(SIGN_IN.password);
+  await page.getByRole("button", { name: /sign in/i }).click();
+  await page.waitForURL((url) => url.pathname === "/admin");
+}
+
+/** How far the page is wider than the window: anything above zero means sideways scrolling. */
+export async function horizontalOverflow(page: Page): Promise<number> {
+  return page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+}

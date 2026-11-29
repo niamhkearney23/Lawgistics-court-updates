@@ -1,0 +1,809 @@
+/*
+ * Lawgistics practice-operations site: design tokens and shared primitives.
+ *
+ * The palette, the rule-based restraint and the Lora wordmark carry over from lawgistics.my so the two sites
+ * read as one brand. Everything is defined once here as a token; page-level layout lives in CSS Modules.
+ */
+
+:root {
+  /* Colour: warm ivory paper, deep navy ink, one amber accent used for small marks only. */
+  --ivory: #f4f1ea;
+  --ivory-deep: #ebe6dc;
+  --paper: #fbfaf6;
+  --white: #ffffff;
+  --navy-950: #101827;
+  --navy-900: #172338;
+  --navy-700: #23395c;
+  --navy-600: #2d4a75;
+  --navy-200: #c9d3e3;
+  --navy-100: #e6ebf3;
+  --ink: #1a1f28;
+  --text: #2b3240;
+  --muted: #566074;
+  --rule: #d8d2c4;
+  --rule-strong: #1a1f28;
+  --accent: #b8853a;
+  --accent-text: #7d5a1e;
+  --ok: #2f6b4f;
+  --ok-soft: #e4efe8;
+  --danger: #a63d3d;
+  --danger-soft: #f6e6e3;
+  --warn-soft: #f5ecd9;
+
+  /* On dark bands. */
+  --on-dark: #f4f1ea;
+  --on-dark-muted: #b4bfd1;
+  --rule-on-dark: #33415a;
+
+  /* Type. The font variables are set on <html> by next/font in the root layout. */
+  --font-display: var(--font-lora), Georgia, "Times New Roman", serif;
+  --font-body: var(--font-instrument), "Segoe UI", "Helvetica Neue", sans-serif;
+  --step--2: 0.78rem;
+  --step--1: 0.9rem;
+  --step-0: 1.0625rem;
+  --step-1: 1.25rem;
+  --step-2: clamp(1.35rem, 1.2rem + 0.7vw, 1.6rem);
+  --step-3: clamp(1.7rem, 1.35rem + 1.6vw, 2.35rem);
+  --step-4: clamp(2.1rem, 1.5rem + 2.9vw, 3.3rem);
+  --step-5: clamp(2.5rem, 1.5rem + 4.9vw, 4.5rem);
+  --leading-tight: 1.08;
+  --leading-snug: 1.25;
+  --leading-body: 1.62;
+  --measure: 62ch;
+
+  /* Space. */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+  --space-8: 4rem;
+  --space-9: 6rem;
+  --space-10: 8rem;
+  --gutter: clamp(1.25rem, 5vw, 3rem);
+  --wrap: 74rem;
+  --section: clamp(4rem, 9vw, 8rem);
+
+  /* Shape. Rectangular and unshadowed: elevation comes from rules, not glow. */
+  --radius-sm: 2px;
+  --radius: 4px;
+  --radius-lg: 8px;
+
+  /* Motion: short, and only where something changes state. */
+  --ease: cubic-bezier(0.22, 0.61, 0.36, 1);
+  --fast: 140ms;
+  --slow: 260ms;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  scroll-padding-top: 5.5rem;
+}
+
+body {
+  margin: 0;
+  background: var(--ivory);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: var(--step-0);
+  line-height: var(--leading-body);
+  font-synthesis-weight: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  margin: 0;
+  color: var(--navy-900);
+  font-family: var(--font-display);
+  font-weight: 600;
+  line-height: var(--leading-snug);
+  text-wrap: balance;
+}
+
+h1 {
+  font-size: var(--step-5);
+  line-height: var(--leading-tight);
+  letter-spacing: -0.022em;
+}
+
+h2 {
+  font-size: var(--step-4);
+  line-height: 1.12;
+  letter-spacing: -0.018em;
+}
+
+h3 {
+  font-size: var(--step-2);
+  letter-spacing: -0.008em;
+}
+
+h4 {
+  font-family: var(--font-body);
+  font-size: var(--step-0);
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+p,
+ul,
+ol,
+dl,
+figure,
+blockquote {
+  margin: 0;
+}
+
+p {
+  text-wrap: pretty;
+}
+
+ul,
+ol {
+  padding: 0;
+  list-style: none;
+}
+
+em {
+  font-style: italic;
+}
+
+h1 em,
+h2 em {
+  font-weight: 500;
+}
+
+a {
+  color: var(--navy-600);
+  text-decoration-line: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+  transition: color var(--fast) var(--ease), text-decoration-color var(--fast) var(--ease);
+}
+
+a:hover {
+  color: var(--navy-900);
+  text-decoration-thickness: 2px;
+}
+
+img,
+svg {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+::selection {
+  background: var(--navy-600);
+  color: var(--white);
+}
+
+/* One focus treatment everywhere, and it is always visible to keyboard users. */
+:focus-visible {
+  outline: 2px solid var(--navy-600);
+  outline-offset: 3px;
+  border-radius: var(--radius-sm);
+}
+
+.on-dark :focus-visible {
+  outline-color: var(--accent);
+}
+
+.skip-link {
+  position: absolute;
+  top: var(--space-3);
+  left: var(--space-3);
+  z-index: 100;
+  padding: var(--space-3) var(--space-4);
+  background: var(--navy-900);
+  color: var(--on-dark);
+  font-weight: 600;
+  text-decoration: none;
+  border-radius: var(--radius);
+  transform: translateY(-300%);
+}
+
+.skip-link:focus {
+  transform: none;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Layout primitives. */
+
+.wrap {
+  width: 100%;
+  max-width: var(--wrap);
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+
+.section {
+  padding-block: var(--section);
+}
+
+.section--tight {
+  padding-block: clamp(3rem, 6vw, 5rem);
+}
+
+.section--paper {
+  background: var(--paper);
+  border-block: 1px solid var(--rule);
+}
+
+.section--dark {
+  background: var(--navy-900);
+  color: var(--on-dark-muted);
+}
+
+.on-dark h1,
+.on-dark h2,
+.on-dark h3,
+.on-dark h4 {
+  color: var(--on-dark);
+}
+
+.on-dark a {
+  color: var(--on-dark);
+}
+
+.on-dark a:hover {
+  color: var(--white);
+}
+
+/*
+ * The editorial grid: a narrow margin column for the label and a wide column for the substance.
+ * It stacks on small screens, label first.
+ */
+.spread {
+  display: grid;
+  gap: var(--space-5) var(--space-7);
+}
+
+@media (min-width: 60rem) {
+  .spread {
+    grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+    align-items: start;
+  }
+
+  .spread--even {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .spread--wide-left {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  }
+}
+
+.stack > * + * {
+  margin-top: var(--space-5);
+}
+
+.stack--tight > * + * {
+  margin-top: var(--space-3);
+}
+
+.stack--loose > * + * {
+  margin-top: var(--space-7);
+}
+
+.measure {
+  max-width: var(--measure);
+}
+
+/* Type helpers. */
+
+.eyebrow {
+  display: block;
+  color: var(--accent-text);
+  font-size: var(--step--2);
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  line-height: 1.4;
+  text-transform: uppercase;
+}
+
+.on-dark .eyebrow {
+  color: var(--accent);
+}
+
+.lede {
+  color: var(--text);
+  font-size: var(--step-1);
+  line-height: 1.5;
+  max-width: 44ch;
+}
+
+.on-dark .lede {
+  color: var(--on-dark-muted);
+}
+
+.small {
+  font-size: var(--step--1);
+  line-height: 1.5;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.on-dark .muted {
+  color: var(--on-dark-muted);
+}
+
+.display-2 {
+  font-size: var(--step-3);
+  line-height: 1.16;
+  letter-spacing: -0.014em;
+}
+
+.numeric {
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+/* Buttons: rectangular, flat, and large enough to tap. */
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 3rem;
+  padding: 0.7rem 1.35rem;
+  border: 1px solid var(--navy-600);
+  border-radius: var(--radius);
+  background: var(--navy-600);
+  color: var(--white);
+  font: inherit;
+  font-size: var(--step--1);
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color var(--fast) var(--ease), border-color var(--fast) var(--ease), color var(--fast) var(--ease);
+}
+
+.button:hover {
+  background: var(--navy-900);
+  border-color: var(--navy-900);
+  color: var(--white);
+}
+
+.button[disabled],
+.button[aria-disabled="true"] {
+  cursor: progress;
+  opacity: 0.65;
+}
+
+.button--quiet {
+  background: transparent;
+  color: var(--navy-600);
+}
+
+.button--quiet:hover {
+  background: var(--navy-100);
+  border-color: var(--navy-600);
+  color: var(--navy-900);
+}
+
+.button--light {
+  background: var(--ivory);
+  border-color: var(--ivory);
+  color: var(--navy-900);
+}
+
+.button--light:hover {
+  background: var(--white);
+  border-color: var(--white);
+  color: var(--navy-900);
+}
+
+.button--danger {
+  background: transparent;
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+.button--danger:hover {
+  background: var(--danger);
+  border-color: var(--danger);
+  color: var(--white);
+}
+
+.button--small {
+  min-height: 2.5rem;
+  padding: 0.45rem 0.9rem;
+  font-size: var(--step--2);
+}
+
+.arrow-link {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.4em;
+  font-weight: 600;
+}
+
+.arrow-link::after {
+  content: "\2192";
+  transition: transform var(--fast) var(--ease);
+}
+
+.arrow-link:hover::after {
+  transform: translateX(3px);
+}
+
+/* A status label, used wherever something is available, being piloted or only planned. */
+
+.status {
+  display: inline-block;
+  padding: 0.2em 0.6em;
+  border: 1px solid currentColor;
+  border-radius: var(--radius-sm);
+  font-size: var(--step--2);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  line-height: 1.5;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.status--now {
+  color: var(--ok);
+}
+
+.status--pilot {
+  color: var(--accent-text);
+}
+
+.status--planned {
+  color: var(--muted);
+}
+
+.on-dark .status--now {
+  color: #9fd3b6;
+}
+
+.on-dark .status--pilot {
+  color: var(--accent);
+}
+
+.on-dark .status--planned {
+  color: var(--on-dark-muted);
+}
+
+/* Ruled lists: the site's alternative to cards. */
+
+.ruled {
+  border-top: 1px solid var(--rule-strong);
+}
+
+.ruled > * {
+  padding-block: var(--space-5);
+  border-bottom: 1px solid var(--rule);
+}
+
+.on-dark .ruled {
+  border-top-color: var(--on-dark);
+}
+
+.on-dark .ruled > * {
+  border-bottom-color: var(--rule-on-dark);
+}
+
+/* A specification table: term on the left, value on the right, ruled between rows. */
+
+.spec {
+  border-top: 1px solid var(--rule-strong);
+}
+
+.spec > div {
+  display: grid;
+  gap: var(--space-1) var(--space-5);
+  padding-block: var(--space-4);
+  border-bottom: 1px solid var(--rule);
+}
+
+.spec dt {
+  color: var(--muted);
+  font-size: var(--step--2);
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.spec dd {
+  margin: 0;
+  color: var(--navy-900);
+}
+
+@media (min-width: 34rem) {
+  .spec > div {
+    grid-template-columns: 9.5rem minmax(0, 1fr);
+    align-items: baseline;
+  }
+}
+
+.on-dark .spec {
+  border-top-color: var(--on-dark);
+}
+
+.on-dark .spec > div {
+  border-bottom-color: var(--rule-on-dark);
+}
+
+.on-dark .spec dt {
+  color: var(--on-dark-muted);
+}
+
+.on-dark .spec dd {
+  color: var(--on-dark);
+}
+
+/* Bulleted prose lists. The marker is a short rule, not a dot. */
+
+.list > li {
+  position: relative;
+  padding-left: 1.6rem;
+}
+
+.list > li + li {
+  margin-top: var(--space-3);
+}
+
+.list > li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.78em;
+  width: 0.85rem;
+  height: 1px;
+  background: var(--accent);
+}
+
+/* Disclosure rows (FAQ). Native <details>, so they work without JavaScript and from the keyboard. */
+
+.faq {
+  border-top: 1px solid var(--rule-strong);
+}
+
+.faq details {
+  border-bottom: 1px solid var(--rule);
+}
+
+.faq summary {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-5);
+  padding-block: var(--space-5);
+  color: var(--navy-900);
+  font-family: var(--font-display);
+  font-size: var(--step-1);
+  font-weight: 600;
+  line-height: 1.3;
+  cursor: pointer;
+  list-style: none;
+}
+
+.faq summary::-webkit-details-marker {
+  display: none;
+}
+
+.faq summary::after {
+  content: "+";
+  flex: none;
+  color: var(--accent-text);
+  font-family: var(--font-body);
+  font-size: var(--step-2);
+  font-weight: 400;
+  line-height: 1;
+  transition: transform var(--fast) var(--ease);
+}
+
+.faq details[open] summary::after {
+  transform: rotate(45deg);
+}
+
+.faq details > div {
+  max-width: var(--measure);
+  padding-bottom: var(--space-5);
+}
+
+.faq details > div > * + * {
+  margin-top: var(--space-3);
+}
+
+/* Form fields, shared by the public form and the internal pipeline. */
+
+.field {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.field > label,
+.field > legend,
+.label {
+  color: var(--navy-900);
+  font-size: var(--step--1);
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.field .optional {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.hint {
+  color: var(--muted);
+  font-size: var(--step--1);
+  line-height: 1.45;
+}
+
+.input,
+.select,
+.textarea {
+  width: 100%;
+  min-height: 3rem;
+  padding: 0.65rem 0.85rem;
+  border: 1px solid #8f8a7c;
+  border-radius: var(--radius);
+  background: var(--white);
+  color: var(--ink);
+  font: inherit;
+  /* 16px or larger, so iOS does not zoom the page when a field takes focus. */
+  font-size: max(1rem, var(--step-0));
+  line-height: 1.4;
+  transition: border-color var(--fast) var(--ease), box-shadow var(--fast) var(--ease);
+}
+
+.textarea {
+  min-height: 8.5rem;
+  resize: vertical;
+}
+
+.input:hover,
+.select:hover,
+.textarea:hover {
+  border-color: var(--navy-600);
+}
+
+.input:focus-visible,
+.select:focus-visible,
+.textarea:focus-visible {
+  outline: 2px solid var(--navy-600);
+  outline-offset: 1px;
+  border-color: var(--navy-600);
+}
+
+.input[aria-invalid="true"],
+.select[aria-invalid="true"],
+.textarea[aria-invalid="true"] {
+  border-color: var(--danger);
+  box-shadow: inset 3px 0 0 var(--danger);
+}
+
+.error {
+  color: var(--danger);
+  font-size: var(--step--1);
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.choice {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  min-height: 2.75rem;
+  padding: 0.55rem 0;
+  line-height: 1.4;
+  cursor: pointer;
+}
+
+.choice input {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: 0.12rem 0 0;
+  accent-color: var(--navy-600);
+}
+
+.notice {
+  padding: var(--space-4) var(--space-5);
+  border-left: 3px solid var(--navy-600);
+  background: var(--navy-100);
+  color: var(--navy-900);
+  font-size: var(--step--1);
+  line-height: 1.5;
+}
+
+.notice--error {
+  border-left-color: var(--danger);
+  background: var(--danger-soft);
+  color: #6f2424;
+}
+
+.notice--ok {
+  border-left-color: var(--ok);
+  background: var(--ok-soft);
+  color: #1f4a36;
+}
+
+.notice--warn {
+  border-left-color: var(--accent);
+  background: var(--warn-soft);
+  color: #5c4212;
+}
+
+/*
+ * Placeholder blocks. Shown only outside production (see src/components/placeholder.tsx) so the person
+ * previewing the site can see exactly which facts still have to be supplied. Never rendered to the public.
+ */
+.placeholder {
+  padding: var(--space-4) var(--space-5);
+  border: 1px dashed var(--accent);
+  background: var(--warn-soft);
+  color: #5c4212;
+  font-size: var(--step--1);
+  line-height: 1.5;
+}
+
+.placeholder strong {
+  display: block;
+  font-size: var(--step--2);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@media print {
+  body {
+    background: #fff;
+    color: #000;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+}
