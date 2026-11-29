@@ -43,6 +43,41 @@ describe("larger browser text (WCAG 1.4.4)", () => {
   }
 });
 
+describe("keyboard focus under the sticky header (WCAG 2.4.11)", () => {
+  // Moving backwards through a page scrolls each control to the top edge. The header is sticky, so without a scroll
+  // margin on the control it lands underneath. Forward movement puts it at the bottom edge and never fails.
+  const WALKS: Array<{ path: string; width: number; height: number }> = [
+    { path: "/privacy", width: 390, height: 844 },
+    { path: "/pilot", width: 1280, height: 900 },
+    { path: "/", width: 1280, height: 720 },
+    { path: "/discuss", width: 390, height: 600 },
+  ];
+  for (const walk of WALKS) {
+    it(`never leaves the focused control hidden by the header on ${walk.path} at ${walk.width} by ${walk.height}`, async () => {
+      const browser = await getBrowser();
+      const context = await browser.newContext({ baseURL: BASE, viewport: { width: walk.width, height: walk.height }, locale: "en-MY" });
+      const page = await context.newPage();
+      await page.goto(walk.path, { waitUntil: "networkidle" });
+      const hidden: string[] = [];
+      for (let press = 0; press < 70; press += 1) {
+        await page.keyboard.press("Shift+Tab");
+        await page.waitForTimeout(30);
+        const state = await page.evaluate(() => {
+          const element = document.activeElement as HTMLElement | null;
+          const header = document.querySelector("header");
+          if (!element || !header || element === document.body || header.contains(element) || element.classList.contains("lg-vh")) return null;
+          // A radio or checkbox is drawn by its label, which carries the ring: judge the visible box.
+          const box = (element.matches('input[type="radio"], input[type="checkbox"]') ? (element.closest("label") ?? element) : element).getBoundingClientRect();
+          return { top: box.top, bottom: box.bottom, header: header.getBoundingClientRect().bottom, name: (element.textContent ?? element.getAttribute("name") ?? element.tagName).trim().slice(0, 40) };
+        });
+        if (state && state.top < state.header - 1 && state.bottom > 0) hidden.push(`${state.name}: top ${Math.round(state.top)} under header ${Math.round(state.header)}`);
+      }
+      await context.close();
+      expect(hidden, `${walk.path} hides focused controls under the header`).toEqual([]);
+    });
+  }
+});
+
 describe("forced colours", () => {
   it("still shows which radio answer is selected on the enquiry form", async () => {
     const browser = await getBrowser();

@@ -1,6 +1,6 @@
 import { afterAll, describe, expect, it } from "vitest";
 import { osDemo, practiceStages, serviceAreas } from "@/content/home";
-import { closeBrowser, openPage } from "./helpers";
+import { BASE, closeBrowser, openPage } from "./helpers";
 
 /**
  * Behaviour of the redesigned public pages that only a real browser can show: the plan of a practice, the problem
@@ -80,15 +80,24 @@ describe("the problem section", () => {
   it("scatters scraps only in the empty field, never over the headline or body", async () => {
     const { context, page } = await openPage();
     await page.goto("/");
-    // The starting places are worked out after the page is usable. Check them only once they exist.
-    await page.waitForFunction(() => document.querySelector('[data-section="problem"]')?.hasAttribute("data-pin"), null, { timeout: 15_000 });
-    await page.evaluate(() => { const s = document.getElementById("problem-survey") as HTMLElement; window.scrollTo(0, s.getBoundingClientRect().top + window.scrollY - window.innerHeight * 0.97); });
-    await page.waitForTimeout(500);
-    const clashes = await page.evaluate((sel) => {
+    // The starting places are worked out after the page is usable. data-scatter is set when they are in place
+    // ("placed") or when the section deliberately leaves the scraps organised ("off"). Only "placed" can be checked.
+    await page.waitForFunction(() => document.querySelector('[data-section="problem"]')?.hasAttribute("data-scatter"), null, { timeout: 20_000 });
+    expect(await page.locator('[data-section="problem"]').getAttribute("data-scatter"), "the scatter should be placed on a desktop window").toBe("placed");
+    const moved = await page.locator(scraps).evaluateAll((e) => e.filter((x) => Number.parseFloat((x as HTMLElement).style.getPropertyValue("--dx")) !== 0 && (x as HTMLElement).style.getPropertyValue("--dx") !== "").length);
+    expect(moved, "the test must exercise a real scatter: no scrap was moved from its place").toBeGreaterThan(0);
+    // Walk down through the section, so every state between scattered and organised is checked.
+    const clashes = await page.evaluate(async (sel) => {
       const text = [document.getElementById("problem-title"), ...document.querySelectorAll('[data-section="problem"] header p')].filter(Boolean) as Element[];
       const hit = (a: DOMRect, b: DOMRect) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
       const out: string[] = [];
-      for (const s of document.querySelectorAll(sel)) for (const b of text) if (hit(s.getBoundingClientRect(), b.getBoundingClientRect())) out.push(`${s.textContent?.trim().slice(0, 24)} over ${b.tagName}`);
+      const section = document.querySelector('[data-section="problem"]') as HTMLElement;
+      const top = section.getBoundingClientRect().top + window.scrollY;
+      for (let y = top - window.innerHeight; y < top + section.offsetHeight; y += 80) {
+        window.scrollTo(0, y);
+        await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        for (const s of document.querySelectorAll(sel)) for (const b of text) if (hit(s.getBoundingClientRect(), b.getBoundingClientRect())) out.push(`${s.textContent?.trim().slice(0, 24)} over ${b.tagName} at ${Math.round(y)}`);
+      }
       return out;
     }, scraps);
     expect(clashes).toEqual([]);
@@ -167,7 +176,7 @@ describe("status chips", () => {
 
 describe("the page edges", () => {
   it("has no element wider than the screen on a phone, even where the page would clip it", async () => {
-    for (const path of ["/", "/pilot", "/os", "/about", "/discuss", "/privacy"]) {
+    for (const path of ["/", "/pilot", "/os", "/about", "/discuss", "/privacy", "/discuss/received?ref=LG-ZZZZZZ", "/no-such-page"]) {
       const { context, page } = await openPage({ mobile: true });
       await page.goto(path, { waitUntil: "networkidle" });
       const wide = await page.evaluate(() => [...document.querySelectorAll("main *")].filter((el) => {
@@ -198,6 +207,58 @@ describe("metadata", () => {
   });
 });
 
+describe("sharing and fonts", () => {
+  const PAGES = ["/", "/pilot", "/os", "/about", "/discuss", "/privacy"];
+  it("gives every public page a 1200 by 630 share image with a description, and the image is served", async () => {
+    const { context, page } = await openPage();
+    for (const path of PAGES) {
+      await page.goto(path);
+      const meta = (selector: string) => page.locator(selector).first().getAttribute("content");
+      const image = await meta('meta[property="og:image"]');
+      expect(image, `${path} og:image`).toBeTruthy();
+      expect(await meta('meta[property="og:image:width"]'), `${path} og:image:width`).toBe("1200");
+      expect(await meta('meta[property="og:image:height"]'), `${path} og:image:height`).toBe("630");
+      expect((await meta('meta[property="og:image:alt"]')) ?? "", `${path} og:image:alt`).not.toBe("");
+      expect(await meta('meta[name="twitter:card"]'), `${path} twitter:card`).toBe("summary_large_image");
+      expect(await meta('meta[name="twitter:image"]'), `${path} twitter:image`).toBeTruthy();
+    }
+    await page.goto("/");
+    const image = new URL((await page.locator('meta[property="og:image"]').first().getAttribute("content")) ?? "", BASE);
+    const response = await fetch(`${BASE}${image.pathname}${image.search}`);
+    expect(response.status).toBe(200);
+    expect(response.headers.get("content-type")).toBe("image/png");
+    expect((await response.arrayBuffer()).byteLength, "the share image should stay light for a WhatsApp preview").toBeLessThan(300_000);
+    await context.close();
+  });
+  it("serves the site icons", async () => {
+    for (const path of ["/icon.svg", "/apple-icon.png", "/favicon.ico"]) {
+      const response = await fetch(`${BASE}${path}`);
+      expect(response.status, path).toBe(200);
+    }
+  });
+  it("loads the public fonts on public pages and the staff fonts on staff pages, never the other way round", async () => {
+    const { context, page } = await openPage();
+    const fonts = () =>
+      page.evaluate(() => ({
+        families: [...new Set([...document.fonts].filter((face) => face.status === "loaded").map((face) => face.family))],
+        files: performance.getEntriesByType("resource").filter((entry) => /\.woff2?($|\?)/.test(entry.name)).length,
+      }));
+    for (const path of ["/", "/pilot", "/discuss"]) {
+      await page.goto(path, { waitUntil: "networkidle" });
+      const seen = await fonts();
+      expect(seen.families, `${path} loaded a staff font`).not.toEqual(expect.arrayContaining(["lora"]));
+      expect(seen.families, `${path} loaded a staff font`).not.toEqual(expect.arrayContaining(["instrumentSans"]));
+      expect(seen.files, `${path} fetched more font files than the public site uses`).toBeLessThanOrEqual(3);
+    }
+    await page.goto("/admin/sign-in", { waitUntil: "networkidle" });
+    const staff = await fonts();
+    expect(staff.families, "the staff pages loaded a public font").not.toEqual(expect.arrayContaining(["archivo"]));
+    expect(staff.families, "the staff pages loaded a public font").not.toEqual(expect.arrayContaining(["plexMono"]));
+    expect(staff.files, "the staff pages fetched fonts they do not use").toBeLessThanOrEqual(2);
+    await context.close();
+  });
+});
+
 describe("loading the home page", () => {
   it("does not hold the browser's main thread while the problem section works out where its scraps start", async () => {
     const { context, page } = await openPage();
@@ -209,12 +270,14 @@ describe("loading the home page", () => {
       }).observe({ type: "longtask", buffered: true });
     });
     await page.goto("/", { waitUntil: "load" });
-    await page.waitForFunction(() => document.querySelector('[data-section="problem"]')?.hasAttribute("data-pin"), null, { timeout: 15_000 });
-    await page.waitForTimeout(500);
+    // Wait for the search to finish, not just to start: it runs in slices after the page is usable.
+    await page.waitForFunction(() => document.querySelector('[data-section="problem"]')?.hasAttribute("data-scatter"), null, { timeout: 20_000 });
+    await page.waitForTimeout(300);
     const long = await page.evaluate(() => (window as unknown as { __long: number[] }).__long);
     const total = long.reduce((sum, ms) => sum + ms, 0);
-    // The search for clear starting places once blocked the page for about a second. Hydration alone is well under this.
-    expect(total, `long tasks while loading: ${JSON.stringify(long)}`).toBeLessThan(500);
+    // The search for clear starting places once blocked the page for about a second. It now works in slices.
+    expect(Math.max(0, ...long), `a single task held the main thread: ${JSON.stringify(long)}`).toBeLessThan(100);
+    expect(total, `long tasks while loading: ${JSON.stringify(long)}`).toBeLessThan(400);
     await context.close();
   });
 });

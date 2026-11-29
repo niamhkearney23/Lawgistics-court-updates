@@ -1,5 +1,5 @@
 import { afterAll, describe, expect, it } from "vitest";
-import { BASE, closeBrowser, horizontalOverflow, openPage } from "./helpers";
+import { BASE, closeBrowser, horizontalOverflow, openPage, renderedText } from "./helpers";
 
 const PUBLIC_PAGES = ["/", "/pilot", "/os", "/about", "/discuss", "/privacy"];
 
@@ -36,6 +36,30 @@ describe("public pages", () => {
       expect(text.toLowerCase(), `${path} uses a banned claim`).not.toMatch(
         /revolutionis|unlock your|pdpa[- ]compliant|bank-level|guaranteed confidential|trusted by|award-winning/,
       );
+    }
+    await context.close();
+  });
+
+  it("keep every rendered string, not only the content files, inside the copy rules", async () => {
+    // Text, meta tags, aria-labels, alt and title, on every public page, the 404 and the confirmation page. Closed
+    // FAQ answers are in the DOM, so they are covered too.
+    const banned =
+      /revolutionis|transform|unlock|seamless|empower|cutting-edge|leverage|streamline|supercharge|game-chang|next-level|in today's|solutions|robust|journey|ai-powered|guarantee|award-winning|trusted by|world-class|bank-level|pdpa[- ]compliant/i;
+    const { context, page } = await openPage();
+    for (const path of [...PUBLIC_PAGES, "/discuss/received", "/no-such-page"]) {
+      await page.goto(path, { waitUntil: "networkidle" });
+      const text = await renderedText(page);
+      expect(text, `${path} contains a banned word or claim`).not.toMatch(banned);
+      expect(text, `${path} contains a dash used as punctuation`).not.toMatch(/[–—]/);
+      expect(text, `${path} contains an exclamation mark`).not.toContain("!");
+      expect(text, `${path} shows a ringgit amount`).not.toMatch(/RM\s?\d/);
+      const descriptions = await page
+        .locator('meta[name="description"], meta[property="og:description"], meta[name="twitter:description"]')
+        .evaluateAll((tags) => tags.map((tag) => tag.getAttribute("content") ?? ""));
+      for (const description of descriptions) {
+        // Helping a practice grow is by conversation only: a search snippet must not offer it.
+        expect(description, `${path} offers business growth in its description`).not.toMatch(/\bgrow(?:th|ing)?\b/i);
+      }
     }
     await context.close();
   });

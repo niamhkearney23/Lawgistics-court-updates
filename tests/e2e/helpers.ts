@@ -72,7 +72,41 @@ export async function signIn(page: Page): Promise<void> {
   await page.waitForURL((url) => url.pathname === "/admin");
 }
 
-/** How far the page is wider than the window: anything above zero means sideways scrolling. */
+/**
+ * How far the page is wider than the window: anything above zero means sideways scrolling.
+ *
+ * The public page wrapper (.lgx) clips sideways overflow, so the document itself never overflows there and a page
+ * that is too wide has no scrollbar: its content is simply unreachable. Measure the wrapper where there is one, and
+ * the document everywhere else (the staff pages).
+ */
 export async function horizontalOverflow(page: Page): Promise<number> {
-  return page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  return page.evaluate(() => {
+    const target = (document.querySelector(".lgx") as HTMLElement | null) ?? document.documentElement;
+    return target.scrollWidth - target.clientWidth;
+  });
+}
+
+/**
+ * Every piece of text a visitor, a search engine or a screen reader can be given by a page: the text of the body
+ * (script and style excluded, closed FAQ answers included), the content of every meta tag, and every aria-label,
+ * alt and title. Used to enforce the copy rules on what is rendered rather than on the files it came from.
+ */
+export async function renderedText(page: Page): Promise<string> {
+  return page.evaluate(() => {
+    const parts: string[] = [document.title];
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      const parent = node.parentElement;
+      if (!parent || ["SCRIPT", "STYLE", "NOSCRIPT"].includes(parent.tagName)) continue;
+      parts.push(node.textContent ?? "");
+    }
+    for (const meta of Array.from(document.querySelectorAll("meta[content]"))) parts.push(meta.getAttribute("content") ?? "");
+    for (const element of Array.from(document.querySelectorAll("[aria-label], [alt], [title]"))) {
+      for (const name of ["aria-label", "alt", "title"]) {
+        const value = element.getAttribute(name);
+        if (value) parts.push(value);
+      }
+    }
+    return parts.join("\n");
+  });
 }
