@@ -1,0 +1,61 @@
+/*
+ * What every section of the offer page shares: the vertical rhythm, the three band colours, and the
+ * section headline. Component CSS Modules add the composition; nothing here is layout.
+ *
+ * Two-class selectors (.sec .x) are deliberate. The design system styles bare h1 to h4 inside .lgx, and a
+ * module class on its own would lose that tie.
+ */
+
+.sec {
+  position: relative;
+  padding-block: var(--pad, var(--s-10));
+  scroll-margin-top: var(--header-h);
+}
+
+.paper {
+  background: var(--paper);
+}
+
+.white {
+  background: var(--white);
+}
+
+.tint {
+  background: var(--paper-3);
+}
+
+/* The section headline: wide, heavy, tight. Sized in cqi against the page column. */
+.sec .h2 {
+  margin-left: -0.03em;
+  font-family: var(--f-display);
+  font-size: clamp(2.25rem, 7cqi, 6.5rem);
+  font-stretch: var(--wide);
+  font-weight: 700;
+  letter-spacing: var(--track-display);
+  line-height: 0.92;
+  text-wrap: balance;
+}
+
+.sec .sub {
+  max-width: 30rem;
+  color: var(--ink-2);
+  font-size: var(--t-lead);
+  line-height: 1.4;
+}
+
+/* A small drawn rule with an end tick, used above short groups. */
+.sec .rule {
+  display: block;
+  height: 0;
+  border-top: 2px solid var(--ink);
+}
+
+@media (max-width: 40rem) {
+  .sec {
+    padding-block: var(--pad-sm, var(--s-9));
+  }
+
+  .sec .sub {
+    font-size: 1.125rem;
+  }
+}

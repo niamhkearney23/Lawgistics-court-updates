@@ -1,0 +1,601 @@
+/* The practice plan: a drawn floor plan, a route through it, and a readout for the room you choose. */
+
+.root {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: var(--gutter);
+  row-gap: var(--s-6);
+}
+
+.root .planCol {
+  grid-column: 1 / 10;
+  min-width: 0;
+}
+
+.root .readout {
+  grid-column: 10 / 13;
+  min-width: 0;
+}
+
+/* ------------------------------------------------------------ heading and key */
+
+.root .head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px var(--s-4);
+  margin-bottom: 14px;
+}
+
+.root .head .title {
+  font-family: var(--f-display);
+  font-stretch: 118%;
+  font-size: 1.0625rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+  text-wrap: auto;
+}
+
+.root .hint {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--ink-3);
+  font-family: var(--f-mono);
+  font-size: var(--t-mono);
+  letter-spacing: var(--track-mono);
+  text-transform: uppercase;
+}
+
+.root .hint::before {
+  content: "";
+  width: 20px;
+  border-top: 1px solid var(--ink-3);
+}
+
+.root[data-live="false"] .hint {
+  visibility: hidden;
+}
+
+.root .legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px var(--s-5);
+  margin-left: auto;
+  color: var(--ink-2);
+  font-family: var(--f-mono);
+  font-size: var(--t-mono);
+  letter-spacing: 0.02em;
+}
+
+.root .legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 24px;
+  white-space: nowrap;
+}
+
+/* ------------------------------------------------------------ the drawing */
+
+.root .plan {
+  --walk-ms: 900ms;
+  --walk-w: 0.0776;
+  --walk-t: 0.1324;
+  position: relative;
+  container-type: inline-size;
+  padding-bottom: 70px;
+}
+
+.root .draw {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.root .drawTall {
+  display: none;
+}
+
+.root .wall {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 7;
+  stroke-linejoin: miter;
+  stroke-linecap: butt;
+}
+
+.root .wallInner {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 4;
+}
+
+.root .wallOpen {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2;
+  stroke-dasharray: 9 6;
+}
+
+.root .fx {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1;
+  opacity: 0.55;
+}
+
+.root .doors {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1;
+}
+
+.root .proposed {
+  stroke-dasharray: 4 4;
+}
+
+.root .hatchLine {
+  stroke: var(--accent);
+  stroke-width: 1;
+}
+
+.root .lit rect {
+  opacity: 0;
+  transition: opacity 240ms var(--ease);
+}
+
+.root .lit rect[data-lit="true"] {
+  opacity: 1;
+  transition-delay: 420ms;
+}
+
+.root .routeBase {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.25;
+  stroke-dasharray: 2 6;
+  stroke-linecap: round;
+}
+
+.root .routeLive {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 3;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  transition: stroke-dashoffset var(--walk-ms) var(--ease);
+}
+
+.root .drawWide .routeLive {
+  stroke-dashoffset: calc(1 - var(--walk-w));
+}
+
+.root .drawTall .routeLive {
+  stroke-dashoffset: calc(1 - var(--walk-t));
+}
+
+.root .stations circle {
+  fill: var(--paper);
+  stroke: var(--ink);
+  stroke-width: 1.5;
+}
+
+.root .stations circle[data-on="true"] {
+  stroke: var(--accent);
+}
+
+.root .walker {
+  offset-rotate: 0deg;
+  transition: offset-distance var(--walk-ms) var(--ease);
+}
+
+.root .drawWide .walker {
+  offset-path: var(--route-wide);
+  offset-distance: calc(var(--walk-w) * 100%);
+}
+
+.root .drawTall .walker {
+  offset-path: var(--route-tall);
+  offset-distance: calc(var(--walk-t) * 100%);
+}
+
+.root .walkerDot {
+  fill: var(--accent);
+}
+
+.root .walkerRing {
+  fill: var(--paper);
+  stroke: var(--accent);
+  stroke-width: 1.5;
+}
+
+@supports not (offset-path: path("M0 0")) {
+  .root .walker {
+    display: none;
+  }
+}
+
+/* ------------------------------------------------------------ the rooms: one radio and one label each, laid over the drawing */
+
+.root .radio {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.root .roomWrap {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: var(--x);
+  width: var(--w);
+}
+
+.root .enquiry {
+  --x: 3.6%;
+  --w: 16%;
+  --ny: 6.6cqi;
+  --ty: 20;
+  --th: 90;
+}
+
+.root .matter {
+  --x: 19.6%;
+  --w: 24%;
+  --ny: 1.4cqi;
+  --ty: 110;
+  --th: 90;
+}
+
+.root .correspondence {
+  --x: 43.6%;
+  --w: 20%;
+  --ny: 1.4cqi;
+  --ty: 200;
+  --th: 90;
+}
+
+.root .billing {
+  --x: 63.6%;
+  --w: 15%;
+  --ny: 6.6cqi;
+  --ty: 290;
+  --th: 90;
+}
+
+.root .growth {
+  --x: 78.6%;
+  --w: 21.4%;
+  --ny: 1.4cqi;
+  --ty: 380;
+  --th: 90;
+}
+
+.root .room {
+  position: absolute;
+  inset: 0;
+  display: block;
+  cursor: default;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.root[data-live="true"] .room {
+  cursor: pointer;
+}
+
+.root .radio:focus-visible + .room {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.root .name {
+  position: absolute;
+  top: calc(var(--ny) + 13px);
+  left: 14px;
+  margin: -4px 0 0 -6px;
+  padding: 4px 6px;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--f-mono);
+  font-size: var(--t-mono);
+  font-weight: 500;
+  letter-spacing: var(--track-mono);
+  line-height: 1;
+  text-transform: uppercase;
+  transition: color 200ms var(--ease);
+}
+
+.root .room:hover .name {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.root .status {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: grid;
+  grid-template-rows: 1fr 1fr;
+  height: 62px;
+  color: var(--ink-2);
+  font-family: var(--f-mono);
+  font-size: var(--t-mono);
+  line-height: 1.2;
+}
+
+.root .today,
+.root .os {
+  position: relative;
+  display: block;
+  padding: 7px 6px 0 7px;
+  white-space: nowrap;
+}
+
+.root .today {
+  border-top: 2px solid var(--ink);
+  transition: border-color 200ms var(--ease), color 200ms var(--ease);
+}
+
+.root .os {
+  border-top: 1.5px dashed var(--ink-2);
+}
+
+/* dimension-line ticks at the start of each cell (and at the end of the last) */
+.root .today::before,
+.root .os::before {
+  content: "";
+  position: absolute;
+  top: -6px;
+  left: 0;
+  height: 10px;
+  border-left: 1px solid var(--ink);
+}
+
+.root .growth .today::after,
+.root .growth .os::after {
+  content: "";
+  position: absolute;
+  top: -6px;
+  right: 0;
+  height: 10px;
+  border-left: 1px solid var(--ink);
+}
+
+.root .radio:checked + .room .name {
+  color: var(--accent);
+}
+
+.root .radio:checked + .room .today {
+  border-top-color: var(--accent);
+  border-top-width: 3px;
+  color: var(--ink);
+  font-weight: 500;
+}
+
+/* ------------------------------------------------------------ the readout */
+
+.root .note[hidden] {
+  display: none;
+}
+
+.root[data-live="false"] .note + .note {
+  margin-top: var(--s-7);
+  padding-top: var(--s-5);
+  border-top: 1px solid var(--line);
+}
+
+.root[data-live="true"] .note {
+  animation: note-in 420ms var(--ease) both;
+}
+
+@keyframes note-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.root .readout .noteRoom {
+  font-family: var(--f-display);
+  font-stretch: var(--wide);
+  font-size: clamp(1.375rem, 2.15cqi, 1.75rem);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  text-wrap: auto;
+}
+
+.root .noteWhat {
+  margin-top: 10px;
+  font-size: 1rem;
+  line-height: 1.4;
+}
+
+.root .noteList {
+  display: grid;
+  gap: var(--s-5);
+  margin-top: var(--s-5);
+}
+
+.root .noteRow dt {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink-2);
+  font-family: var(--f-mono);
+  font-size: var(--t-mono);
+  letter-spacing: 0.02em;
+}
+
+.root .noteToday dt {
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.root .noteToday dt :global(.lg-swatch) {
+  border-top-color: var(--accent);
+  border-top-width: 3px;
+}
+
+.root .noteRow dd {
+  margin-top: 8px;
+  color: var(--ink-2);
+  font-size: var(--t-small);
+  line-height: 1.45;
+}
+
+.root .noteToday dd {
+  color: var(--ink);
+}
+
+.root .chip {
+  display: block;
+  margin-bottom: 8px;
+}
+
+.root .chip > span {
+  font-size: var(--t-mono);
+}
+
+.root .noteOffer {
+  font-weight: 700;
+}
+
+.root .noteLink {
+  display: flex;
+  width: fit-content;
+}
+
+/* ------------------------------------------------------------ between desktop and phone: the tall plan, with the readout beside it */
+
+@media (max-width: 1099px) {
+  .root .planCol {
+    grid-column: 1 / 7;
+  }
+
+  .root .readout {
+    grid-column: 7 / 13;
+  }
+
+  .root .readout .noteRoom {
+    font-size: 1.75rem;
+  }
+
+  .root .plan {
+    max-width: 440px;
+    padding-bottom: 0;
+  }
+
+  .root .drawWide {
+    display: none;
+  }
+
+  .root .drawTall {
+    display: block;
+  }
+
+  .root .roomWrap {
+    top: calc(var(--ty) / 470 * 100%);
+    bottom: auto;
+    left: calc(8 / 350 * 100%);
+    width: calc(334 / 350 * 100%);
+    height: calc(var(--th) / 470 * 100%);
+  }
+
+  .root .room {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 8px;
+    padding: 0 14px;
+  }
+
+  .root .name {
+    position: static;
+    margin: 0;
+    padding: 0;
+    background: none;
+  }
+
+  .root .status {
+    position: static;
+    display: grid;
+    grid-template-rows: none;
+    gap: 2px;
+    height: auto;
+  }
+
+  .root .today,
+.root .os {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0;
+    border-top: 0;
+    line-height: 1.5;
+  }
+
+  .root .today::before,
+.root .os::before {
+    position: static;
+    width: 20px;
+    height: 0;
+    border-left: 0;
+    border-top: 2px solid var(--ink);
+  }
+
+  .root .os::before {
+    border-top: 1.5px dashed var(--ink-2);
+  }
+
+  .root .growth .today::after,
+.root .growth .os::after {
+    content: none;
+  }
+
+  .root .radio:checked + .room .today {
+    border-top-width: 0;
+  }
+
+  .root .radio:checked + .room .today::before {
+    border-top: 3px solid var(--accent);
+  }
+}
+
+@media (max-width: 859px) {
+  .root .planCol,
+.root .readout {
+    grid-column: 1 / -1;
+  }
+
+  .root .readout .noteRoom {
+    font-size: 1.625rem;
+  }
+}
+
+@media (max-width: 719px) {
+  .root .head {
+    gap: 4px 14px;
+    margin-bottom: 12px;
+  }
+
+  .root .legend {
+    width: 100%;
+    margin: 6px 0 0;
+    gap: 4px 18px;
+  }
+}

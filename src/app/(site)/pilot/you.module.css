@@ -1,0 +1,145 @@
+.you .head {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: var(--gutter);
+  row-gap: var(--s-5);
+  align-items: end;
+}
+
+.you .head h2 {
+  grid-column: 1 / 9;
+}
+
+.you .head p {
+  grid-column: 9 / 13;
+  padding-bottom: 0.5em;
+}
+
+/* A schedule: what is needed, one line to a row, ruled like the schedules on a drawing. */
+.you .schedule {
+  margin-top: var(--s-8);
+  border-top: 3px solid var(--ink);
+}
+
+.you .row {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: var(--gutter);
+  align-items: baseline;
+  padding-block: var(--s-5);
+  border-bottom: 1px solid var(--ink);
+}
+
+.you .label {
+  grid-column: 1 / 5;
+  display: flex;
+  align-items: baseline;
+  gap: var(--s-3);
+  font-family: var(--f-display);
+  font-size: 1.375rem;
+  font-stretch: 118%;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+}
+
+.you .label::before {
+  content: "";
+  flex: none;
+  width: 10px;
+  height: 10px;
+  background: var(--ink);
+  transform: translateY(-1px);
+}
+
+.you .line {
+  grid-column: 5 / 12;
+  font-size: var(--t-lead);
+  line-height: 1.4;
+  letter-spacing: -0.005em;
+}
+
+/* The total, on a dark slab: the one question every busy principal asks first. */
+.you .time {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: var(--gutter);
+  align-items: baseline;
+  margin-top: var(--s-7);
+  padding: var(--s-6) var(--s-6) var(--s-6) 0;
+  background: var(--night);
+  color: var(--on-night);
+}
+
+.you .timeLabel {
+  grid-column: 1 / 5;
+  padding-left: var(--s-6);
+  color: var(--on-night-2);
+}
+
+.you .timeText {
+  grid-column: 5 / 13;
+  font-family: var(--f-display);
+  font-size: clamp(1.25rem, 2.1cqi, 1.875rem);
+  font-stretch: 112%;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+}
+
+@media (max-width: 62rem) {
+  .you .head h2,
+.you .head p {
+    grid-column: 1 / -1;
+  }
+
+  .you .label {
+    grid-column: 1 / 6;
+  }
+
+  .you .line {
+    grid-column: 6 / -1;
+    font-size: var(--t-body);
+  }
+
+  .you .timeLabel {
+    grid-column: 1 / 6;
+  }
+
+  .you .timeText {
+    grid-column: 6 / -1;
+  }
+}
+
+@media (max-width: 40rem) {
+  .you .schedule {
+    margin-top: var(--s-7);
+  }
+
+  .you .row {
+    display: block;
+    padding-block: var(--s-4) var(--s-5);
+  }
+
+  .you .label {
+    font-size: 1.1875rem;
+  }
+
+  .you .line {
+    margin-top: var(--s-2);
+    padding-left: 22px;
+  }
+
+  .you .time {
+    display: block;
+    padding: var(--s-5) var(--s-4) var(--s-5);
+  }
+
+  .you .timeLabel {
+    padding-left: 0;
+  }
+
+  .you .timeText {
+    margin-top: var(--s-3);
+  }
+}

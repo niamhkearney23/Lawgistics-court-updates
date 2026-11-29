@@ -1,0 +1,516 @@
+/* Section 2: the problem. Scraps of one enquiry, drawn onto one route as the page scrolls. */
+
+.problem {
+  padding: var(--s-10) 0 var(--s-9);
+}
+
+.problem .intro {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: var(--gutter);
+  align-items: end;
+}
+
+.problem .kicker {
+  grid-column: 1 / -1;
+  margin-bottom: 20px;
+}
+
+.problem .title {
+  grid-column: 1 / 10;
+  margin-left: -0.02em;
+  font-family: var(--f-display);
+  font-stretch: var(--wide);
+  font-size: clamp(2.2rem, 8.2cqi, 8rem);
+  font-weight: 700;
+  letter-spacing: var(--track-display);
+  line-height: 0.9;
+  text-wrap: auto;
+}
+
+.problem .line {
+  display: block;
+}
+
+.problem .body {
+  grid-column: 10 / 13;
+  padding-bottom: 6px;
+  color: var(--ink-2);
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+/* ------------------------------------------------------------ the drawing: scraps above, the route, the five steps below */
+
+.problem .survey {
+  --finds-h: 340px;
+  --route: 1;
+  position: relative;
+  margin-top: var(--s-7);
+}
+
+.problem .route {
+  position: absolute;
+  top: var(--finds-h);
+  left: 50%;
+  width: 100vw;
+  height: 0;
+  margin-left: -50vw;
+}
+
+.problem .routeBase {
+  position: absolute;
+  inset: 0 0 auto 0;
+  border-top: 1.5px dashed var(--ink-3);
+}
+
+.problem .routeLive {
+  position: absolute;
+  inset: -1px 0 auto 0;
+  height: 3px;
+  background: var(--accent);
+  transform: scaleX(var(--route, 1));
+  transform-origin: 0 50%;
+}
+
+.problem .stations {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  column-gap: var(--gutter);
+}
+
+.problem .station {
+  display: flex;
+  flex-direction: column-reverse;
+  min-width: 0;
+}
+
+.problem .stationName {
+  position: relative;
+  padding-top: 24px;
+  color: var(--ink);
+  font-family: var(--f-display);
+  font-stretch: 114%;
+  font-size: 1.125rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+}
+
+.problem .station[data-off] .stationName {
+  color: var(--ink-3);
+}
+
+.problem .dot {
+  position: absolute;
+  top: -8px;
+  left: 0;
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--accent);
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.problem .station[data-off] .dot {
+  border-color: var(--ink-3);
+  background: var(--paper);
+}
+
+.problem .finds {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-end;
+  gap: 10px;
+  height: var(--finds-h);
+  padding-bottom: 28px;
+}
+
+.problem .finds::after {
+  content: "";
+  position: absolute;
+  bottom: 8px;
+  left: 7px;
+  height: 20px;
+  border-left: 1px solid var(--ink);
+}
+
+/* ------------------------------------------------------------ the scraps: each its own object, none of them a card */
+
+.problem .find {
+  position: relative;
+  max-width: 236px;
+  border: 1px solid var(--ink);
+  background: var(--white);
+  color: var(--ink);
+  font-size: 0.9375rem;
+  line-height: 1.3;
+  translate: calc(var(--dx, 0px) * (1 - var(--t, 1))) calc(var(--dy, 0px) * (1 - var(--t, 1)));
+  rotate: calc(var(--rot, 0deg) * (1 - var(--t, 1)));
+}
+
+.problem .tag {
+  display: block;
+  margin-bottom: 3px;
+  color: var(--ink-3);
+  font-family: var(--f-mono);
+  font-size: var(--t-mono);
+  letter-spacing: var(--track-mono);
+  line-height: 1.2;
+  text-transform: uppercase;
+}
+
+.problem .text {
+  display: block;
+}
+
+.problem .strong {
+  font-weight: 600;
+}
+
+.problem .file {
+  display: block;
+  margin-top: 7px;
+  font-family: var(--f-mono);
+  font-size: var(--t-mono);
+  line-height: 1.3;
+}
+
+.problem .message {
+  padding: 9px 13px 10px;
+  border-radius: var(--r-bubble) var(--r-bubble) var(--r-bubble) 2px;
+}
+
+.problem .email {
+  padding: 22px 12px 9px;
+}
+
+.problem .flap {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 13px;
+}
+
+.problem .flap path {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+.problem .call {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px 6px 9px;
+  border-radius: var(--r-pill);
+  font-size: 0.875rem;
+  white-space: nowrap;
+}
+
+.problem .callIcon {
+  position: relative;
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border: 1.5px solid var(--ink);
+  border-radius: 50%;
+}
+
+.problem .callIcon::after {
+  content: "";
+  position: absolute;
+  top: -2px;
+  bottom: -2px;
+  left: 50%;
+  border-left: 1.5px solid var(--ink);
+  transform: rotate(45deg);
+}
+
+.problem .document,
+.problem .spreadsheet {
+  border: 0;
+  background: none;
+}
+
+.problem .page {
+  width: 104px;
+  height: auto;
+}
+
+.problem .grid {
+  width: 168px;
+  height: auto;
+}
+
+.problem .page path,
+.problem .grid path {
+  fill: var(--white);
+  stroke: var(--ink);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+.problem .page .thin,
+.problem .grid .thin {
+  fill: none;
+}
+
+.problem .task {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 18px 7px 0;
+  border: 0;
+  border-bottom: 1px solid var(--ink);
+  background: none;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.problem .box {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border: 1.5px solid var(--ink);
+  background: var(--white);
+}
+
+.problem .note {
+  width: 176px;
+  padding: 16px 14px 18px;
+  border: 0;
+  background: var(--paper-3);
+  font-size: 0.9375rem;
+}
+
+.problem .note::before {
+  content: "";
+  position: absolute;
+  top: -7px;
+  left: 50%;
+  width: 44px;
+  height: 13px;
+  margin-left: -22px;
+  border: 1px solid var(--ink-3);
+  background: var(--paper);
+}
+
+/* ------------------------------------------------------------ the resolution */
+
+.problem .outro {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: var(--gutter);
+  align-items: end;
+  margin-top: var(--s-7);
+}
+
+.problem .resolve {
+  grid-column: 1 / 10;
+  font-family: var(--f-display);
+  font-stretch: var(--wide);
+  font-size: clamp(1.75rem, 3.7cqi, 3.6rem);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+
+.problem .live {
+  color: var(--accent);
+}
+
+.problem[data-done="false"] .live {
+  color: var(--ink);
+}
+
+.problem .smallPrint {
+  grid-column: 10 / 13;
+  color: var(--ink-3);
+  font-family: var(--f-mono);
+  font-size: var(--t-mono);
+  line-height: 1.5;
+}
+
+/* ------------------------------------------------------------ between desktop and phone */
+
+@media (max-width: 1099px) {
+  .problem .title {
+    grid-column: 1 / -1;
+  }
+
+  .problem .body {
+    grid-column: 1 / 9;
+    margin-top: var(--s-5);
+  }
+
+  .problem .resolve {
+    grid-column: 1 / -1;
+  }
+
+  .problem .smallPrint {
+    grid-column: 1 / 9;
+    margin-top: var(--s-4);
+  }
+
+  .problem .find {
+    max-width: 100%;
+  }
+}
+
+/* ------------------------------------------------------------ phone: the route runs down the page, each step with its scraps */
+
+@media (max-width: 719px) {
+  .problem {
+    padding: var(--s-9) 0 var(--s-9);
+  }
+
+  .problem .intro {
+    display: block;
+  }
+
+  .problem .kicker {
+    margin-bottom: 14px;
+  }
+
+  .problem .title {
+    font-size: clamp(1.9rem, 11cqi, 4rem);
+  }
+
+  .problem .body {
+    margin-top: 18px;
+    padding-bottom: 0;
+  }
+
+  .problem .survey {
+    margin-top: var(--s-7);
+  }
+
+  .problem .route {
+    top: 8px;
+    bottom: 0;
+    left: 7px;
+    width: 0;
+    height: auto;
+    margin-left: 0;
+  }
+
+  .problem .routeBase {
+    inset: 0 auto 0 0;
+    border-top: 0;
+    border-left: 1.5px dashed var(--ink-3);
+  }
+
+  .problem .routeLive {
+    inset: 0 auto 0 -1px;
+    width: 3px;
+    height: auto;
+    transform: scaleY(var(--route, 1));
+    transform-origin: 50% 0;
+  }
+
+  .problem .stations {
+    display: block;
+  }
+
+  .problem .station {
+    position: relative;
+    flex-direction: column;
+    padding-left: 32px;
+  }
+
+  .problem .station + .station {
+    margin-top: var(--s-5);
+  }
+
+  .problem .stationName {
+    padding-top: 0;
+    font-size: 1.0625rem;
+  }
+
+  .problem .dot {
+    top: 2px;
+    left: -32px;
+  }
+
+  .problem .finds {
+    gap: 8px;
+    height: auto;
+    padding: 10px 0 0;
+  }
+
+  .problem .finds::after {
+    content: none;
+  }
+
+  .problem .find {
+    max-width: 250px;
+    font-size: 0.875rem;
+    translate: calc(var(--dx, 0px) * (1 - var(--t, 1))) 0;
+  }
+
+  .problem .message {
+    padding: 7px 12px 8px;
+  }
+
+  .problem .email {
+    padding: 19px 11px 7px;
+  }
+
+  .problem .call {
+    padding: 4px 12px 4px 8px;
+  }
+
+  .problem .spreadsheet {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .problem .grid {
+    width: 84px;
+    flex: none;
+  }
+
+  .problem .document {
+    display: flex;
+    align-items: flex-end;
+    gap: 10px;
+  }
+
+  .problem .page {
+    width: 46px;
+    flex: none;
+  }
+
+  .problem .file {
+    margin-top: 0;
+  }
+
+  .problem .task {
+    font-size: 0.9375rem;
+  }
+
+  .problem .note {
+    width: 200px;
+    padding: 14px 12px 10px;
+  }
+
+  .problem .outro {
+    display: block;
+    margin-top: var(--s-6);
+  }
+
+  .problem .resolve {
+    font-size: 1.75rem;
+    line-height: 1.05;
+  }
+
+  .problem .smallPrint {
+    margin-top: 12px;
+  }
+}

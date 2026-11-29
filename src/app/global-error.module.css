@@ -1,87 +1,131 @@
 /*
- * The last-resort error screen. It replaces the root layout, so globals.css and the site's fonts are not
- * loaded here. The few values it needs are repeated from globals.css under the same names, and the type
- * falls back to the same system faces the site names as its fallbacks.
+ * The last-resort error screen. It replaces the root layout, so lgx.css, the site's fonts and every token
+ * are NOT loaded here. The few values it needs are repeated below under the same names as the public site's,
+ * and the type falls back to Helvetica Neue and Helvetica, which every desktop and phone carries.
  */
 
 .body {
-  --ivory: #f4f1ea;
-  --navy-900: #172338;
-  --navy-600: #2d4a75;
-  --text: #2b3240;
+  --paper: #f5f6f8;
   --white: #ffffff;
-  --accent: #b8853a;
-  --radius: 4px;
+  --ink: #0b1433;
+  --ink-2: #3d4563;
+  --accent: #d2380f;
 
   margin: 0;
-  background: var(--ivory);
-  color: var(--text);
-  font-family: "Segoe UI", "Helvetica Neue", sans-serif;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: "Helvetica Neue", Helvetica, sans-serif;
   font-size: 1.0625rem;
-  line-height: 1.62;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
 }
 
 .main {
-  max-width: 40rem;
+  box-sizing: border-box;
+  max-width: 62rem;
+  min-height: 100vh;
   margin-inline: auto;
-  padding: clamp(3rem, 12vw, 7rem) clamp(1.25rem, 5vw, 3rem);
+  padding: clamp(2rem, 8vw, 5rem) clamp(1.25rem, 5vw, 3rem);
 }
 
 .main > * {
   margin-block: 0;
 }
 
-.main > * + * {
-  margin-top: 1.5rem;
-}
-
 .brand {
-  color: var(--navy-900);
-  font-family: Georgia, "Times New Roman", serif;
-  font-size: 1.4rem;
-  font-weight: 700;
+  padding-bottom: 1rem;
+  border-bottom: 2px solid var(--ink);
+  font-size: 1.1875rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
 }
 
-/* The same short amber rule that opens a block on the site's pages. */
-.brand::after {
-  content: "";
-  display: block;
-  width: 2.75rem;
-  height: 2px;
-  margin-top: 1rem;
-  background: var(--accent);
+.label {
+  margin-top: clamp(3rem, 10vw, 6rem);
+  color: var(--ink-2);
+  font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  font-size: 0.8125rem;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
 }
 
 .main h1 {
-  color: var(--navy-900);
-  font-family: Georgia, "Times New Roman", serif;
-  font-size: clamp(1.9rem, 1.4rem + 2.4vw, 2.8rem);
-  font-weight: 600;
-  line-height: 1.12;
+  margin-top: 1rem;
+  color: var(--ink);
+  font-size: clamp(2.3rem, 9vw, 5.6rem);
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 0.95;
+  text-wrap: balance;
+}
+
+.lede {
+  max-width: 34rem;
+  margin-top: 1.5rem;
+  font-size: 1.1875rem;
 }
 
 .main a {
-  color: var(--navy-600);
+  color: var(--ink);
+  text-underline-offset: 4px;
+}
+
+.actions {
+  margin-top: 2rem;
 }
 
 .retry {
   min-height: 3rem;
-  padding: 0.7rem 1.35rem;
-  border: 1px solid var(--navy-600);
-  border-radius: var(--radius);
-  background: var(--navy-600);
-  color: var(--white);
+  padding: 0 1.5rem;
+  border: 1.5px solid var(--ink);
+  border-radius: 2px;
+  background: var(--ink);
+  color: var(--paper);
   font: inherit;
   font-weight: 600;
   cursor: pointer;
 }
 
 .retry:hover {
-  border-color: var(--navy-900);
-  background: var(--navy-900);
+  background: var(--paper);
+  color: var(--ink);
 }
 
 .main :focus-visible {
-  outline: 2px solid var(--navy-600);
+  outline: 2px solid var(--ink);
   outline-offset: 3px;
+}
+
+.rule {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-top: 4rem;
+  overflow: visible;
+}
+
+.solid {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 3;
+}
+
+.dotted {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.5;
+  stroke-dasharray: 2 6;
+  stroke-linecap: round;
+}
+
+.tick {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2;
+}
+
+.station {
+  fill: var(--paper);
+  stroke: var(--ink);
+  stroke-width: 2;
 }

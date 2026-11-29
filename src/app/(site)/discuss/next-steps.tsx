@@ -1,8 +1,9 @@
-import { blockStyles } from "@/components/blocks";
 import { site } from "@/content/site";
+import styles from "./discuss.module.css";
 
 /**
- * What happens after an enquiry is sent, shown beside the form and again on the confirmation page.
+ * What happens after an enquiry is sent, drawn as a route and shown beside the form and again on the
+ * confirmation page.
  *
  * Every step restates a promise the site already makes: the reply time and the length of the first call
  * (src/content/site.ts), no mailing list (src/content/privacy.ts), and a fixed fee quoted in writing before
@@ -27,13 +28,28 @@ const STEPS = [
   },
 ] as const;
 
-export function NextSteps() {
+/**
+ * `margin` is the route beside the form: down the page on a phone and on a desktop, across it on a tablet.
+ * `across` is the route on the confirmation page: down on a phone, across everywhere else.
+ * `sent` adds the stop the route has already reached, for the confirmation page, where it is true.
+ */
+export function NextSteps({ variant = "margin", sent = false }: { variant?: "margin" | "across"; sent?: boolean }) {
+  // The number of stops sets how many columns the route has when it runs across the page.
+  const count = sent ? styles.fiveStops : styles.fourStops;
   return (
-    <ol className="ruled">
-      {STEPS.map((step) => (
-        <li key={step.lead} className={blockStyles.row}>
-          <span className={blockStyles.rowLead}>{step.lead}</span>
-          <span className={blockStyles.rowBody}>{step.body}</span>
+    <ol className={`${styles.route} ${count} ${variant === "across" ? styles.routeAcross : styles.routeMargin}`}>
+      {sent ? (
+        <li className={`${styles.stop} ${styles.stopNow}`}>
+          <span className={styles.mark} aria-hidden="true" />
+          <span className={styles.stopLead}>Sent</span>
+          <span className={styles.stopBody}>Your enquiry is saved.</span>
+        </li>
+      ) : null}
+      {STEPS.map((step, index) => (
+        <li key={step.lead} className={`${styles.stop} ${index === STEPS.length - 1 ? styles.stopEnd : ""}`}>
+          <span className={styles.mark} aria-hidden="true" />
+          <span className={styles.stopLead}>{step.lead}</span>
+          <span className={styles.stopBody}>{step.body}</span>
         </li>
       ))}
     </ol>

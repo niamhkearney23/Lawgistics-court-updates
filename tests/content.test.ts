@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
+import * as home from "@/content/home";
 import { launchItems } from "@/content/launch";
-import { built, os, planned, screenshots } from "@/content/os";
+import { built, notYetTrue, os, planned, screenshots } from "@/content/os";
 import { afterwards, deliverables, faqs, goodFit, inScope, notYet, outOfScope, patterns, pilot, responsibilities, timeline } from "@/content/pilot";
 import { noticeSections, privacy } from "@/content/privacy";
 import { otherServices, people, testimonials } from "@/content/proof";
@@ -125,5 +126,95 @@ describe("work list ordering", () => {
       { id: "closed", stage: "closed" as const, nextActionOn: "2026-11-01", createdAt: "2026-11-01T00:00:00Z" },
     ];
     expect([...list].sort(byUrgency(today)).map((item) => item.id)).toEqual(["overdue", "today", "none", "later", "closed"]);
+  });
+});
+
+/** Every string in a content module, including the ones nested in lists and objects. */
+function stringsIn(value: unknown): string[] {
+  if (typeof value === "string") return [value];
+  if (Array.isArray(value)) return value.flatMap(stringsIn);
+  if (value && typeof value === "object") return Object.values(value).flatMap(stringsIn);
+  return [];
+}
+
+describe("home page copy", () => {
+  const homeCopy = stringsIn(home);
+
+  it("publishes no price, no banned phrase, no em dash and no exclamation mark", () => {
+    const banned =
+      /revolutionis|transform|unlock|seamless|empower|cutting-edge|leverage|streamline|supercharge|game-chang|next-level|in today's|guarantee|award-winning|trusted by|world-class|bank-level|pdpa[- ]compliant/i;
+    for (const line of homeCopy) {
+      expect(line, line).not.toMatch(/RM\s?\d|\bMYR\b|ringgit \d/i);
+      expect(line, line).not.toMatch(banned);
+      expect(line.includes(String.fromCharCode(0x2014)), `em dash in: ${line}`).toBe(false);
+      expect(line, line).not.toMatch(/!/);
+    }
+  });
+
+  it("does not say the pilot leads to, or prepares for, Lawgistics OS", () => {
+    const text = homeCopy.join(" ").toLowerCase();
+    expect(text).not.toMatch(/groundwork|if you join later|route into the software/);
+  });
+
+  it("gives every service and every room a true status, and never calls Lawgistics OS available", () => {
+    for (const area of home.serviceAreas) {
+      expect(["now", "testing", "planned"], area.name).toContain(area.status);
+      expect(area.label.length, area.name).toBeGreaterThan(3);
+    }
+    expect(home.serviceAreas.map((area) => area.id).sort()).toEqual(["growth", "improving", "starting", "technology", "training"]);
+    const technology = home.serviceAreas.find((area) => area.id === "technology");
+    expect(technology?.status).not.toBe("now");
+    for (const stage of home.practiceStages) {
+      expect(stage.os.status, `${stage.name}: Lawgistics OS must never read as available`).not.toBe("now");
+      expect(stage.today.short.length, stage.name).toBeLessThanOrEqual(14);
+      expect(stage.os.short.length, stage.name).toBeLessThanOrEqual(14);
+    }
+    expect(home.practiceStages.map((stage) => stage.id)).toEqual(["enquiry", "matter", "correspondence", "billing", "growth"]);
+  });
+
+  it("keeps the broken display headlines identical to the sentences they break", () => {
+    expect(home.hero.headlineLines.join(" ")).toBe(home.hero.headline);
+    expect(home.problem.headlineLines.join(" ")).toBe(home.problem.headline);
+    expect(home.problem.resolutionParts.join(" ")).toBe(home.problem.resolution);
+    expect(home.essay.headlineParts.join(" ")).toBe(home.essay.headline);
+    expect(home.essay.closingLines.join(" ")).toBe(home.essay.closing);
+    expect(home.closing.headlineLines.join(" ")).toBe(home.closing.headline);
+    expect(home.pilotHome.titleLines.join(" ")).toBe(home.pilotHome.title);
+    expect(home.pilotHome.title).toBe(`The ${pilot.name}`);
+  });
+
+  it("settles every fragment on a real step, and keeps the pilot honest", () => {
+    for (const fragment of home.fragments) {
+      expect(fragment.settles, fragment.id).toBeGreaterThanOrEqual(0);
+      expect(fragment.settles, fragment.id).toBeLessThan(home.workflowSteps.length);
+    }
+    expect(home.workflowSteps.length).toBe(5);
+    expect(home.pilotHome.honesty).toMatch(/intent/);
+    expect(home.pilotHome.isNot).toContain("Lawgistics OS.");
+    for (const artifact of home.pilotArtifacts) expect(artifact.week).toBeGreaterThanOrEqual(1);
+    expect(home.pilotArtifacts.length).toBe(deliverables.length);
+  });
+
+  it("shows the Lawgistics OS illustration as an illustration, with obviously sample data", () => {
+    expect(home.osDemo.label).toMatch(/Illustration/);
+    expect(home.osDemo.label).toMatch(/Not a screenshot/);
+    expect(home.osDemo.steps.length).toBe(5);
+    expect(new Set(home.osDemo.steps.map((step) => step.lane))).toEqual(new Set(["person", "software"]));
+    expect(home.osDemo.sample.company).toMatch(/Example/);
+    expect(home.osDemo.sample.counterparty).toMatch(/Sample/);
+    expect(home.osDemo.sample.client).toMatch(/Sample/);
+    expect(home.osDemo.sample.matter).toMatch(/^SAMPLE-\d{4}$/);
+    expect(home.osDemo.plainly).toBe(notYetTrue[0]);
+  });
+
+  it("points the secondary hero link at the pilot section and every link at a real page", () => {
+    expect(home.hero.secondary.href).toBe("#pilot");
+    const links = [
+      ...home.practiceStages.flatMap((stage) => (stage.today.link ? [stage.today.link] : [])),
+      ...home.serviceAreas.flatMap((area) => (area.link ? [area.link] : [])),
+      home.pilotHome.more,
+      home.osDemo.more,
+    ];
+    for (const link of links) expect(link.href, link.label).toMatch(/^(\/(pilot|os|about|discuss|privacy)|https:\/\/lawgistics\.my\/[a-z-]+)$/);
   });
 });

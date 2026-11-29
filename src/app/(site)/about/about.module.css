@@ -1,97 +1,626 @@
-/* The About page. Tokens come from globals.css; the shared blocks from components/blocks.module.css. */
+/*
+ * The About page.
+ *
+ * The opposite of the OS page: light, type-led and quiet, with a great deal of paper. It says who Lawgistics is and
+ * is not, and what else it runs. There are no people, client stories or events yet, so those sections leave no
+ * trace in public: a quiet sentence for client stories, and nothing at all for the other two. Their layouts are
+ * here for when real ones are supplied.
+ *
+ * Every selector sits under .about so it outweighs the shared element rules in lgx.css. Mobile first.
+ */
 
-/* A link that stands alone gets a tap area of at least 44px without moving the line it sits on. */
-.tap {
-  display: inline-block;
-  margin-block: calc(var(--space-3) * -1);
-  padding-block: var(--space-3);
+.about {
+  background: var(--paper);
+  color: var(--ink);
 }
 
-/* A service row: the name and its status on the left, the detail and its caveats on the right. */
-.rowHead {
+.about .sec {
+  padding-block: var(--s-10);
+}
+
+.about .h2 {
+  margin-top: var(--s-4);
+  font-family: var(--f-display);
+  font-stretch: var(--wide);
+  font-size: clamp(2rem, 11cqi, 3.4rem);
+  font-weight: 700;
+  letter-spacing: var(--track-display);
+  line-height: 0.95;
+  text-wrap: balance;
+}
+
+/* The status chip is the shared one. Here it is set at the 13px floor every label on the site keeps. */
+.about .entryTag > span {
+  font-size: var(--t-mono);
+}
+
+/* ---------- The purpose ---------- */
+
+.about .hero {
+  padding-block: var(--s-9) var(--s-9);
+}
+
+.about .purpose {
+  margin-top: var(--s-6);
+  margin-left: -0.03em;
+  font-family: var(--f-display);
+  font-stretch: var(--wide);
+  font-size: clamp(1.7rem, 8.4cqi, 3.4rem);
+  font-weight: 700;
+  letter-spacing: var(--track-display);
+  line-height: 0.98;
+}
+
+/* The means are set lighter than the aim, so the aim carries the weight. */
+.about .purposeMeans {
+  font-weight: 300;
+}
+
+.about .signed {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--s-4);
+  margin-top: var(--s-8);
+  font-family: var(--f-display);
+  font-stretch: var(--wide);
+  font-size: 1.1875rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+
+.about .signedRule {
+  width: 72px;
+  border-top: 1px solid var(--ink);
+}
+
+/* ---------- What we are, and what we are not ---------- */
+
+.about .position {
+  background: var(--white);
+}
+
+.about .positionTitle {
+  max-width: 12em;
+  margin-top: var(--s-4);
+  font-family: var(--f-display);
+  font-stretch: var(--wide);
+  font-size: clamp(2.1rem, 12cqi, 3.8rem);
+  font-weight: 700;
+  letter-spacing: var(--track-display);
+  line-height: 0.93;
+  text-wrap: balance;
+}
+
+/* A wall in plan: the two lists stand either side of it. On a phone the wall runs across the page. */
+.about .wall {
   display: grid;
-  gap: var(--space-2);
-  justify-items: start;
+  margin-top: var(--s-8);
 }
 
-/* People: an optional photograph beside the name, role and verified facts. */
-.person {
+.about .side {
+  padding-block: var(--s-6);
+}
+
+.about .sideNot {
+  border-top: 6px solid var(--ink);
+}
+
+.about .sideHead {
+  gap: 12px;
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.about .markIs {
+  width: 12px;
+  height: 12px;
+  background: var(--ink);
+}
+
+.about .markNot {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2;
+}
+
+.about .statement {
+  margin-top: var(--s-5);
+  font-family: var(--f-display);
+  font-stretch: 112%;
+  font-size: clamp(1.3rem, 5.6cqi, 1.75rem);
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  line-height: 1.22;
+}
+
+/* ---------- Client stories ---------- */
+
+.about .clients {
+  padding-block: var(--s-9);
+}
+
+.about .clientsGrid {
   display: grid;
-  gap: var(--space-4) var(--space-5);
+  gap: var(--s-6);
 }
 
-.portrait {
+.about .h2Small {
+  font-size: clamp(1.75rem, 8.4cqi, 2.4rem);
+  font-weight: 600;
+}
+
+.about .quiet {
+  max-width: 34rem;
+  color: var(--ink-2);
+  font-size: var(--t-lead);
+  line-height: 1.45;
+}
+
+.about .quotes {
+  display: grid;
+  gap: var(--s-8);
+}
+
+.about .quote blockquote p {
+  max-width: 28em;
+  font-family: var(--f-display);
+  font-stretch: 112%;
+  font-size: clamp(1.4rem, 5.8cqi, 2.2rem);
+  font-weight: 500;
+  letter-spacing: -0.025em;
+  line-height: 1.2;
+}
+
+.about .quote blockquote p::before {
+  content: "\201C";
+}
+
+.about .quote blockquote p::after {
+  content: "\201D";
+}
+
+.about .quote figcaption {
+  margin-top: var(--s-4);
+  color: var(--ink-2);
+  font-size: var(--t-small);
+  line-height: 1.5;
+}
+
+.about .quoteName {
+  display: block;
+  color: var(--ink);
+  font-weight: 600;
+}
+
+/* ---------- People ---------- */
+
+.about .peopleSec {
+  background: var(--paper);
+}
+
+.about .people {
+  display: grid;
+  gap: var(--s-8);
+  margin-top: var(--s-8);
+}
+
+.about .person {
+  display: grid;
+  gap: var(--s-4) var(--s-6);
+  padding-top: var(--s-5);
+  border-top: 1px solid var(--ink);
+}
+
+.about .portrait {
   width: 7.5rem;
+  height: auto;
   aspect-ratio: 4 / 5;
   object-fit: cover;
-  border: 1px solid var(--rule);
-  border-radius: var(--radius);
+  border: 1px solid var(--line);
 }
 
-.noPortrait {
+.about .noPortrait {
   display: none;
 }
 
-.personText > * + * {
-  margin-top: var(--space-2);
+.about .personText {
+  display: grid;
+  gap: var(--s-2);
+  max-width: 36rem;
 }
 
-.role {
-  color: var(--accent-text);
-  font-size: var(--step--1);
-  font-weight: 600;
-  letter-spacing: 0.04em;
+.about .personName {
+  font-family: var(--f-display);
+  font-stretch: 118%;
+  font-size: 1.75rem;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.1;
 }
+
+.about .personBio {
+  color: var(--ink-2);
+  line-height: 1.55;
+}
+
+/* ---------- What else we run: a short register ---------- */
+
+.about .services {
+  border-top: 1px solid var(--line);
+}
+
+.about .servicesHead {
+  display: grid;
+  gap: var(--s-5);
+}
+
+.about .servicesNote p {
+  max-width: 28rem;
+  color: var(--ink-2);
+  font-size: var(--t-body);
+  line-height: 1.5;
+}
+
+.about .servicesNote p + p {
+  margin-top: var(--s-3);
+}
+
+.about .register {
+  margin-top: var(--s-8);
+}
+
+/* The rule above each entry is the site's own key: solid is available now, dashed is a preview, dotted is planned. */
+.about .entry {
+  display: grid;
+  gap: var(--s-4);
+  padding-block: var(--s-6) var(--s-8);
+}
+
+.about .ruleSolid {
+  border-top: 3px solid var(--ink);
+}
+
+.about .ruleDashed {
+  border-top: 3px dashed var(--ink);
+}
+
+.about .ruleDotted {
+  border-top: 3px dotted var(--ink);
+}
+
+.about .entryName {
+  font-family: var(--f-display);
+  font-stretch: var(--wide);
+  font-size: clamp(1.9rem, 10.4cqi, 3.2rem);
+  font-weight: 700;
+  letter-spacing: var(--track-display);
+  line-height: 0.95;
+}
+
+.about .entryName a.name {
+  display: inline;
+  font-size: inherit;
+  font-weight: inherit;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.14em;
+}
+
+/* The arrow follows the last word, so a name that wraps keeps it. */
+.about .entryName a.name::after {
+  display: inline-block;
+  width: 0.28em;
+  height: 0.28em;
+  margin-left: 0.32em;
+  border-width: 3px;
+  vertical-align: 0.08em;
+}
+
+.about .entryName a.name:hover::after {
+  transform: translateX(0.12em) rotate(45deg);
+}
+
+.about .entryDetail {
+  max-width: 34rem;
+  color: var(--ink-2);
+  font-size: var(--t-body);
+  line-height: 1.55;
+}
+
+/* ---------- Events ---------- */
+
+.about .eventsSec {
+  background: var(--paper);
+}
+
+.about .events {
+  margin-top: var(--s-8);
+}
+
+.about .event {
+  display: grid;
+  gap: var(--s-2);
+  max-width: 40rem;
+  padding-block: var(--s-5);
+  border-top: 1px solid var(--ink);
+}
+
+.about .eventTitle {
+  font-family: var(--f-display);
+  font-stretch: 118%;
+  font-size: 1.5rem;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.1;
+}
+
+.about .eventDetail {
+  color: var(--ink-2);
+}
+
+/* ---------- A marker for facts not yet supplied: takes no room in production, where it is empty ---------- */
+
+.about .pending {
+  padding-block: var(--s-6);
+}
+
+.about .pending:empty {
+  display: none;
+}
+
+/* ---------- The way in ---------- */
+
+.about .closing {
+  border-top: 6px solid var(--ink);
+  background: var(--white);
+}
+
+.about .closingTitle {
+  max-width: 11em;
+  font-family: var(--f-display);
+  font-stretch: var(--wide);
+  font-size: clamp(2.2rem, 12.4cqi, 4.2rem);
+  font-weight: 700;
+  letter-spacing: var(--track-display);
+  line-height: 0.92;
+  text-wrap: balance;
+}
+
+.about .closingBody {
+  display: grid;
+  gap: var(--s-6);
+  margin-top: var(--s-7);
+}
+
+.about .closingBody p {
+  max-width: 30rem;
+  font-size: var(--t-lead);
+  line-height: 1.4;
+}
+
+.about .action {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.about .route {
+  display: none;
+}
+
+.about .action :global(.lg-btn) {
+  width: 100%;
+}
+
+.about .contact {
+  display: grid;
+  gap: var(--s-4);
+  margin-top: var(--s-9);
+  padding-top: var(--s-6);
+  border-top: 1px solid var(--line);
+}
+
+.about .contact dd {
+  margin-top: var(--s-1);
+  font-size: var(--t-body);
+}
+
+.about .contact dd :global(.lg-link) {
+  font-size: var(--t-body);
+}
+
+/* ---------- From a tablet up ---------- */
 
 @media (min-width: 34rem) {
-  .personSplit {
+  .about .personSplit {
     grid-template-columns: 7.5rem minmax(0, 1fr);
     align-items: start;
   }
 
-  .noPortrait {
+  .about .noPortrait {
     display: block;
   }
 }
 
-/* What clients have said, in their words. */
-.quote > * + * {
-  margin-top: var(--space-4);
+@media (min-width: 40rem) {
+  .about .purpose {
+    font-size: clamp(2.3rem, 6.6cqi, 6.2rem);
+  }
+
+  .about .h2 {
+    font-size: clamp(2.2rem, 6.6cqi, 5.6rem);
+  }
+
+  .about .h2Small {
+    font-size: clamp(1.75rem, 3.6cqi, 3rem);
+  }
+
+  .about .positionTitle {
+    font-size: clamp(2.4rem, 7cqi, 7rem);
+  }
+
+  .about .closingTitle {
+    font-size: clamp(2.6rem, 8.4cqi, 8.4rem);
+  }
+
+  .about .entryName {
+    font-size: clamp(2.2rem, 5.2cqi, 5.2rem);
+  }
+
+  .about .contact {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }
 
-.quote blockquote {
-  max-width: 34ch;
-  color: var(--navy-900);
-  font-family: var(--font-display);
-  font-size: var(--step-2);
-  line-height: 1.35;
-}
+/* ---------- Desktop ---------- */
 
-.quote blockquote p::before {
-  content: "\201C";
-}
+@media (min-width: 62rem) {
+  .about .hero {
+    padding-block: var(--s-10) var(--s-10);
+  }
 
-.quote blockquote p::after {
-  content: "\201D";
-}
+  .about .purpose {
+    font-size: clamp(2.6rem, 5.3cqi, 5.8rem);
+  }
 
-.quote figcaption {
-  color: var(--muted);
-  font-size: var(--step--1);
-  line-height: 1.5;
-}
+  .about .wall {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin-top: var(--s-9);
+  }
 
-.quoteName {
-  display: block;
-  color: var(--navy-900);
-  font-weight: 600;
-}
+  .about .side {
+    padding: var(--s-2) var(--s-8) var(--s-2) 0;
+  }
 
-/* Holds a placeholder for a section that has no facts yet. Empty in production, where it takes no space. */
-.pending {
-  padding-block: var(--space-6);
-}
+  .about .sideNot {
+    padding: var(--s-2) 0 var(--s-2) var(--s-8);
+    border-top: 0;
+    border-left: 6px solid var(--ink);
+  }
 
-.pending:empty {
-  display: none;
+  .about .statement {
+    margin-top: var(--s-6);
+    font-size: clamp(1.5rem, 2.3cqi, 2.3rem);
+  }
+
+  .about .clientsGrid {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    column-gap: var(--gutter);
+    align-items: start;
+  }
+
+  .about .clientsGrid > :first-child {
+    grid-column: 1 / 5;
+  }
+
+  .about .clientsGrid > :last-child {
+    grid-column: 6 / 12;
+    padding-top: var(--s-7);
+  }
+
+  .about .servicesHead {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    column-gap: var(--gutter);
+    align-items: end;
+  }
+
+  .about .servicesHead > :first-child {
+    grid-column: 1 / 9;
+  }
+
+  .about .servicesNote {
+    grid-column: 9 / 13;
+  }
+
+  .about .register {
+    margin-top: var(--s-9);
+  }
+
+  .about .entry {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    column-gap: var(--gutter);
+    row-gap: var(--s-3);
+    align-items: end;
+    padding-block: var(--s-7) var(--s-9);
+  }
+
+  .about .entryTag {
+    grid-column: 1 / 8;
+    grid-row: 1;
+    align-self: start;
+  }
+
+  .about .entryName {
+    grid-column: 1 / 8;
+    grid-row: 2;
+  }
+
+  .about .entryDetail {
+    grid-column: 8 / 13;
+    grid-row: 1 / 3;
+    padding-bottom: 6px;
+  }
+
+  .about .people {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: var(--gutter);
+  }
+
+  .about .event {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    column-gap: var(--gutter);
+    max-width: none;
+  }
+
+  .about .event > :first-child {
+    grid-column: 1 / 4;
+  }
+
+  .about .event .eventTitle {
+    grid-column: 4 / 9;
+  }
+
+  .about .event .eventDetail {
+    grid-column: 9 / 13;
+  }
+
+  .about .closingBody {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    column-gap: var(--gutter);
+    align-items: center;
+    margin-top: var(--s-8);
+  }
+
+  .about .action {
+    flex-direction: row;
+    align-items: center;
+  }
+
+  /* The live route runs in from the left and ends at the one button. */
+  .about .route {
+    position: relative;
+    display: block;
+    flex: 1;
+    height: 3px;
+    background: var(--accent);
+  }
+
+  .about .route::before {
+    content: "";
+    position: absolute;
+    top: -6px;
+    left: 0;
+    width: 15px;
+    height: 15px;
+    border: 3px solid var(--accent);
+    border-radius: 50%;
+    background: var(--white);
+  }
+
+  .about .action :global(.lg-btn) {
+    width: auto;
+    min-width: 22rem;
+  }
 }

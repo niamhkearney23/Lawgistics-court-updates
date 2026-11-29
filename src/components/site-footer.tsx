@@ -23,7 +23,9 @@ export function SiteFooter() {
                 </li>
               ))}
               <li>
-                <Link href={primaryAction.href}>{primaryAction.label}</Link>
+                <Link href={primaryAction.href} data-cta="enquiry">
+                  {primaryAction.label}
+                </Link>
               </li>
               <li>
                 <Link href="/privacy">Privacy notice</Link>

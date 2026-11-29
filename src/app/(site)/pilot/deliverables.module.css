@@ -1,0 +1,195 @@
+.deliverables .head {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: var(--gutter);
+  row-gap: var(--s-5);
+}
+
+.deliverables .head h2 {
+  grid-column: 1 / 11;
+}
+
+.deliverables .head p {
+  grid-column: 1 / 7;
+}
+
+/* Six drawn sheets in the order they are handed over. The right-hand column steps down, like the weeks. */
+.deliverables .sheets {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s-5) var(--s-7);
+  align-items: start;
+  margin-top: var(--s-8);
+}
+
+.deliverables .sheet:nth-child(even) {
+  margin-top: var(--s-8);
+}
+
+.deliverables .card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: var(--s-6) var(--s-6) var(--s-6);
+  border: 1.5px solid var(--ink);
+  background: var(--white);
+}
+
+.deliverables .top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--s-5);
+}
+
+.deliverables .top h3 {
+  max-width: 14em;
+  font-family: var(--f-display);
+  font-size: 1.625rem;
+  font-stretch: 118%;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.06;
+}
+
+.deliverables .art {
+  flex: none;
+  width: 132px;
+  height: 96px;
+  margin-top: -4px;
+  color: var(--ink);
+}
+
+.deliverables .workLabel {
+  margin-top: var(--s-5);
+}
+
+.deliverables .work {
+  margin-top: var(--s-2);
+  color: var(--ink-2);
+  font-size: var(--t-body);
+  line-height: 1.55;
+}
+
+/* What the practice keeps is set apart: a heavy rule on top, a flat tint under it. */
+.deliverables .keep {
+  margin-top: auto;
+  padding: var(--s-4) var(--s-5) var(--s-5);
+  border-top: 4px solid var(--ink);
+  background: var(--paper);
+}
+
+.deliverables .work + .keep {
+  margin-top: var(--s-6);
+}
+
+.deliverables .keepHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-2) var(--s-4);
+}
+
+.deliverables .keepLabel {
+  font-family: var(--f-display);
+  font-size: var(--t-small);
+  font-stretch: 118%;
+  font-weight: 800;
+  letter-spacing: 0;
+  line-height: 1.2;
+  text-transform: uppercase;
+}
+
+.deliverables .arrives {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  color: var(--ink-3);
+  font-family: var(--f-mono);
+  font-size: var(--t-mono);
+  letter-spacing: var(--track-mono);
+  line-height: 1.2;
+  text-transform: uppercase;
+}
+
+/* Six cells for six weeks; the one that is filled is the week it arrives. */
+.deliverables .gauge {
+  display: inline-grid;
+  grid-template-columns: repeat(6, 9px);
+  gap: 2px;
+}
+
+.deliverables .gauge i {
+  display: block;
+  height: 10px;
+  border: 1px solid var(--ink-3);
+}
+
+.deliverables .gauge i[data-on="true"] {
+  border-color: var(--ink);
+  background: var(--ink);
+}
+
+.deliverables .keepText {
+  margin-top: var(--s-3);
+  font-size: var(--t-body);
+  font-weight: 500;
+  line-height: 1.45;
+}
+
+@media (max-width: 62rem) {
+  .deliverables .head h2,
+.deliverables .head p {
+    grid-column: 1 / -1;
+  }
+
+  .deliverables .sheets {
+    column-gap: var(--s-5);
+  }
+
+  .deliverables .card {
+    padding: var(--s-5) var(--s-4) var(--s-5);
+  }
+
+  .deliverables .top {
+    flex-direction: column-reverse;
+    gap: var(--s-4);
+  }
+
+  .deliverables .top h3 {
+    font-size: 1.375rem;
+  }
+}
+
+@media (max-width: 48rem) {
+  .deliverables .sheets {
+    grid-template-columns: minmax(0, 1fr);
+    margin-top: var(--s-7);
+  }
+
+  .deliverables .sheet:nth-child(even) {
+    margin-top: 0;
+  }
+
+  .deliverables .top {
+    flex-direction: row-reverse;
+    align-items: flex-start;
+  }
+
+  .deliverables .art {
+    width: 96px;
+    height: 70px;
+  }
+}
+
+@media (max-width: 30rem) {
+  .deliverables .top {
+    flex-direction: column-reverse;
+  }
+
+  .deliverables .art {
+    width: 120px;
+    height: 87px;
+  }
+}

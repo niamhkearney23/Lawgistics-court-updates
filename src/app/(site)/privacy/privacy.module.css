@@ -1,57 +1,286 @@
-/* The privacy notice: a contents list in the margin column and the notice itself at reading width. */
+/*
+ * The privacy notice: plain, readable long-form. A large title, the date and version, an index of the
+ * twelve clauses, then each clause at a reading width of about 66 characters. No decoration beyond the rules.
+ *
+ * Every selector is scoped under .lgx so it out-ranks the element resets in lgx.css.
+ */
 
-.contentsList {
-  border-top: 1px solid var(--rule-strong);
+/* ------------------------------------------------------------ the head */
+
+:global(.lgx) .hero {
+  padding: var(--s-7) 0 var(--s-7);
 }
 
-.contentsList > li {
-  border-bottom: 1px solid var(--rule);
+:global(.lgx) .heroIn {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  row-gap: var(--s-5);
 }
 
-/* Each entry is a full-width row at least 44px high, so it is easy to tap. */
-.contentsList a {
-  display: block;
-  padding-block: var(--space-3);
-  color: var(--navy-900);
-  font-size: var(--step--1);
-  line-height: 1.5;
-  text-decoration-color: transparent;
+:global(.lgx) .kicker {
+  margin: 0;
 }
 
-.contentsList a:hover {
-  text-decoration-color: currentColor;
+:global(.lgx) .title {
+  margin: 0 0 0 -0.02em;
+  font-size: clamp(2.2rem, 11cqi, 4.5rem);
 }
 
-/* Stacked on a small screen, the contents need clear space before the notice begins. */
-.contents {
-  margin-bottom: var(--space-6);
+:global(.lgx) .lede {
+  max-width: 34rem;
+  font-size: 1.1875rem;
+  line-height: 1.45;
 }
 
-@media (min-width: 60rem) {
-  .contents {
-    margin-bottom: 0;
+/* The date and version, set like the corner of a drawing sheet. */
+:global(.lgx) .meta {
+  display: grid;
+  border-top: 2px solid var(--ink);
+}
+
+:global(.lgx) .meta > div {
+  display: grid;
+  gap: 2px;
+  padding: var(--s-3) 0;
+  border-bottom: 1px solid var(--line);
+}
+
+:global(.lgx) .meta dt {
+  color: var(--ink-3);
+  font-family: var(--f-mono);
+  font-size: var(--t-mono);
+  letter-spacing: var(--track-mono);
+  line-height: 1.4;
+  text-transform: uppercase;
+}
+
+:global(.lgx) .meta dd {
+  margin: 0;
+  color: var(--ink);
+  font-size: 1.0625rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+:global(.lgx) .version {
+  font-family: var(--f-mono);
+  font-weight: 500;
+  letter-spacing: 0.02em;
+}
+
+:global(.lgx) .reviewNote {
+  padding-top: var(--s-5);
+}
+
+@media (min-width: 45rem) {
+  :global(.lgx) .hero {
+    padding: var(--s-8) 0 var(--s-8);
+  }
+
+  :global(.lgx) .heroIn {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    column-gap: var(--gutter);
+    align-items: end;
+    row-gap: 0;
+  }
+
+  :global(.lgx) .kicker {
+    grid-column: 1 / -1;
+    margin-bottom: var(--s-5);
+  }
+
+  :global(.lgx) .title {
+    grid-column: 1 / -1;
+    font-size: clamp(3rem, 9cqi, 9rem);
+  }
+
+  :global(.lgx) .lede {
+    grid-column: 1 / 8;
+    align-self: start;
+    margin-top: var(--s-7);
+  }
+
+  :global(.lgx) .meta {
+    grid-column: 9 / 13;
+    align-self: start;
+    margin-top: var(--s-7);
   }
 }
 
-/* The contents stay in view beside the notice, but only on a screen tall enough to show all of them. */
-@media (min-width: 60rem) and (min-height: 46rem) {
-  .contents {
+@media (min-width: 68.75rem) {
+  :global(.lgx) .lede {
+    grid-column: 1 / 7;
+  }
+
+  :global(.lgx) .meta {
+    grid-column: 10 / 13;
+  }
+}
+
+/* ------------------------------------------------------------ the notice */
+
+:global(.lgx) .doc {
+  padding: var(--s-6) 0 var(--s-10);
+}
+
+:global(.lgx) .docIn {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  row-gap: var(--s-8);
+}
+
+@media (min-width: 68.75rem) {
+  :global(.lgx) .docIn {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    column-gap: var(--gutter);
+    align-items: start;
+    row-gap: 0;
+  }
+
+  :global(.lgx) .index {
+    grid-column: 1 / 4;
+  }
+
+  :global(.lgx) .body {
+    grid-column: 5 / 11;
+  }
+}
+
+/* The index. */
+:global(.lgx) .index {
+  min-width: 0;
+}
+
+:global(.lgx) .indexTitle {
+  margin: 0 0 var(--s-4);
+}
+
+:global(.lgx) .indexList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 2px solid var(--ink);
+}
+
+:global(.lgx) .indexList > li {
+  border-bottom: 1px solid var(--line);
+}
+
+:global(.lgx) .indexList a {
+  display: flex;
+  align-items: baseline;
+  gap: var(--s-4);
+  min-height: 44px;
+  padding: var(--s-3) 0;
+  font-size: var(--t-small);
+  line-height: 1.35;
+  text-decoration: none;
+}
+
+:global(.lgx) .indexList a:hover {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+
+:global(.lgx) .indexNo,
+:global(.lgx) .num {
+  flex: none;
+  min-width: 1.75rem;
+  color: var(--ink-3);
+  font-family: var(--f-mono);
+  font-size: var(--t-mono);
+  font-weight: 500;
+  letter-spacing: var(--track-mono);
+}
+
+@media (min-width: 40rem) and (max-width: 68.74rem) {
+  :global(.lgx) .indexList {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: var(--gutter);
+  }
+}
+
+/* On a wide screen the index stays in view while the notice is read, if the screen is tall enough. */
+@media (min-width: 68.75rem) and (min-height: 46rem) {
+  :global(.lgx) .index {
     position: sticky;
-    top: 7rem;
+    top: calc(var(--header-h) + var(--s-6));
   }
 }
 
-.notice > * + * {
-  margin-top: var(--space-7);
+/* The clauses. */
+:global(.lgx) .body {
+  max-width: 66ch;
+  min-width: 0;
 }
 
-/* Twelve short parts: the headings are set at sub-heading size so the notice reads as one document. */
-.part h2 {
-  font-size: var(--step-2);
-  line-height: var(--leading-snug);
-  letter-spacing: -0.008em;
+:global(.lgx) .part {
+  padding: var(--s-6) 0 var(--s-7);
+  border-top: 1.5px solid var(--ink);
 }
 
-.part > * + * {
-  margin-top: var(--space-4);
+:global(.lgx) .part:first-child {
+  padding-top: var(--s-6);
+}
+
+:global(.lgx) .partTitle {
+  display: flex;
+  align-items: baseline;
+  gap: var(--s-4);
+  margin: 0 0 var(--s-5);
+  scroll-margin-top: calc(var(--header-h) + var(--s-6));
+  font-stretch: var(--wide);
+  font-size: clamp(1.5rem, 6.4cqi, 2rem);
+  letter-spacing: var(--track-display);
+  line-height: 1.05;
+}
+
+:global(.lgx) .part p {
+  margin: 0;
+  font-size: var(--t-body);
+  line-height: 1.65;
+}
+
+:global(.lgx) .part p + p,
+:global(.lgx) .part p + ul {
+  margin-top: var(--s-4);
+}
+
+:global(.lgx) .part a {
+  text-underline-offset: 4px;
+  text-decoration-thickness: 1px;
+}
+
+/* A ruled list, each line marked with a small drawn square. */
+:global(.lgx) .items {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--line);
+}
+
+:global(.lgx) .items > li {
+  position: relative;
+  padding: var(--s-3) 0 var(--s-3) var(--s-6);
+  border-bottom: 1px solid var(--line);
+  font-size: var(--t-body);
+  line-height: 1.55;
+}
+
+:global(.lgx) .items > li::before {
+  content: "";
+  position: absolute;
+  left: 2px;
+  top: 1.2em;
+  width: 9px;
+  height: 9px;
+  border: 1.5px solid var(--ink);
+}
+
+@media (min-width: 68.75rem) {
+  :global(.lgx) .partTitle {
+    font-size: clamp(1.5rem, 2.1cqi, 2rem);
+  }
 }

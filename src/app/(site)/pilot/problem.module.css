@@ -1,0 +1,85 @@
+.problem {
+  --pad: var(--s-9);
+  --pad-sm: var(--s-8);
+}
+
+/* The problem, stated once and large. The last clause carries the weight. */
+.problem .statement {
+  max-width: 25em;
+  margin-top: var(--s-5);
+  color: var(--ink-2);
+  font-family: var(--f-display);
+  font-size: clamp(1.5rem, 3.1cqi, 3rem);
+  font-stretch: 112%;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1.12;
+}
+
+.problem .tail {
+  color: var(--ink);
+  font-weight: 800;
+}
+
+.problem .patterns {
+  margin-top: var(--s-9);
+}
+
+.problem .caption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--s-2) var(--s-5);
+  margin-bottom: var(--s-6);
+}
+
+.problem .patterns .captionTitle {
+  font-family: var(--f-display);
+  font-size: var(--t-h3);
+  font-stretch: 118%;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.1;
+}
+
+.problem .captionNote {
+  color: var(--ink-2);
+  font-size: var(--t-small);
+}
+
+/* Five hypotheses, each set under a dashed rule: dashed is the drawing's mark for "to be confirmed". */
+.problem .list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(13.5rem, 1fr));
+  gap: var(--s-6) var(--s-5);
+}
+
+.problem .item {
+  display: block;
+  padding-top: var(--s-4);
+  border-top: 2px dashed var(--ink);
+}
+
+.problem .lead {
+  display: block;
+  font-family: var(--f-display);
+  font-size: 1.1875rem;
+  font-stretch: 112%;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  line-height: 1.2;
+}
+
+.problem .body {
+  display: block;
+  margin-top: var(--s-2);
+  color: var(--ink-2);
+  font-size: var(--t-small);
+  line-height: 1.5;
+}
+
+@media (max-width: 40rem) {
+  .problem .patterns {
+    margin-top: var(--s-7);
+  }
+}

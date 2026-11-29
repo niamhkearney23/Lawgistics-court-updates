@@ -1,0 +1,165 @@
+.hero {
+  padding: 18px 0 var(--s-9);
+}
+
+.hero .grid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: var(--gutter);
+}
+
+.hero .kicker {
+  grid-column: 1 / 10;
+  grid-row: 1;
+  margin-bottom: 22px;
+}
+
+/* The headline. Sized against the page column so that it can never run out of it. */
+.hero .grid .title {
+  grid-column: 1 / 10;
+  grid-row: 2;
+  margin-left: -0.02em;
+  font-family: var(--f-display);
+  font-stretch: var(--wide);
+  font-size: clamp(2rem, 9cqi, 9rem);
+  font-weight: 700;
+  letter-spacing: var(--track-display);
+  line-height: 0.88;
+  text-wrap: auto;
+}
+
+.hero .line {
+  display: block;
+}
+
+.hero .lineEnd {
+  display: inline;
+}
+
+.hero .aside {
+  grid-column: 10 / 13;
+  grid-row: 1 / 3;
+  align-self: start;
+}
+
+.hero .sub {
+  font-family: var(--f-display);
+  font-stretch: 116%;
+  font-size: 1.3125rem;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  line-height: 1.22;
+}
+
+.hero .subLine {
+  display: block;
+}
+
+.hero .body {
+  margin-top: var(--s-4);
+  color: var(--ink-2);
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+.hero .actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--s-1);
+  margin-top: var(--s-5);
+}
+
+.hero .actions :global(.lg-btn) {
+  width: 100%;
+}
+
+.hero .planSlot {
+  grid-column: 1 / -1;
+  grid-row: 3;
+  margin-top: 36px;
+}
+
+@media (max-width: 1099px) {
+  .hero .kicker,
+.hero .grid .title {
+    grid-column: 1 / -1;
+  }
+
+  .hero .aside {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-row: 3;
+    grid-template-columns: 1fr 1fr;
+    column-gap: var(--gutter);
+    margin-top: var(--s-6);
+  }
+
+  .hero .sub {
+    grid-column: 1;
+    grid-row: 1 / 3;
+  }
+
+  .hero .body {
+    grid-column: 2;
+    grid-row: 1;
+    margin-top: 0;
+  }
+
+  .hero .actions {
+    grid-column: 2;
+    grid-row: 2;
+  }
+
+  .hero .actions :global(.lg-btn) {
+    width: auto;
+  }
+
+  .hero .planSlot {
+    grid-row: 4;
+  }
+}
+
+@media (max-width: 719px) {
+  .hero {
+    padding: 14px 0 var(--s-9);
+  }
+
+  .hero .kicker {
+    margin-bottom: 16px;
+  }
+
+  .hero .grid .title {
+    font-size: clamp(1.75rem, 12.4cqi, 4.6rem);
+    line-height: 0.9;
+  }
+
+  .hero .aside {
+    display: block;
+    margin-top: 22px;
+  }
+
+  .hero .sub {
+    font-size: 1.1875rem;
+  }
+
+  .hero .subLine {
+    display: inline;
+  }
+
+  .hero .body {
+    margin-top: 12px;
+  }
+
+  .hero .actions {
+    margin-top: 20px;
+  }
+
+  .hero .actions :global(.lg-btn) {
+    width: 100%;
+  }
+
+  .hero .planSlot {
+    margin-top: var(--s-7);
+  }
+}

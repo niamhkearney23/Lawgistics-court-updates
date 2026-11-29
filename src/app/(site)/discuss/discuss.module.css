@@ -1,165 +1,1051 @@
 /*
- * The enquiry page and its confirmation page. Layout only: the fields themselves use the shared classes in
- * globals.css (field, input, textarea, choice, hint, error, notice, button).
+ * The enquiry page and its confirmation page, drawn as one sheet.
+ *
+ * Mobile first. Three widths matter: a phone (everything stacked), a tablet from 45rem (the route runs across
+ * the page) and a desktop from 68.75rem (group labels in the left margin, fields in the middle, the route in
+ * the right margin). Colours, type and space come from the tokens in lgx.css; nothing here is a fixed colour.
  */
 
-/* ---------- The form ---------- */
+/* ------------------------------------------------------------ the headline */
 
-.form {
-  display: grid;
-  gap: var(--space-6);
-  max-width: 38rem;
+:global(.lgx) .hero {
+  padding: var(--s-7) 0 var(--s-7);
 }
 
-.fields {
+:global(.lgx) .heroIn {
   display: grid;
-  gap: var(--space-6);
+  grid-template-columns: minmax(0, 1fr);
+  row-gap: var(--s-5);
+}
+
+:global(.lgx) .kicker {
+  margin: 0;
+}
+
+:global(.lgx) .title {
+  margin: 0 0 0 -0.02em;
+  font-size: clamp(2.2rem, 12.4cqi, 5rem);
+}
+
+:global(.lgx) .lede {
+  max-width: 34rem;
+  font-size: 1.1875rem;
+  line-height: 1.45;
+}
+
+:global(.lgx) .lede a {
+  text-underline-offset: 4px;
+}
+
+@media (min-width: 45rem) {
+  :global(.lgx) .hero {
+    padding: var(--s-8) 0;
+  }
+
+  :global(.lgx) .heroIn {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    column-gap: var(--gutter);
+    align-items: end;
+    row-gap: 0;
+  }
+
+  :global(.lgx) .kicker {
+    grid-column: 1 / -1;
+    margin-bottom: var(--s-5);
+  }
+
+  :global(.lgx) .title {
+    grid-column: 1 / -1;
+    font-size: clamp(3rem, 9.4cqi, 9.4rem);
+  }
+
+  :global(.lgx) .lede {
+    grid-column: 1 / 9;
+    margin-top: var(--s-6);
+  }
+}
+
+@media (min-width: 68.75rem) {
+  :global(.lgx) .title {
+    grid-column: 1 / 10;
+  }
+
+  :global(.lgx) .lede {
+    grid-column: 10 / 13;
+    margin-top: 0;
+    padding-bottom: 6px;
+    font-size: 1.0625rem;
+  }
+}
+
+/* ------------------------------------------------------------ the sheet: form and route */
+
+:global(.lgx) .sheet {
+  padding: 0 0 var(--s-9);
+}
+
+:global(.lgx) .sheetIn {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  row-gap: var(--s-8);
+}
+
+@media (min-width: 68.75rem) {
+  :global(.lgx) .sheetIn {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    column-gap: var(--gutter);
+    align-items: start;
+    row-gap: 0;
+  }
+
+  :global(.lgx) .formCol {
+    grid-column: 1 / 10;
+  }
+
+  :global(.lgx) .next {
+    grid-column: 10 / 13;
+  }
+}
+
+/* ------------------------------------------------------------ the form */
+
+:global(.lgx) .form {
+  display: grid;
+  gap: 0;
+}
+
+:global(.lgx) .fields {
+  display: grid;
+}
+
+/* A dimension line: the note about required questions, drawn between two end ticks. */
+:global(.lgx) .required {
+  display: flex;
+  align-items: center;
+  gap: var(--s-4);
+  min-height: 24px;
+  margin: 0 0 var(--s-7);
+  padding: 0 var(--s-4);
+  border-left: 1px solid var(--ink-3);
+  border-right: 1px solid var(--ink-3);
+  color: var(--ink-2);
+  font-family: var(--f-mono);
+  font-size: var(--t-mono);
+  letter-spacing: 0.02em;
+  line-height: 1.3;
+}
+
+:global(.lgx) .required::before,
+:global(.lgx) .required::after {
+  content: "";
+  flex: 1;
+  min-width: 12px;
+  border-top: 1px solid var(--ink-3);
+}
+
+/* One part of the form: a rule across the sheet with a tick down from it, a label, then the questions. */
+:global(.lgx) .group {
+  position: relative;
+  padding: var(--s-6) 0 var(--s-8);
+  border-top: 2px solid var(--ink);
+}
+
+:global(.lgx) .group::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  height: 18px;
+  border-left: 2px solid var(--ink);
+}
+
+:global(.lgx) .groupHead {
+  margin-bottom: var(--s-6);
+}
+
+:global(.lgx) .groupNo {
+  margin: 0;
+}
+
+:global(.lgx) .groupTitle {
+  margin: var(--s-2) 0 0;
+  font-stretch: var(--wide);
+  font-size: clamp(1.625rem, 7cqi, 2.25rem);
+  letter-spacing: var(--track-display);
+  line-height: 1;
+}
+
+:global(.lgx) .groupNote {
+  max-width: 22rem;
+  margin: var(--s-3) 0 0;
+  color: var(--ink-2);
+  font-size: var(--t-small);
+  line-height: 1.45;
+}
+
+:global(.lgx) .group:last-child {
+  padding-bottom: 0;
+}
+
+:global(.lgx) .groupBody {
+  display: grid;
+  gap: var(--s-6);
+  min-width: 0;
+}
+
+@media (min-width: 68.75rem) {
+  :global(.lgx) .group {
+    display: grid;
+    grid-template-columns: repeat(9, minmax(0, 1fr));
+    column-gap: var(--gutter);
+    align-items: start;
+    padding-bottom: var(--s-9);
+  }
+
+  /* The label stays beside its questions while a long part scrolls past. */
+  :global(.lgx) .groupHead {
+    grid-column: 1 / 4;
+    position: sticky;
+    top: calc(var(--header-h) + var(--s-6));
+    margin-bottom: 0;
+    padding-right: var(--s-4);
+  }
+
+  :global(.lgx) .groupBody {
+    grid-column: 4 / 10;
+  }
+
+  :global(.lgx) .groupTitle {
+    font-size: clamp(1.75rem, 2.5cqi, 2.6rem);
+  }
 }
 
 /*
- * When Tab brings a control in from the edge of the screen, leave room around it, so its focus outline is
- * not cut off at the bottom and it never sits under the sticky header.
+ * When Tab brings a control in from the edge of the screen, leave room around it, so its focus ring is not
+ * cut off at the bottom and it never sits under the sticky header.
  */
-.form input,
-.form textarea,
-.form button,
-.form a {
-  scroll-margin-block: var(--space-6);
+:global(.lgx) .form input,
+:global(.lgx) .form textarea,
+:global(.lgx) .form button,
+:global(.lgx) .form a {
+  scroll-margin-block: calc(var(--header-h) + var(--s-5)) var(--s-7);
 }
 
-/* A legend is laid out apart from the rest of its fieldset, so it takes its own space below. */
-.group > legend {
-  margin-bottom: var(--space-2);
+/* A jump link from the list of problems brings the whole question to the top of the screen, clear of the sticky header. */
+:global(.lgx) .question {
+  scroll-margin-block: calc(var(--header-h) + var(--s-6)) var(--s-7);
+}
+
+/* ------------------------------------------------------------ fields */
+
+:global(.lgx) .field {
+  display: grid;
+  gap: var(--s-2);
+  min-width: 0;
+}
+
+:global(.lgx) .label {
+  color: var(--ink);
+  font-size: 1.0625rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+:global(.lgx) .optional {
+  color: var(--ink-3);
+  font-weight: 400;
+}
+
+:global(.lgx) .hint {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: var(--t-small);
+  line-height: 1.45;
+}
+
+:global(.lgx) .input,
+:global(.lgx) .textarea {
+  display: block;
+  width: 100%;
+  min-height: 56px;
+  margin: 0;
+  padding: 0 var(--s-4);
+  border: 1.5px solid var(--ink);
+  border-radius: var(--r-1);
+  background: var(--white);
+  color: var(--ink);
+  font: inherit;
+  /* Never under 16px, so a phone does not zoom the page when a field takes focus. */
+  font-size: 1.0625rem;
+  line-height: 1.4;
+  transition: background-color var(--fast) var(--ease);
+}
+
+:global(.lgx) .input:hover,
+:global(.lgx) .textarea:hover {
+  background: var(--white);
+}
+
+:global(.lgx) .input:focus-visible,
+:global(.lgx) .textarea:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}
+
+:global(.lgx) .textarea {
+  min-height: 11rem;
+  padding: var(--s-4);
+  line-height: 1.5;
+  resize: vertical;
+}
+
+:global(.lgx) .input[aria-invalid="true"],
+:global(.lgx) .textarea[aria-invalid="true"] {
+  border-color: var(--accent);
+  border-left-width: 6px;
+}
+
+/* The message under a field. The bar and the word "Error" say it is a problem without the colour. */
+:global(.lgx) .error {
+  margin: 0;
+  padding: 2px 0 2px var(--s-3);
+  border-left: 3px solid var(--accent);
+  color: #a82b08;
+  font-size: var(--t-small);
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+/* A fieldset's legend is laid out apart from the rest of its box, so it floats clear to take a full row. */
+:global(.lgx) .fieldset {
+  display: block;
+  min-width: 0;
+  margin: 0;
   padding: 0;
+  border: 0;
 }
 
-.choices {
+:global(.lgx) .fieldset > legend {
+  float: left;
+  width: 100%;
+  margin: 0 0 var(--s-2);
+  padding: 0;
+  color: var(--ink);
+  font-size: 1.0625rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+:global(.lgx) .fieldset > legend + * {
+  clear: both;
+}
+
+:global(.lgx) .fieldset > .hint {
+  margin-bottom: var(--s-3);
+}
+
+:global(.lgx) .fieldset > .error {
+  margin-top: var(--s-3);
+}
+
+/* ------------------------------------------------------------ choices, drawn as a schedule */
+
+:global(.lgx) .choices {
   display: grid;
+  border: 1.5px solid var(--ink);
+  border-radius: var(--r-1);
+  background: var(--white);
 }
 
-/* The tools question has eight options: two columns, read downwards, where there is room for them. */
+:global(.lgx) .choicesInvalid {
+  border-color: var(--accent);
+  border-left-width: 6px;
+}
+
+:global(.lgx) .choice {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--s-4);
+  min-height: 56px;
+  padding: var(--s-3) var(--s-4);
+  border-top: 1px solid var(--line);
+  cursor: pointer;
+  line-height: 1.35;
+}
+
+:global(.lgx) .choice:first-child {
+  border-top: 0;
+}
+
+:global(.lgx) .choice:hover {
+  background: var(--paper);
+}
+
+/* The selected row carries a bar down its left edge, so the state shows in shape as well as in tone. */
+:global(.lgx) .choice::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 0;
+  background: var(--ink);
+}
+
+:global(.lgx) .choice:has(input:checked) {
+  background: var(--paper-3);
+}
+
+:global(.lgx) .choice:has(input:checked)::before {
+  width: 6px;
+}
+
+/*
+ * The real input is stretched over the whole row, so the whole row is the tap target and Tab shows its focus
+ * ring around the row. It paints nothing of its own: the drawn box beside the text shows the state.
+ */
+:global(.lgx) .choice input {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  appearance: none;
+  cursor: pointer;
+}
+
+:global(.lgx) .choice input:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: -5px;
+}
+
+/* The drawn box. A radio holds a small square, a checkbox fills solid and shows a tick. */
+:global(.lgx) .box {
+  position: relative;
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border: 1.5px solid var(--ink);
+  border-radius: var(--r-1);
+  background: var(--white);
+}
+
+:global(.lgx) .box::after {
+  content: "";
+  position: absolute;
+  opacity: 0;
+}
+
+:global(.lgx) .radio .box::after {
+  inset: 5px;
+  background: var(--ink);
+}
+
+:global(.lgx) .check .box::after {
+  left: 7.5px;
+  top: 2.5px;
+  width: 7px;
+  height: 13px;
+  border-right: 2.5px solid var(--paper);
+  border-bottom: 2.5px solid var(--paper);
+  transform: rotate(45deg);
+}
+
+:global(.lgx) .choice input:checked + .box::after {
+  opacity: 1;
+}
+
+:global(.lgx) .check input:checked + .box {
+  background: var(--ink);
+}
+
+:global(.lgx) .choiceText {
+  min-width: 0;
+  font-size: 1.0625rem;
+}
+
+/* Several short options: one column on a phone, two where there is room. */
 @media (min-width: 40rem) {
-  .choicesColumns {
-    display: block;
-    columns: 2;
-    column-gap: var(--space-6);
+  :global(.lgx) .choicesTwo {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .choicesColumns > * {
-    break-inside: avoid;
+  :global(.lgx) .choicesTwo > .choice:nth-child(2) {
+    border-top: 0;
+  }
+
+  :global(.lgx) .choicesTwo > .choice:nth-child(even) {
+    border-left: 1px solid var(--line);
+  }
+
+  :global(.lgx) .choicesTwo > .choice:nth-child(even)::before {
+    left: -1px;
   }
 }
 
-.other {
-  margin-top: var(--space-3);
+:global(.lgx) .other {
+  margin-top: var(--s-5);
 }
 
-/* Agreement and sending sit below a rule, apart from the questions. */
-.consent {
+/* ------------------------------------------------------------ the notice shown when the form comes back */
+
+:global(.lgx) .problem {
+  margin: 0 0 var(--s-7);
+  padding: var(--s-5) var(--s-5) var(--s-3);
+  border: 1.5px solid var(--ink);
+  border-left: 8px solid var(--accent);
+  border-radius: 0;
+  background: var(--white);
+  color: var(--ink);
+  scroll-margin-top: calc(var(--header-h) + var(--s-5));
+}
+
+:global(.lgx) .problem:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}
+
+:global(.lgx) .problemTitle {
+  margin: 0;
+  font-family: var(--f-display);
+  font-stretch: 118%;
+  font-size: 1.375rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+:global(.lgx) .problemTitle a {
+  font-weight: 600;
+}
+
+:global(.lgx) .problemList {
+  margin: var(--s-4) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+:global(.lgx) .problemList > li {
+  border-top: 1px solid var(--line);
+}
+
+:global(.lgx) .problemList a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-4);
+  min-height: 44px;
+  padding: var(--s-2) 0;
+  color: var(--ink);
+  font-weight: 600;
+  line-height: 1.35;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+
+:global(.lgx) .problemList a::after {
+  content: "";
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: rotate(45deg);
+}
+
+:global(.lgx) .problemList > li:not(:has(a)) {
+  padding: var(--s-3) 0;
+  font-weight: 600;
+}
+
+/* ------------------------------------------------------------ consent and sending */
+
+:global(.lgx) .consent {
   display: grid;
-  gap: var(--space-1);
-  padding-top: var(--space-5);
-  border-top: 1px solid var(--rule);
+  gap: var(--s-2);
 }
 
-/* A link on its own line: tall enough to tap. */
-.privacyLink {
+:global(.lgx) .consentChoice {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s-4);
+  padding: var(--s-4);
+  border: 1.5px solid var(--ink);
+  border-radius: var(--r-1);
+  background: var(--white);
+  cursor: pointer;
+  line-height: 1.45;
+}
+
+:global(.lgx) .consentChoice:has(input:checked) {
+  background: var(--paper-3);
+}
+
+:global(.lgx) .consentChoice input {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  appearance: none;
+  cursor: pointer;
+}
+
+:global(.lgx) .consentChoice input:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}
+
+:global(.lgx) .consentChoice input:checked + .box {
+  background: var(--ink);
+}
+
+:global(.lgx) .consentChoice .box {
+  margin-top: 1px;
+}
+
+:global(.lgx) .consentChoice input[aria-invalid="true"] ~ .choiceText {
+  font-weight: 600;
+}
+
+:global(.lgx) .consentInvalid {
+  border-color: var(--accent);
+  border-left-width: 6px;
+}
+
+/* A link on its own line, tall enough to tap. */
+:global(.lgx) .privacyLink {
   display: inline-flex;
   align-items: center;
-  min-height: 2.75rem;
-  font-size: var(--step--1);
+  min-height: 44px;
+  font-size: var(--t-small);
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 5px;
 }
 
-.send {
+:global(.lgx) .send {
   display: grid;
-  gap: var(--space-3);
-  justify-items: start;
+  gap: var(--s-4);
+  justify-items: stretch;
+  margin-top: var(--s-6);
 }
 
-/* Wide enough that the button does not change size between "Send enquiry" and "Sending". */
-.send button {
+/* The one action on the page. Wide enough that it does not change size between "Send enquiry" and "Sending". */
+:global(.lgx) .send .submit {
+  justify-content: space-between;
+  width: 100%;
   min-width: 11rem;
 }
 
-/* ---------- The explanation shown when a form comes back ---------- */
-
-.problemTitle {
-  font-size: var(--step-0);
-  font-weight: 600;
+:global(.lgx) .send .submit::after {
+  content: "";
+  width: 10px;
+  height: 10px;
+  border-top: 2px solid currentColor;
+  border-right: 2px solid currentColor;
+  transform: rotate(45deg);
 }
 
-.problemList {
-  margin-top: var(--space-2);
+:global(.lgx) .sendNote {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: var(--t-small);
+  line-height: 1.45;
 }
 
-/* Each problem is a full-width row at least 44px high that jumps to its field. */
-.problemList a {
+@media (min-width: 40rem) {
+  :global(.lgx) .send .submit {
+    max-width: 26rem;
+  }
+}
+
+/* ------------------------------------------------------------ what happens next: a route */
+
+:global(.lgx) .next {
+  min-width: 0;
+}
+
+:global(.lgx) .nextHead {
+  margin: 0 0 var(--s-6);
+  font-family: var(--f-display);
+  font-stretch: var(--wide);
+  font-size: 1.5rem;
+  font-weight: 700;
+  letter-spacing: var(--track-display);
+  line-height: 1;
+}
+
+:global(.lgx) .route {
+  position: relative;
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+:global(.lgx) .fourStops {
+  --stops: 4;
+}
+
+:global(.lgx) .fiveStops {
+  --stops: 5;
+}
+
+:global(.lgx) .stop {
+  position: relative;
+  padding: 0 0 var(--s-6) 44px;
+}
+
+:global(.lgx) .stop:last-child {
+  padding-bottom: 0;
+}
+
+/* The line to the next stop. */
+:global(.lgx) .stop::before {
+  content: "";
+  position: absolute;
+  left: 8px;
+  top: 24px;
+  bottom: 0;
+  border-left: 2px solid var(--ink);
+}
+
+:global(.lgx) .stop:last-child::before {
+  display: none;
+}
+
+:global(.lgx) .mark {
+  position: absolute;
+  left: 0;
+  top: 3px;
+  width: 18px;
+  height: 18px;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background: var(--paper);
+}
+
+/* The end of the route is a square, not a stop. */
+:global(.lgx) .stopEnd .mark {
+  border-radius: 0;
+  background: var(--ink);
+}
+
+/* Where the route has already reached: the one place the accent is used on the route. */
+:global(.lgx) .stopNow .mark {
+  border-color: var(--accent);
+}
+
+:global(.lgx) .stopNow .mark::after {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+:global(.lgx) .stopNow::before {
+  left: 7.5px;
+  border-left: 3px solid var(--accent);
+}
+
+:global(.lgx) .stopLead {
   display: block;
-  padding-block: 0.7rem;
-  color: inherit;
-  font-weight: 600;
+  font-family: var(--f-display);
+  font-stretch: 118%;
+  font-size: 1.1875rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
 }
 
-/* ---------- What happens next, beside the form ---------- */
-
-/* Stacked under the form on a small screen, it needs clear space above it. */
-.next {
-  margin-top: var(--space-7);
+:global(.lgx) .stopBody {
+  display: block;
+  margin-top: var(--s-2);
+  color: var(--ink-2);
+  font-size: var(--t-small);
+  line-height: 1.5;
 }
 
-.nextWrite {
-  margin-top: var(--space-5);
+:global(.lgx) .nextWrite {
+  margin: var(--s-6) 0 0;
+  padding-top: var(--s-5);
+  border-top: 1px solid var(--line);
+  color: var(--ink-2);
+  font-size: var(--t-small);
+  line-height: 1.5;
 }
 
-@media (min-width: 60rem) {
-  .next {
-    margin-top: 0;
+:global(.lgx) .nextWrite a {
+  color: var(--ink);
+  text-underline-offset: 4px;
+}
+
+/* The route runs across the page where it has the width: always on the confirmation, and on a tablet beside the form. */
+@media (min-width: 45rem) {
+  :global(.lgx) .routeAcross {
+    grid-template-columns: repeat(var(--stops), minmax(0, 1fr));
+    column-gap: var(--gutter);
+  }
+
+  :global(.lgx) .routeAcross .stop {
+    padding: 44px var(--s-5) 0 0;
+  }
+
+  :global(.lgx) .routeAcross .stop::before {
+    left: 0;
+    right: calc(-1 * var(--gutter));
+    top: 8px;
+    bottom: auto;
+    border-left: 0;
+    border-top: 2px solid var(--ink);
+  }
+
+  :global(.lgx) .routeAcross .stopNow::before {
+    left: 0;
+    border-left: 0;
+    border-top: 3px solid var(--accent);
+    top: 7.5px;
+  }
+
+  :global(.lgx) .routeAcross .mark {
+    top: 0;
   }
 }
 
-/* It stays in view beside the form, but only on a screen tall enough to show all of it. */
-@media (min-width: 60rem) and (min-height: 50rem) {
-  .next {
+@media (min-width: 45rem) and (max-width: 68.74rem) {
+  :global(.lgx) .routeMargin {
+    grid-template-columns: repeat(var(--stops), minmax(0, 1fr));
+    column-gap: var(--gutter);
+  }
+
+  :global(.lgx) .routeMargin .stop {
+    padding: 44px var(--s-5) 0 0;
+  }
+
+  :global(.lgx) .routeMargin .stop::before {
+    left: 0;
+    right: calc(-1 * var(--gutter));
+    top: 8px;
+    bottom: auto;
+    border-left: 0;
+    border-top: 2px solid var(--ink);
+  }
+
+  :global(.lgx) .routeMargin .mark {
+    top: 0;
+  }
+}
+
+/* In the margin beside the form the route stays in view while the form scrolls, if the screen is tall enough. */
+@media (min-width: 68.75rem) and (min-height: 46rem) {
+  :global(.lgx) .next {
     position: sticky;
-    top: 7rem;
+    top: calc(var(--header-h) + var(--s-6));
+    padding-top: var(--s-6);
   }
 }
 
-/* ---------- The confirmation page ---------- */
-
-.referenceLabel {
-  color: var(--muted);
-  font-size: var(--step--2);
-  font-weight: 600;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+@media (min-width: 68.75rem) {
+  :global(.lgx) .next {
+    padding-top: var(--s-6);
+    border-top: 2px solid var(--ink);
+  }
 }
 
-/* Spaced out so it is easy to read aloud, and selected whole with one click so it is easy to copy. */
-.reference {
-  margin-top: var(--space-2);
-  color: var(--navy-900);
-  font-size: var(--step-4);
-  font-weight: 600;
-  letter-spacing: 0.12em;
-  line-height: 1.15;
+/* ------------------------------------------------------------ the confirmation page */
+
+:global(.lgx) .received {
+  padding: var(--s-7) 0 var(--s-7);
+}
+
+:global(.lgx) .receivedTitle {
+  margin: 0 0 0 -0.02em;
+  font-size: clamp(2.6rem, 12.6cqi, 5rem);
+}
+
+@media (min-width: 45rem) {
+  :global(.lgx) .received {
+    padding-top: var(--s-8);
+  }
+
+  :global(.lgx) .receivedTitle {
+    grid-column: 1 / -1;
+    font-size: clamp(3.4rem, 11.4cqi, 11.6rem);
+  }
+}
+
+/* The headline runs the full width, so the line under it sits below, not beside. */
+@media (min-width: 45rem) {
+  :global(.lgx) .receivedLede {
+    grid-column: 1 / 9;
+    margin-top: var(--s-6);
+    padding-bottom: 0;
+    font-size: 1.3125rem;
+  }
+}
+
+/* The reference, set like a drawing number in a title block. */
+:global(.lgx) .plate {
+  padding: var(--s-6) 0 var(--s-7);
+}
+
+:global(.lgx) .plateIn {
+  display: grid;
+  gap: var(--s-5);
+  padding: var(--s-5) 0 var(--s-6);
+  border-top: 2px solid var(--ink);
+  border-bottom: 2px solid var(--ink);
+}
+
+:global(.lgx) .plateLabel {
+  margin: 0;
+}
+
+:global(.lgx) .refValue {
+  margin: 0;
+  color: var(--ink);
+  font-family: var(--f-mono);
+  font-size: clamp(2.3rem, 14.6cqi, 8.5rem);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums lining-nums;
+  letter-spacing: 0.04em;
+  line-height: 1;
+  /* One click selects it whole, so it is easy to copy. */
   user-select: all;
 }
 
-.referenceNote {
-  margin-top: var(--space-4);
-  padding-top: var(--space-4);
-  border-top: 1px solid var(--rule);
+:global(.lgx) .plateNote {
+  max-width: 26rem;
+  margin: 0;
+  color: var(--ink-2);
+  font-size: var(--t-small);
+  line-height: 1.5;
 }
 
-.links {
+@media (min-width: 45rem) {
+  :global(.lgx) .plateIn {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    column-gap: var(--gutter);
+    align-items: end;
+    gap: 0 var(--gutter);
+  }
+
+  :global(.lgx) .plateLabel {
+    grid-column: 1 / -1;
+    margin-bottom: var(--s-4);
+  }
+
+  :global(.lgx) .refValue {
+    grid-column: 1 / 10;
+  }
+
+  :global(.lgx) .plateNote {
+    grid-column: 10 / 13;
+  }
+}
+
+:global(.lgx) .after {
+  padding: var(--s-6) 0 var(--s-8);
+}
+
+:global(.lgx) .afterTitle {
+  margin: 0 0 var(--s-7);
+  font-size: clamp(1.9rem, 5cqi, 4rem);
+  font-stretch: var(--wide);
+  letter-spacing: var(--track-display);
+  line-height: 0.95;
+}
+
+:global(.lgx) .closing {
+  padding: var(--s-7) 0 var(--s-10);
+}
+
+:global(.lgx) .closingIn {
+  display: grid;
+  gap: var(--s-6);
+  padding-top: var(--s-6);
+  border-top: 1.5px solid var(--ink);
+}
+
+:global(.lgx) .closingText {
+  max-width: 34rem;
+  margin: 0;
+  font-size: 1.25rem;
+  line-height: 1.45;
+}
+
+:global(.lgx) .closingText a {
+  text-underline-offset: 4px;
+}
+
+:global(.lgx) .reference {
+  font-family: var(--f-mono);
+  font-variant-numeric: tabular-nums lining-nums;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+:global(.lgx) .links {
+  display: grid;
+  align-content: start;
+}
+
+@media (min-width: 45rem) {
+  :global(.lgx) .closingIn {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    column-gap: var(--gutter);
+    align-items: start;
+  }
+
+  :global(.lgx) .closingText {
+    grid-column: 1 / 8;
+    font-size: 1.5rem;
+  }
+
+  :global(.lgx) .links {
+    grid-column: 9 / 13;
+  }
+}
+
+/* A reference that was not found: the same sheet, said plainly, with the way on. */
+:global(.lgx) .actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0 var(--space-6);
+  gap: var(--s-3) var(--s-6);
+  margin-top: var(--s-3);
 }
 
-/* A link standing on its own: padded so that it is at least 44px high to tap. */
-.tapLink {
-  padding-block: 0.65rem;
+:global(.lgx) .titleQuiet {
+  font-size: clamp(2.2rem, 12.4cqi, 5rem);
+}
+
+@media (min-width: 45rem) {
+  :global(.lgx) .actions {
+    grid-column: 1 / -1;
+    margin-top: var(--s-6);
+  }
+
+  :global(.lgx) .titleQuiet {
+    font-size: clamp(2.6rem, 6.6cqi, 6.6rem);
+  }
+}
+
+:global(.lgx) .missing {
+  padding-bottom: var(--s-10);
 }

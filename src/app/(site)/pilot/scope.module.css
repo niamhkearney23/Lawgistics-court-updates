@@ -1,0 +1,169 @@
+.scope .head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--s-5) var(--s-7);
+}
+
+.scope .key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2) var(--s-6);
+  padding-bottom: 0.6em;
+}
+
+.scope .key li {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  color: var(--ink-2);
+  font-family: var(--f-mono);
+  font-size: var(--t-mono);
+  letter-spacing: var(--track-mono);
+  line-height: 1.3;
+  text-transform: uppercase;
+}
+
+.scope .intro {
+  margin-top: var(--s-5);
+}
+
+/* The site: a dashed boundary round everything we do not do. The pilot is the solid building drawn inside it. */
+.scope .site {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: var(--gutter);
+  margin-top: var(--s-8);
+  padding: var(--s-6);
+  border: 2px dashed var(--ink);
+}
+
+.scope .inside {
+  grid-column: 1 / 6;
+  align-self: start;
+  padding: var(--s-6) var(--s-6) var(--s-4);
+  border: 6px solid var(--ink);
+  background: var(--white);
+}
+
+.scope .outside {
+  grid-column: 6 / 13;
+  padding: var(--s-6) 0 0 var(--s-6);
+}
+
+.scope .site .zoneName {
+  margin-top: var(--s-2);
+  font-family: var(--f-display);
+  font-size: clamp(1.5rem, 2.6cqi, 2.5rem);
+  font-stretch: var(--wide);
+  font-weight: 700;
+  letter-spacing: var(--track-display);
+  line-height: 1;
+}
+
+.scope .outside .zoneName {
+  color: var(--ink-2);
+}
+
+.scope .inList {
+  margin-top: var(--s-5);
+  border-top: 1px solid var(--ink);
+}
+
+.scope .inList li {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr);
+  gap: var(--s-4);
+  align-items: start;
+  padding-block: var(--s-4);
+  border-bottom: 1px solid var(--line);
+  font-size: 1.1875rem;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.scope .inList li:last-child {
+  border-bottom: 0;
+}
+
+.scope .outList {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: var(--s-6);
+  margin-top: var(--s-5);
+  border-top: 1px dashed var(--ink);
+}
+
+.scope .outList li {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr);
+  gap: var(--s-3);
+  align-items: start;
+  padding-block: var(--s-4);
+  border-bottom: 1px dashed var(--ink-3);
+  color: var(--ink-2);
+  font-size: var(--t-body);
+  line-height: 1.45;
+}
+
+.scope .outList li.os {
+  grid-column: 1 / -1;
+  color: var(--ink);
+  font-size: 1.1875rem;
+  font-weight: 600;
+}
+
+.scope .outText {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--s-2);
+}
+
+.scope .mark {
+  width: 20px;
+  height: 20px;
+  margin-top: 2px;
+  color: var(--ink);
+}
+
+@media (max-width: 62rem) {
+  .scope .site {
+    padding: var(--s-5);
+  }
+
+  .scope .inside {
+    grid-column: 1 / -1;
+  }
+
+  .scope .outside {
+    grid-column: 1 / -1;
+    padding: var(--s-6) 0 0;
+  }
+}
+
+@media (max-width: 40rem) {
+  .scope .site {
+    margin-top: var(--s-7);
+    padding: var(--s-3);
+  }
+
+  .scope .inside {
+    padding: var(--s-5) var(--s-4) var(--s-3);
+    border-width: 5px;
+  }
+
+  .scope .inList li {
+    gap: var(--s-3);
+    font-size: 1.0625rem;
+  }
+
+  .scope .outside {
+    padding: var(--s-5) var(--s-2) 0;
+  }
+
+  .scope .outList {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

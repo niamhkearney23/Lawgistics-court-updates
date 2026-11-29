@@ -15,6 +15,8 @@ import type { Status } from "@/components/status-tag";
 export const hero = {
   kicker: "Infrastructure for independent lawyers in Malaysia",
   headline: "The future of independent legal practice.",
+  /** The same sentence, broken where the display type breaks it. Joined with spaces it must equal `headline`. */
+  headlineLines: ["The future of", "independent", "legal practice."],
   subhead: ["Build your practice.", "Run it better.", "Stay independent."],
   /** The last clause is Lawgistics' own line from lawgistics.my/for-lawyers. */
   body: "We build the systems, tools and training underneath an independent practice, so the only thing you have to be good at is the law.",
@@ -22,15 +24,23 @@ export const hero = {
 } as const;
 
 export interface PracticeStage {
-  id: string;
+  id: "enquiry" | "matter" | "correspondence" | "billing" | "growth";
   name: string;
   /** What happens at this point in any practice. */
   happens: string;
-  /** What Lawgistics offers there today, and its true status. */
-  today: { offer: string; detail: string; status: Status; label: string; href?: string };
+  /** What Lawgistics offers there today, and its true status. `short` is the few words printed under the room. */
+  today: { offer: string; short: string; detail: string; status: Status; label: string; link?: { label: string; href: string } };
   /** What Lawgistics OS does there. Never "now": the software is not available to firms. */
-  os: { detail: string; status: Exclude<Status, "now">; label: string };
+  os: { short: string; detail: string; status: Exclude<Status, "now">; label: string };
 }
+
+/** The drawing's own heading and prompt. */
+export const planCopy = {
+  title: "How a practice runs",
+  hint: "Choose a room",
+  today: "Today",
+  os: "Lawgistics OS",
+} as const;
 
 /** How a practice runs, end to end, and where Lawgistics sits at each point. */
 export const practiceStages: readonly PracticeStage[] = [
@@ -40,12 +50,18 @@ export const practiceStages: readonly PracticeStage[] = [
     happens: "A prospective client makes contact.",
     today: {
       offer: "Practice Operations Pilot",
+      short: "Pilot",
       detail: "One register, one conflict check, one way of opening a file.",
       status: "now",
       label: "Available today",
-      href: "/pilot",
+      link: { label: "The pilot", href: "/pilot" },
     },
-    os: { detail: "Enquiry capture, conflict search and the principal's decision.", status: "testing", label: "Built, in testing" },
+    os: {
+      short: "In testing",
+      detail: "Enquiry capture, conflict search and the principal's decision.",
+      status: "testing",
+      label: "Built, in testing",
+    },
   },
   {
     id: "matter",
@@ -53,12 +69,18 @@ export const practiceStages: readonly PracticeStage[] = [
     happens: "The file is opened and the work is organised.",
     today: {
       offer: "Practice Operations Pilot",
+      short: "Pilot",
       detail: "Folder structure, naming convention, file-opening checklist, first tasks.",
       status: "now",
       label: "Available today",
-      href: "/pilot",
+      link: { label: "The pilot", href: "/pilot" },
     },
-    os: { detail: "A matter workspace with documents, tasks and deadlines.", status: "testing", label: "Built, in testing" },
+    os: {
+      short: "In testing",
+      detail: "A matter workspace with documents, tasks and deadlines.",
+      status: "testing",
+      label: "Built, in testing",
+    },
   },
   {
     id: "correspondence",
@@ -66,12 +88,14 @@ export const practiceStages: readonly PracticeStage[] = [
     happens: "Letters, emails and documents pile up and have to be found again.",
     today: {
       offer: "Cloak",
+      short: "Cloak, in beta",
       detail: "Takes client-identifying details out of a document, on your own machine.",
       status: "now",
       label: "Available, in beta",
-      href: "https://lawgistics.my/cloak",
+      link: { label: "About Cloak", href: "https://lawgistics.my/cloak" },
     },
     os: {
+      short: "Part built",
       detail: "Documents with versions and search are built. Filing email from Outlook is still in development.",
       status: "testing",
       label: "Partly built",
@@ -83,12 +107,18 @@ export const practiceStages: readonly PracticeStage[] = [
     happens: "Time is recorded, invoices go out, payment comes in.",
     today: {
       offer: "Practice Operations Pilot",
+      short: "Pilot option",
       detail: "The pilot can take time-to-invoice as its one workflow, if that is where your practice leaks.",
       status: "now",
       label: "Available today",
-      href: "/pilot",
+      link: { label: "The pilot", href: "/pilot" },
     },
-    os: { detail: "Time recording and invoicing. Client account money is not supported.", status: "testing", label: "Built, in testing" },
+    os: {
+      short: "In testing",
+      detail: "Time recording and invoicing. Client account money is not supported.",
+      status: "testing",
+      label: "Built, in testing",
+    },
   },
   {
     id: "growth",
@@ -96,12 +126,13 @@ export const practiceStages: readonly PracticeStage[] = [
     happens: "The practice takes on more without losing its grip.",
     today: {
       offer: "Support and training",
+      short: "Support",
       detail: "Optional monthly support after the pilot. Court Updates. The Litigation Academy, in preview.",
       status: "now",
       label: "Available today",
-      href: "/about",
+      link: { label: "What else we run", href: "/about" },
     },
-    os: { detail: "Reporting across the practice.", status: "planned", label: "Planned" },
+    os: { short: "Planned", detail: "Reporting across the practice.", status: "planned", label: "Planned" },
   },
 ];
 
@@ -135,8 +166,11 @@ export const workflowSteps = ["Enquiry recorded", "Conflict checked", "Engagemen
 export const problem = {
   kicker: "The problem",
   headline: "Most practices run on memory.",
+  headlineLines: ["Most practices", "run on memory."],
   body: "An enquiry on one phone. The engagement letter in someone's sent items. The file opened when somebody remembers. Nothing is lost, exactly, and nothing is anywhere you can count on.",
   resolution: "One path. Every enquiry takes it.",
+  /** The first part is set in the accent: it is the route. */
+  resolutionParts: ["One path.", "Every enquiry takes it."],
   smallPrint: "An illustration of what we expect to find. The pilot starts by checking what is true of your practice.",
 } as const;
 
@@ -202,6 +236,41 @@ export const serviceAreas: readonly ServiceArea[] = [
 
 export const servicesHeadline = "What we do, and how far along each part is.";
 
+/**
+ * The words drawn into the five service drawings. Each drawing carries meaning: solid linework is available
+ * now, dashed is in development, dotted is by conversation, and the accent is the live route.
+ */
+export const serviceDrawings = {
+  starting: {
+    alt: "Plan of an empty room. One route runs in from outside through the door, from a first client who has not yet arrived to an enquiry and then a matter. The route is set out before anything else is in the room.",
+    client: "First client",
+    enquiry: "Enquiry",
+    matter: "Matter",
+    dimension: "In place before the first client",
+  },
+  improving: {
+    alt: "Plan of a working office with fifteen desks. A tangled dotted path wanders between them. One straight route is drawn through, with four stops: review, fix, train, check.",
+    stops: ["Review", "Fix", "Train", "Check"],
+  },
+  technology: {
+    alt: "Two drawings. First, five layers drawn in dashed outline and stacked into one: enquiries, matters, documents, time and billing, labelled Lawgistics OS, in testing. Second, drawn solid, a page with lines blacked out, labelled Cloak, in beta.",
+    layers: ["Enquiries", "Matters", "Documents", "Time", "Billing"],
+    os: "Lawgistics OS, in testing",
+    cloak: "Cloak, in beta",
+  },
+  training: {
+    alt: "Seating plan of a lecture room with three arcs of seats facing a lectern. The back arc, drawn solid: Court Updates, published now. The middle arc, drawn dashed: the Litigation Academy, in preview. A few seats at the front: your own team, in every pilot.",
+    courtUpdates: "Court Updates",
+    academy: "Academy, in preview",
+    team: "Your own team",
+  },
+  growth: {
+    alt: "A route drawn solid for the end of the pilot, then branching into four dotted routes that end in open circles: check-ins, new staff, a second workflow, and a branch still to be agreed with each practice.",
+    start: "End of the pilot",
+    branches: ["Check-ins", "New staff", "A second workflow", "To be agreed"],
+  },
+} as const;
+
 /** The six things a practice keeps from the pilot, placed at the week they arrive. */
 export const pilotArtifacts = [
   { week: 1, name: "Map of the current path", form: "One page" },
@@ -214,31 +283,80 @@ export const pilotArtifacts = [
 
 export const pilotHome = {
   kicker: "What you can buy today",
-  facts: ["Six weeks", "One workflow", "A fixed fee, quoted in writing", "Your own Microsoft 365 or Google Workspace"],
+  title: "The Practice Operations Pilot",
+  titleLines: ["The Practice", "Operations Pilot"],
+  statusLabel: "Available now",
+  /** The first two are set large, the last two at reading size. */
+  facts: ["Six weeks.", "One workflow.", "A fixed fee, quoted in writing.", "Runs in your own Microsoft 365 or Google Workspace."],
+  journeyKey: "What you keep, placed at the week it arrives",
+  checkIn: "Check-in",
+  meantToChangeHeading: "What it is meant to change",
   /** Intent, never a promise. The honesty line must always accompany it. */
   meantToChange: ["Every enquiry recorded once, in one place.", "Every file opened the same way.", "A process the team follows without you."],
   honesty: "That is the intent. The four weeks in use are there to test it.",
-  isNot: ["Legal advice", "Lawgistics OS", "New software to buy"],
+  isNotHeading: "What it is not",
+  isNot: ["Legal advice.", "Lawgistics OS.", "New software to buy."],
+  more: { label: "Read the full scope", href: "/pilot" },
 } as const;
 
 /** How the software really handles an enquiry, step by step. Shown as a labelled illustration, never as a screenshot. */
 export const osDemo = {
   label: "Illustration of the workflow. Not a screenshot.",
+  sampleNote: "Sample data throughout",
+  replay: "Replay the illustration",
+  kicker: "In development",
+  lanes: { person: "A person", software: "The software" },
   steps: [
-    { title: "Captured", detail: "The enquiry is pasted in exactly as it arrived." },
-    { title: "Reviewed", detail: "Names, dates and gaps are picked out for a person to confirm." },
-    { title: "Conflict search", detail: "Client and party names are searched across the firm's records." },
-    { title: "Decision", detail: "The principal decides, and the reason is recorded." },
-    { title: "Matter opened", detail: "It opens with its number, team, folders and first tasks." },
+    { id: "captured", lane: "person", title: "Captured", detail: "The enquiry is pasted in exactly as it arrived." },
+    { id: "reviewed", lane: "software", title: "Reviewed", detail: "Names, dates and gaps are picked out for a person to confirm." },
+    { id: "conflict", lane: "software", title: "Conflict search", detail: "Client and party names are searched across the firm's records." },
+    { id: "decision", lane: "person", title: "Decision", detail: "The principal decides, and the reason is recorded." },
+    { id: "opened", lane: "software", title: "Matter opened", detail: "It opens with its number, team, folders and first tasks." },
   ],
   /** Obviously sample data, for the illustration only. */
-  sample: { client: "Sample client", company: "Example Trading Sdn Bhd", matter: "MAT-0001" },
+  sample: {
+    client: "Sample client",
+    company: "Example Trading Sdn Bhd",
+    counterparty: "Sample Holdings Sdn Bhd",
+    date: "3 March",
+    enquiry: "Good morning. We are Example Trading Sdn Bhd. Our landlord, Sample Holdings Sdn Bhd, served a notice on 3 March. Can you act for us?",
+    gap: "Reply deadline not given",
+    matter: "SAMPLE-0001",
+    principal: "Sample principal",
+    folders: "Sample client / Tenancy",
+    task: "Send engagement letter",
+    reason: "Sample reason, recorded with the decision.",
+    register: "Searched against a sample register",
+  },
+  /** The small words on the drawn sheets. */
+  words: {
+    asReceived: "Sample enquiry, as received",
+    toConfirm: "Picked out. To confirm",
+    search: "Conflict search",
+    decision: "Decision of the principal",
+    opened: "Matter opened",
+    name: "Name",
+    date: "Date",
+    gap: "Gap",
+    noMatch: "No match",
+    accept: "Accept",
+    decline: "Decline",
+    reason: "Reason",
+    team: "Team",
+    folders: "Folders",
+    tasks: "Tasks",
+  },
   plainly: "It has not had an independent security review. No real client data goes into it until it has passed one.",
+  standingHeading: "Where it stands",
+  plainlyHeading: "Plainly",
+  more: { label: "What is built and what is planned", href: "/os" },
 } as const;
 
 export const essay = {
   kicker: "The independent lawyer",
   headline: "You know how to run a matter. Nobody taught you to run a practice.",
+  /** The same sentences, in two weights: the first heavy, the second light. */
+  headlineParts: ["You know how to run a matter.", "Nobody taught you to run a practice."],
   paragraphs: [
     // Lawgistics' own line from lawgistics.my/independent.
     "Going out on your own means becoming a marketer, an operations manager and an IT department overnight.",
@@ -246,10 +364,12 @@ export const essay = {
     "We think more Malaysian lawyers will choose to practise independently, in small firms they own. Our work is the structure underneath: the systems, the tools and the training that let a small practice run like a well-organised one.",
   ],
   closing: "Independent does not have to mean alone.",
+  closingLines: ["Independent does not", "have to mean alone."],
   signed: "Lawgistics",
 } as const;
 
 export const closing = {
   headline: "Tell us how your practice runs today.",
+  headlineLines: ["Tell us how", "your practice", "runs today."],
   body: "A short form, about three minutes. We reply within one business day. If the pilot is not right for you, we will say so.",
 } as const;

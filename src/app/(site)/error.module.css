@@ -1,0 +1,85 @@
+/*
+ * The error screen inside the public layout, so the header and footer are still around it. A broken route,
+ * a calm line of explanation, and a button to try again. Scoped under .lgx like the other public styles.
+ */
+
+:global(.lgx) .hero {
+  padding: var(--s-7) 0 var(--s-10);
+}
+
+:global(.lgx) .kicker {
+  margin: 0 0 var(--s-5);
+}
+
+:global(.lgx) .title {
+  margin: 0 0 0 -0.02em;
+  font-size: clamp(2.2rem, 10.6cqi, 4.5rem);
+}
+
+:global(.lgx) .lede {
+  max-width: 36rem;
+  margin: var(--s-5) 0 0;
+  font-size: 1.1875rem;
+  line-height: 1.45;
+}
+
+:global(.lgx) .lede a {
+  text-underline-offset: 4px;
+}
+
+:global(.lgx) .actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-3) var(--s-6);
+  margin-top: var(--s-6);
+}
+
+/* The route is solid, then breaks, then carries on dotted: what was here has been interrupted. */
+:global(.lgx) .plan {
+  width: 100%;
+  height: auto;
+  margin-top: var(--s-8);
+  overflow: visible;
+}
+
+:global(.lgx) .solid {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 3;
+}
+
+:global(.lgx) .dotted {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.5;
+  stroke-dasharray: 2 6;
+  stroke-linecap: round;
+}
+
+:global(.lgx) .tick {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2;
+}
+
+:global(.lgx) .station {
+  fill: var(--paper);
+  stroke: var(--ink);
+  stroke-width: 2;
+}
+
+@media (min-width: 45rem) {
+  :global(.lgx) .hero {
+    padding: var(--s-8) 0 var(--s-10);
+  }
+
+  :global(.lgx) .title {
+    font-size: clamp(3rem, 8.2cqi, 8.2rem);
+  }
+
+  :global(.lgx) .lede {
+    margin-top: var(--s-6);
+    font-size: 1.3125rem;
+  }
+}

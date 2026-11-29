@@ -1,0 +1,81 @@
+.fee {
+  --pad: var(--s-9);
+  --pad-sm: var(--s-8);
+}
+
+.fee .statement {
+  max-width: 24em;
+  margin-top: var(--s-5);
+  font-family: var(--f-display);
+  font-size: clamp(1.625rem, 3.7cqi, 3.5rem);
+  font-stretch: var(--wide);
+  font-weight: 700;
+  letter-spacing: var(--track-display);
+  line-height: 1.04;
+}
+
+/* Two short notes and the one action, hung from a single rule under the statement. */
+.fee .notes {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: var(--gutter);
+  align-items: start;
+  margin-top: var(--s-8);
+  padding-top: var(--s-5);
+  border-top: 2px solid var(--ink);
+}
+
+.fee .note {
+  grid-column: span 4;
+}
+
+.fee .noteText {
+  max-width: 24rem;
+  margin-top: var(--s-3);
+  color: var(--ink-2);
+  font-size: var(--t-body);
+  line-height: 1.55;
+}
+
+.fee .action {
+  grid-column: 10 / 13;
+  align-self: end;
+}
+
+.fee .action :global(.lg-btn) {
+  width: 100%;
+}
+
+@media (max-width: 62rem) {
+  .fee .note {
+    grid-column: span 6;
+  }
+
+  .fee .action {
+    grid-column: 1 / -1;
+    margin-top: var(--s-6);
+  }
+
+  .fee .action :global(.lg-btn) {
+    width: auto;
+  }
+}
+
+@media (max-width: 40rem) {
+  .fee .notes {
+    display: block;
+    margin-top: var(--s-6);
+  }
+
+  .fee .note + .note {
+    margin-top: var(--s-5);
+  }
+
+  .fee .action {
+    margin-top: var(--s-6);
+  }
+
+  .fee .action :global(.lg-btn) {
+    width: 100%;
+  }
+}

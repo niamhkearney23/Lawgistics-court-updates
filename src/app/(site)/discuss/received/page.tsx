@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { cache } from "react";
-import { PageHero, SectionHead } from "@/components/blocks";
 import { site } from "@/content/site";
 import { wasRecentlyReceived } from "@/lib/intake";
 import { NextSteps } from "../next-steps";
@@ -41,61 +40,80 @@ export default async function ReceivedPage(props: PageProps<"/discuss/received">
 
   if (!found) {
     return (
-      <PageHero
-        eyebrow="Enquiry reference"
-        title="We could not find an enquiry with that reference"
-        lede={
-          <>
+      <section className={`${styles.hero} ${styles.missing}`} data-section="hero" aria-labelledby="received-title">
+        <div className={`lg-wrap ${styles.heroIn}`}>
+          <p className={`lg-label ${styles.kicker}`}>Enquiry reference</p>
+          <h1 id="received-title" className={`lg-display ${styles.title} ${styles.titleQuiet}`}>
+            We could not find an enquiry
+          </h1>
+          <p className={styles.lede}>
             This page confirms an enquiry for one day after it is sent, using the reference in its address. If you are not sure yours reached us,
             email <a href={`mailto:${site.contactEmail}`}>{site.contactEmail}</a> and we will pick it up from there.
-          </>
-        }
-        actions={
-          <>
-            <Link href="/discuss" className="button">
+          </p>
+          <div className={styles.actions}>
+            <Link href="/discuss" className="lg-btn" data-cta="enquiry">
               Go to the enquiry form
             </Link>
-            <Link href="/" className={`arrow-link ${styles.tapLink}`}>
+            <Link href="/" className="lg-link">
               Back to the home page
             </Link>
-          </>
-        }
-      />
+          </div>
+        </div>
+      </section>
     );
   }
 
   return (
     <>
-      <PageHero
-        eyebrow="Enquiry received"
-        title="We have your enquiry"
-        lede="It is safely saved. There is nothing more you need to do for now."
-        aside={
-          <>
-            <p className={styles.referenceLabel}>Your reference</p>
-            <p className={`numeric ${styles.reference}`}>{reference}</p>
-            <p className={`small muted ${styles.referenceNote}`}>Keep this. Quote it if you write to us about this enquiry.</p>
-          </>
-        }
-      />
+      <section className={`${styles.hero} ${styles.received}`} data-section="hero" aria-labelledby="received-title">
+        <div className={`lg-wrap ${styles.heroIn}`}>
+          <p className={`lg-label ${styles.kicker}`}>
+            <span className="lg-swatch lg-swatch--live" aria-hidden="true" />
+            Enquiry received
+          </p>
+          <h1 id="received-title" className={`lg-display ${styles.receivedTitle}`}>
+            We have your enquiry
+          </h1>
+          <p className={`${styles.lede} ${styles.receivedLede}`}>It is safely saved. There is nothing more you need to do for now.</p>
+        </div>
+      </section>
 
-      <section className="section section--tight section--paper" aria-labelledby="next-title">
-        <div className="wrap spread">
-          <SectionHead eyebrow="From here" title="What happens next" id="next-title" />
-          <div className="stack">
-            <NextSteps />
-            <p className="measure">
+      <section className={styles.plate} data-section="reference" aria-labelledby="reference-title">
+        <div className="lg-wrap">
+          <div className={styles.plateIn}>
+            <h2 id="reference-title" className={`lg-label ${styles.plateLabel}`}>
+              Your reference
+            </h2>
+            <p className={styles.refValue}>{reference}</p>
+            <p className={styles.plateNote}>Keep this. Quote it if you write to us about this enquiry.</p>
+          </div>
+        </div>
+      </section>
+
+      <section className={styles.after} data-section="next" aria-labelledby="next-title">
+        <div className="lg-wrap">
+          <h2 id="next-title" className={`lg-display ${styles.afterTitle}`}>
+            What happens next
+          </h2>
+          <NextSteps variant="across" sent />
+        </div>
+      </section>
+
+      <section className={styles.closing} data-section="contact" aria-label="Adding to your enquiry">
+        <div className="lg-wrap">
+          <div className={styles.closingIn}>
+            <p className={styles.closingText}>
               To add something or correct a detail, email <a href={`mailto:${site.contactEmail}`}>{site.contactEmail}</a> and quote{" "}
-              <span className="numeric">{reference}</span>.
+              <span className={styles.reference}>{reference}</span>.
             </p>
-            <p className={styles.links}>
-              <Link href="/pilot" className={`arrow-link ${styles.tapLink}`}>
+            <div className={styles.links}>
+              <Link href="/pilot" className="lg-link">
                 Read what the pilot covers
               </Link>
-              <Link href="/" className={`arrow-link ${styles.tapLink}`}>
+              <Link href="/" className="lg-link">
                 Back to the home page
               </Link>
-            </p>
+            </div>
           </div>
         </div>
       </section>

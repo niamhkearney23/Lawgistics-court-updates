@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { PageHero, blockStyles } from "@/components/blocks";
 import { Placeholder } from "@/components/placeholder";
 import { confirmed } from "@/content/launch";
 import { noticeSections, privacy } from "@/content/privacy";
@@ -19,69 +18,83 @@ export default function PrivacyPage() {
   // Both come from the content files, so the reminder below disappears on its own once each is settled.
   const reviewed: boolean = confirmed.privacyNoticeReviewed;
   const entityKnown = Boolean(site.legalEntity);
+  const showReminder = process.env.NODE_ENV !== "production" && !(reviewed && entityKnown);
 
   return (
     <>
-      <PageHero
-        eyebrow="Personal data"
-        title="Privacy notice"
-        lede="What this site collects when you send an enquiry, what we use it for, and how to see, correct or delete it."
-        aside={
-          <div className="stack">
-            <dl className="spec">
-              <div>
-                <dt>Last updated</dt>
-                <dd>{privacy.lastUpdated}</dd>
-              </div>
-              <div>
-                <dt>Version</dt>
-                <dd>{privacy.version}</dd>
-              </div>
-            </dl>
-            {reviewed && entityKnown ? null : (
-              <Placeholder title="legal review">
-                {reviewed ? null : (
-                  <>
-                    This notice is a draft. It has not been legally reviewed, and it must be reviewed by a Malaysian lawyer before launch (see
-                    src/content/privacy.ts).{" "}
-                  </>
-                )}
-                {entityKnown ? null : (
-                  <>
-                    The registered business name is not yet set, so the notice describes the operator instead of naming it. Add the name in
-                    src/content/site.ts.
-                  </>
-                )}
-              </Placeholder>
+      {showReminder ? (
+        <div className={`lg-wrap ${styles.reviewNote}`}>
+          <Placeholder title="legal review">
+            {reviewed ? null : (
+              <>
+                This notice is a draft. It has not been legally reviewed, and it must be reviewed by a Malaysian lawyer before launch (see
+                src/content/privacy.ts).{" "}
+              </>
             )}
-          </div>
-        }
-      />
+            {entityKnown ? null : (
+              <>
+                The registered business name is not yet set, so the notice describes the operator instead of naming it. Add the name in
+                src/content/site.ts.
+              </>
+            )}
+          </Placeholder>
+        </div>
+      ) : null}
 
-      <div className="section section--paper">
-        <div className="wrap spread">
-          <nav className={styles.contents} aria-labelledby="contents-title">
-            <h2 id="contents-title" className={blockStyles.asideTitle}>
+      <section className={styles.hero} data-section="hero" aria-labelledby="privacy-title">
+        <div className={`lg-wrap ${styles.heroIn}`}>
+          <p className={`lg-label ${styles.kicker}`}>Personal data</p>
+          <h1 id="privacy-title" className={`lg-display ${styles.title}`}>
+            Privacy notice
+          </h1>
+          <p className={styles.lede}>What this site collects when you send an enquiry, what we use it for, and how to see, correct or delete it.</p>
+          <dl className={styles.meta}>
+            <div>
+              <dt>Last updated</dt>
+              <dd>{privacy.lastUpdated}</dd>
+            </div>
+            <div>
+              <dt>Version</dt>
+              <dd className={styles.version}>{privacy.version}</dd>
+            </div>
+          </dl>
+        </div>
+      </section>
+
+      <div className={styles.doc} data-section="notice">
+        <div className={`lg-wrap ${styles.docIn}`}>
+          <nav className={styles.index} aria-labelledby="contents-title">
+            <h2 id="contents-title" className={`lg-label ${styles.indexTitle}`}>
               On this page
             </h2>
-            <ol className={styles.contentsList}>
-              {sections.map((section) => (
+            <ol className={styles.indexList}>
+              {sections.map((section, index) => (
                 <li key={section.id}>
-                  <a href={`#${section.id}`}>{section.heading}</a>
+                  <a href={`#${section.id}`}>
+                    <span className={styles.indexNo} aria-hidden="true">
+                      {index + 1}
+                    </span>
+                    {section.heading}
+                  </a>
                 </li>
               ))}
             </ol>
           </nav>
 
-          <div className={`measure ${styles.notice}`}>
-            {sections.map((section) => (
+          <div className={styles.body}>
+            {sections.map((section, index) => (
               <div key={section.id} className={styles.part}>
-                <h2 id={section.id}>{section.heading}</h2>
+                <h2 id={section.id} className={styles.partTitle}>
+                  <span className={styles.num} aria-hidden="true">
+                    {index + 1}
+                  </span>
+                  {section.heading}
+                </h2>
                 {section.paragraphs.map((paragraph) => (
                   <p key={paragraph}>{linkEmails(paragraph)}</p>
                 ))}
                 {section.items ? (
-                  <ul className="list">
+                  <ul className={styles.items}>
                     {section.items.map((item) => (
                       <li key={item}>{linkEmails(item)}</li>
                     ))}

@@ -1,5 +1,4 @@
 import Image from "next/image";
-import { blockStyles } from "@/components/blocks";
 import type { Activity, Person, Testimonial } from "@/content/proof";
 import styles from "./about.module.css";
 
@@ -12,7 +11,7 @@ export function PeopleList({ people }: { people: readonly Person[] }) {
   // If anyone has a photograph, every row keeps the photograph column so the names line up.
   const anyPhoto = people.some((person) => person.photo);
   return (
-    <ul className="ruled">
+    <ul className={styles.people}>
       {people.map((person) => (
         <li key={person.name} className={`${styles.person} ${anyPhoto ? styles.personSplit : ""}`}>
           {person.photo ? (
@@ -28,9 +27,9 @@ export function PeopleList({ people }: { people: readonly Person[] }) {
             <span className={styles.noPortrait} aria-hidden="true" />
           ) : null}
           <div className={styles.personText}>
-            <h3 className={blockStyles.rowLead}>{person.name}</h3>
-            <p className={styles.role}>{person.role}</p>
-            <p className={blockStyles.rowBody}>{person.bio}</p>
+            <h3 className={styles.personName}>{person.name}</h3>
+            <p className="lg-label">{person.role}</p>
+            <p className={styles.personBio}>{person.bio}</p>
           </div>
         </li>
       ))}
@@ -40,7 +39,7 @@ export function PeopleList({ people }: { people: readonly Person[] }) {
 
 export function Testimonials({ items }: { items: readonly Testimonial[] }) {
   return (
-    <ul className="ruled">
+    <ul className={styles.quotes}>
       {items.map((item) => (
         <li key={`${item.name}, ${item.firm}`}>
           <figure className={styles.quote}>
@@ -60,12 +59,12 @@ export function Testimonials({ items }: { items: readonly Testimonial[] }) {
 
 export function Activities({ items }: { items: readonly Activity[] }) {
   return (
-    <ul className={blockStyles.schedule}>
+    <ul className={styles.events}>
       {items.map((item) => (
-        <li key={`${item.title}, ${item.when}`} className={blockStyles.scheduleRow}>
-          <span className={blockStyles.scheduleWhen}>{item.when}</span>
-          <h3 className={blockStyles.scheduleTitle}>{item.title}</h3>
-          <p className={blockStyles.scheduleDetail}>{item.detail}</p>
+        <li key={`${item.title}, ${item.when}`} className={styles.event}>
+          <p className="lg-label">{item.when}</p>
+          <h3 className={styles.eventTitle}>{item.title}</h3>
+          <p className={styles.eventDetail}>{item.detail}</p>
         </li>
       ))}
     </ul>

@@ -23,12 +23,13 @@
   font-size: clamp(2.5rem, 8vw, 4.5rem);
   font-weight: 800;
   letter-spacing: -0.04em;
-  line-height: 0.9;
+  line-height: 1.05;
+  padding-bottom: 0.08em;
 }
 
 .line {
   max-width: 36ch;
-  margin-top: var(--s-5);
+  margin-top: var(--s-4);
   line-height: 1.5;
 }
 

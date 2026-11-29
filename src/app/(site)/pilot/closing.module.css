@@ -1,0 +1,152 @@
+.cta {
+  --pad: 0px;
+  --pad-sm: 0px;
+  --door: 104px;
+  --wall: 28px;
+  --btn: 72px;
+  --indent: 160px;
+  --top: var(--s-10);
+}
+
+/* The wall of the building, with a doorway at the left of it. */
+.cta .wall {
+  display: flex;
+  height: var(--wall);
+}
+
+.cta .door {
+  position: relative;
+  flex: none;
+  width: var(--door);
+}
+
+/* The leaf of the door, and the arc it sweeps. */
+.cta .door::before {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: 0;
+  height: var(--door);
+  border-left: 2px solid var(--ink);
+}
+
+.cta .door::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: 0;
+  width: var(--door);
+  height: var(--door);
+  border-right: 1px solid var(--ink);
+  border-bottom: 1px solid var(--ink);
+  border-bottom-right-radius: 100%;
+}
+
+.cta .bar {
+  flex: 1;
+  background: var(--ink);
+}
+
+.cta .in {
+  padding-block: var(--top) var(--s-10);
+}
+
+.cta .run {
+  position: relative;
+  padding-left: var(--indent);
+}
+
+/* The route comes through the door, runs down beside the words, and turns into the button. */
+.cta .route {
+  position: absolute;
+  top: calc(-1 * var(--top));
+  bottom: calc(var(--btn) / 2 - 1.5px);
+  left: calc(var(--door) / 2 - 1.5px);
+  width: calc(var(--indent) - var(--door) / 2 + 1.5px);
+  border-bottom: 3px solid var(--accent);
+  border-left: 3px solid var(--accent);
+}
+
+.cta .route::before {
+  content: "";
+  position: absolute;
+  top: -1px;
+  left: -9px;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.cta .title {
+  max-width: 11em;
+  margin-left: -0.02em;
+  font-family: var(--f-display);
+  font-size: clamp(2.5rem, 7.8cqi, 7.75rem);
+  font-stretch: var(--wide);
+  font-weight: 700;
+  letter-spacing: var(--track-display);
+  line-height: 0.9;
+}
+
+.cta .body {
+  max-width: 31rem;
+  margin-top: var(--s-7);
+  font-size: var(--t-lead);
+  line-height: 1.5;
+}
+
+.cta .action {
+  display: flex;
+  margin-top: var(--s-7);
+}
+
+.cta .action .button {
+  min-width: 380px;
+  justify-content: space-between;
+}
+
+.cta .action .button::after {
+  content: "";
+  width: 10px;
+  height: 10px;
+  border-top: 2px solid currentColor;
+  border-right: 2px solid currentColor;
+  transform: rotate(45deg);
+}
+
+@media (max-width: 40rem) {
+  .cta {
+    --door: 72px;
+    --wall: 22px;
+    --btn: 64px;
+    --indent: 64px;
+    --top: var(--s-9);
+  }
+
+  .cta .in {
+    padding-bottom: var(--s-9);
+  }
+
+  .cta .title {
+    font-size: clamp(2.25rem, 11.6cqi, 4rem);
+  }
+
+  .cta .body {
+    margin-top: var(--s-6);
+    font-size: 1.0625rem;
+  }
+
+  .cta .action {
+    margin-top: var(--s-6);
+  }
+
+  .cta .action .button {
+    width: 100%;
+    min-width: 0;
+    min-height: var(--btn);
+    padding-inline: var(--s-5);
+    font-size: 1rem;
+  }
+
+}

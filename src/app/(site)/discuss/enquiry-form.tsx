@@ -52,6 +52,9 @@ const QUESTIONS = [
   { key: "consent", target: "enquiry-consent" },
 ] as const;
 
+/** How many parts the form is drawn in, for "Part 1 of 5". */
+const PARTS = 5;
+
 /** The parts of the page's own address that say where a visitor came from. */
 const SOURCE_KEYS = ["utm_source", "utm_medium", "utm_campaign", "from"] as const;
 const SOURCE_DETAIL_MAX = 200;
@@ -113,8 +116,8 @@ function jumpTo(event: MouseEvent<HTMLAnchorElement>, id: string) {
 function FieldError({ id, message }: { id: string; message: string | undefined }) {
   if (!message) return null;
   return (
-    <p className="error" id={id}>
-      <span className="visually-hidden">Error: </span>
+    <p className={styles.error} id={id}>
+      <span className="lg-vh">Error: </span>
       {message}
     </p>
   );
@@ -130,25 +133,36 @@ type TextFieldProps = Omit<ComponentPropsWithoutRef<"input">, "id" | "className"
 
 function TextField({ id, label, optional, hint, error, ...input }: TextFieldProps) {
   return (
-    <div className="field" data-question>
-      <label htmlFor={id}>
+    <div className={`${styles.field} ${styles.question}`} data-question>
+      <label htmlFor={id} className={styles.label}>
         {label}
-        {optional ? <span className="optional"> (optional)</span> : null}
+        {optional ? <span className={styles.optional}> (optional)</span> : null}
       </label>
       {hint ? (
-        <p className="hint" id={`${id}-hint`}>
+        <p className={styles.hint} id={`${id}-hint`}>
           {hint}
         </p>
       ) : null}
       <input
         id={id}
-        className="input"
+        className={styles.input}
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy(hint && `${id}-hint`, error && `${id}-error`)}
         {...input}
       />
       <FieldError id={`${id}-error`} message={error} />
     </div>
+  );
+}
+
+/** One drawn option: the real input covers the whole row, and the box beside the text shows the state. */
+function Choice({ kind, children, ...input }: { kind: "radio" | "checkbox"; children: ReactNode } & Omit<ComponentPropsWithoutRef<"input">, "type" | "className">) {
+  return (
+    <label className={`${styles.choice} ${kind === "radio" ? styles.radio : styles.check}`}>
+      <input type={kind} {...input} />
+      <span className={styles.box} aria-hidden="true" />
+      <span className={styles.choiceText}>{children}</span>
+    </label>
   );
 }
 
@@ -168,25 +182,43 @@ function RadioGroup({
   const id = `enquiry-${name}`;
   return (
     <fieldset
-      className={`field ${styles.group}`}
+      className={`${styles.fieldset} ${styles.question}`}
       data-question
       role="radiogroup"
       aria-labelledby={`${id}-legend`}
       aria-required="true"
       aria-invalid={error ? true : undefined}
-      aria-describedby={describedBy(error && `${id}-error`)}
+      aria-describedby={describedBy(`${id}-hint`, error && `${id}-error`)}
     >
       <legend id={`${id}-legend`}>{legend}</legend>
-      <div className={styles.choices}>
+      <p className={styles.hint} id={`${id}-hint`}>
+        Choose one.
+      </p>
+      <div className={`${styles.choices} ${error ? styles.choicesInvalid : ""}`}>
         {options.map((option, index) => (
-          <label key={option.id} className="choice">
-            <input type="radio" id={`${id}-${index}`} name={name} value={option.id} required defaultChecked={chosen === option.id} />
-            <span>{option.label}</span>
-          </label>
+          <Choice key={option.id} kind="radio" id={`${id}-${index}`} name={name} value={option.id} required defaultChecked={chosen === option.id}>
+            {option.label}
+          </Choice>
         ))}
       </div>
       <FieldError id={`${id}-error`} message={error} />
     </fieldset>
+  );
+}
+
+/** One part of the form: a label in the margin on a wide screen, above the questions on a narrow one. */
+function Part({ number, title, note, children }: { number: number; title: string; note?: string; children: ReactNode }) {
+  return (
+    <div className={styles.group}>
+      <div className={styles.groupHead}>
+        <p className={`lg-label ${styles.groupNo}`}>
+          Part {number} of {PARTS}
+        </p>
+        <h2 className={styles.groupTitle}>{title}</h2>
+        {note ? <p className={styles.groupNote}>{note}</p> : null}
+      </div>
+      <div className={styles.groupBody}>{children}</div>
+    </div>
   );
 }
 
@@ -249,7 +281,7 @@ function EnquiryFields({
       */}
       <div key={state.attempt} className={styles.fields}>
         {state.status !== "idle" ? (
-          <div ref={noticeRef} className={`notice notice--error ${styles.problem}`} role="alert" tabIndex={-1}>
+          <div ref={noticeRef} className={styles.problem} role="alert" tabIndex={-1}>
             <p className={styles.problemTitle}>{withContactLink(state.message)}</p>
             {problems.length > 0 ? (
               <ul className={styles.problemList}>
@@ -269,162 +301,174 @@ function EnquiryFields({
           </div>
         ) : null}
 
-        <p className="small muted">Every question is required unless it says optional.</p>
+        <p className={styles.required}>Every question is required unless it says optional.</p>
 
-        <TextField
-          id="enquiry-name"
-          name="name"
-          label="Your name"
-          autoComplete="name"
-          autoCapitalize="words"
-          required
-          maxLength={limits.name}
-          defaultValue={values.name}
-          error={errors.name}
-        />
-
-        <TextField
-          id="enquiry-firmName"
-          name="firmName"
-          label="Firm, or the name you plan to practise under"
-          autoComplete="organization"
-          required
-          maxLength={limits.firmName}
-          defaultValue={values.firmName}
-          error={errors.firmName}
-        />
-
-        <TextField
-          id="enquiry-email"
-          name="email"
-          type="email"
-          label="Work email"
-          hint="We reply to this address. A personal address is fine if you have not opened yet."
-          autoComplete="email"
-          inputMode="email"
-          autoCapitalize="none"
-          spellCheck={false}
-          required
-          maxLength={limits.email}
-          defaultValue={values.email}
-          error={errors.email}
-        />
-
-        <TextField
-          id="enquiry-phone"
-          name="phone"
-          type="tel"
-          label="Phone or WhatsApp"
-          optional
-          autoComplete="tel"
-          maxLength={limits.phone}
-          defaultValue={values.phone}
-          error={errors.phone}
-        />
-
-        {/* Out of sight and out of the tab order and the accessibility tree. Only a program fills it in. */}
-        <div className="visually-hidden" aria-hidden="true">
-          <label htmlFor="enquiry-leave-empty">If you are a person, leave this field empty</label>
-          <input type="text" id="enquiry-leave-empty" name={honeypotField} tabIndex={-1} autoComplete="off" />
-        </div>
-
-        <RadioGroup name="teamSize" legend="How many people are in the practice?" options={TEAM_SIZES} chosen={values.teamSize} error={errors.teamSize} />
-
-        <fieldset
-          className={`field ${styles.group}`}
-          data-question
-          aria-describedby={describedBy("enquiry-tools-hint", errors.tools && "enquiry-tools-error")}
-        >
-          <legend>
-            What do you use day to day?<span className="optional"> (optional)</span>
-          </legend>
-          <p className="hint" id="enquiry-tools-hint">
-            Tick any that apply.
-          </p>
-          <div className={`${styles.choices} ${styles.choicesColumns}`}>
-            {TOOL_OPTIONS.map((option, index) => (
-              <label key={option.id} className="choice">
-                <input type="checkbox" id={`enquiry-tools-${index}`} name="tools" value={option.id} defaultChecked={values.tools.includes(option.id)} />
-                <span>{option.label}</span>
-              </label>
-            ))}
-          </div>
-          <FieldError id="enquiry-tools-error" message={errors.tools} />
-          <div className={styles.other}>
-            <TextField
-              id="enquiry-toolsOther"
-              name="toolsOther"
-              label="Anything else, such as the name of a practice system"
-              optional
-              autoComplete="off"
-              maxLength={limits.toolsOther}
-              defaultValue={values.toolsOther}
-              error={errors.toolsOther}
-            />
-          </div>
-        </fieldset>
-
-        <div className="field" data-question>
-          <label htmlFor="enquiry-mainProblem">What is the main thing you want fixed?</label>
-          <p className="hint" id="enquiry-mainProblem-hint">
-            A sentence or two is enough. For example: enquiries come in on three people&rsquo;s phones and we only find out when the client chases.
-          </p>
-          <textarea
-            id="enquiry-mainProblem"
-            name="mainProblem"
-            className="textarea"
-            rows={6}
+        <Part number={1} title="About you" note="So that we know who we are replying to.">
+          <TextField
+            id="enquiry-name"
+            name="name"
+            label="Your name"
+            autoComplete="name"
+            autoCapitalize="words"
             required
-            maxLength={limits.mainProblem}
-            defaultValue={values.mainProblem}
-            // Tabbing into a text box at the foot of the screen, a browser shows only its first line.
-            // Bring the whole box, and its focus outline, into view.
-            onKeyUp={(event) => {
-              if (event.key === "Tab") event.currentTarget.scrollIntoView({ block: "nearest" });
-            }}
-            aria-invalid={errors.mainProblem ? true : undefined}
-            aria-describedby={describedBy("enquiry-mainProblem-hint", errors.mainProblem && "enquiry-mainProblem-error")}
+            maxLength={limits.name}
+            defaultValue={values.name}
+            error={errors.name}
           />
-          <FieldError id="enquiry-mainProblem-error" message={errors.mainProblem} />
-        </div>
 
-        <RadioGroup name="timing" legend="When would you want to start?" options={TIMINGS} chosen={values.timing} error={errors.timing} />
+          <TextField
+            id="enquiry-firmName"
+            name="firmName"
+            label="Firm, or the name you plan to practise under"
+            autoComplete="organization"
+            required
+            maxLength={limits.firmName}
+            defaultValue={values.firmName}
+            error={errors.firmName}
+          />
 
-        <div className={styles.consent} data-question>
-          <label className="choice" htmlFor="enquiry-consent">
-            <input
-              type="checkbox"
-              id="enquiry-consent"
-              name="consent"
-              value="yes"
+          <TextField
+            id="enquiry-email"
+            name="email"
+            type="email"
+            label="Work email"
+            hint="We reply to this address. A personal address is fine if you have not opened yet."
+            autoComplete="email"
+            inputMode="email"
+            autoCapitalize="none"
+            spellCheck={false}
+            required
+            maxLength={limits.email}
+            defaultValue={values.email}
+            error={errors.email}
+          />
+
+          <TextField
+            id="enquiry-phone"
+            name="phone"
+            type="tel"
+            label="Phone or WhatsApp"
+            optional
+            autoComplete="tel"
+            maxLength={limits.phone}
+            defaultValue={values.phone}
+            error={errors.phone}
+          />
+
+          {/* Out of sight and out of the tab order and the accessibility tree. Only a program fills it in. */}
+          <div className="lg-vh" aria-hidden="true">
+            <label htmlFor="enquiry-leave-empty">If you are a person, leave this field empty</label>
+            <input type="text" id="enquiry-leave-empty" name={honeypotField} tabIndex={-1} autoComplete="off" />
+          </div>
+        </Part>
+
+        <Part number={2} title="Your practice" note="Its size, and what it runs on today.">
+          <RadioGroup name="teamSize" legend="How many people are in the practice?" options={TEAM_SIZES} chosen={values.teamSize} error={errors.teamSize} />
+
+          <fieldset
+            className={`${styles.fieldset} ${styles.question}`}
+            data-question
+            aria-describedby={describedBy("enquiry-tools-hint", errors.tools && "enquiry-tools-error")}
+          >
+            <legend>
+              What do you use day to day?<span className={styles.optional}> (optional)</span>
+            </legend>
+            <p className={styles.hint} id="enquiry-tools-hint">
+              Tick any that apply.
+            </p>
+            <div className={`${styles.choices} ${styles.choicesTwo} ${errors.tools ? styles.choicesInvalid : ""}`}>
+              {TOOL_OPTIONS.map((option, index) => (
+                <Choice key={option.id} kind="checkbox" id={`enquiry-tools-${index}`} name="tools" value={option.id} defaultChecked={values.tools.includes(option.id)}>
+                  {option.label}
+                </Choice>
+              ))}
+            </div>
+            <FieldError id="enquiry-tools-error" message={errors.tools} />
+            <div className={styles.other}>
+              <TextField
+                id="enquiry-toolsOther"
+                name="toolsOther"
+                label="Anything else, such as the name of a practice system"
+                optional
+                autoComplete="off"
+                maxLength={limits.toolsOther}
+                defaultValue={values.toolsOther}
+                error={errors.toolsOther}
+              />
+            </div>
+          </fieldset>
+        </Part>
+
+        <Part number={3} title="The problem" note="The one thing you would fix first.">
+          <div className={`${styles.field} ${styles.question}`} data-question>
+            <label htmlFor="enquiry-mainProblem" className={styles.label}>
+              What is the main thing you want fixed?
+            </label>
+            <p className={styles.hint} id="enquiry-mainProblem-hint">
+              A sentence or two is enough. For example: enquiries come in on three people&rsquo;s phones and we only find out when the client chases.
+            </p>
+            <textarea
+              id="enquiry-mainProblem"
+              name="mainProblem"
+              className={styles.textarea}
+              rows={6}
               required
-              defaultChecked={values.consent === "yes"}
-              aria-invalid={errors.consent ? true : undefined}
-              aria-describedby={describedBy(errors.consent && "enquiry-consent-error")}
+              maxLength={limits.mainProblem}
+              defaultValue={values.mainProblem}
+              // Tabbing into a text box at the foot of the screen, a browser shows only its first line.
+              // Bring the whole box, and its focus outline, into view.
+              onKeyUp={(event) => {
+                if (event.key === "Tab") event.currentTarget.scrollIntoView({ block: "nearest" });
+              }}
+              aria-invalid={errors.mainProblem ? true : undefined}
+              aria-describedby={describedBy("enquiry-mainProblem-hint", errors.mainProblem && "enquiry-mainProblem-error")}
             />
-            <span>{consentWording}</span>
-          </label>
-          <FieldError id="enquiry-consent-error" message={errors.consent} />
-          {/*
-            A plain link, not next/link, on purpose. A full page load lets the browser's Back button bring the
-            form back with everything that was typed; a client-side navigation would rebuild it empty.
-          */}
-          <p>
-            <a href="/privacy" className={styles.privacyLink}>
-              Read the privacy notice
-            </a>
-          </p>
-        </div>
-      </div>
+            <FieldError id="enquiry-mainProblem-error" message={errors.mainProblem} />
+          </div>
+        </Part>
 
-      <div className={styles.send}>
-        <button type="submit" className="button" disabled={pending} aria-disabled={pending ? true : undefined}>
-          {pending ? "Sending" : "Send enquiry"}
-        </button>
-        <span className="visually-hidden" role="status">
-          {pending ? "Sending your enquiry." : ""}
-        </span>
-        <p className="hint">We reply {site.replyPromise}. Sending this form does not add you to a mailing list.</p>
+        <Part number={4} title="Timing" note="When you would want to begin.">
+          <RadioGroup name="timing" legend="When would you want to start?" options={TIMINGS} chosen={values.timing} error={errors.timing} />
+        </Part>
+
+        <Part number={5} title="Consent" note="The notice says what we keep, for how long, and how to have it deleted.">
+          <div className={`${styles.consent} ${styles.question}`} data-question>
+            <label className={`${styles.consentChoice} ${styles.check} ${errors.consent ? styles.consentInvalid : ""}`} htmlFor="enquiry-consent">
+              <input
+                type="checkbox"
+                id="enquiry-consent"
+                name="consent"
+                value="yes"
+                required
+                defaultChecked={values.consent === "yes"}
+                aria-invalid={errors.consent ? true : undefined}
+                aria-describedby={describedBy(errors.consent && "enquiry-consent-error")}
+              />
+              <span className={styles.box} aria-hidden="true" />
+              <span className={styles.choiceText}>{consentWording}</span>
+            </label>
+            <FieldError id="enquiry-consent-error" message={errors.consent} />
+            {/*
+              A plain link, not next/link, on purpose. A full page load lets the browser's Back button bring the
+              form back with everything that was typed; a client-side navigation would rebuild it empty.
+            */}
+            <p>
+              <a href="/privacy" className={styles.privacyLink}>
+                Read the privacy notice
+              </a>
+            </p>
+          </div>
+
+          <div className={styles.send}>
+            <button type="submit" className={`lg-btn lg-btn--live lg-btn--large ${styles.submit}`} disabled={pending} aria-disabled={pending ? true : undefined}>
+              {pending ? "Sending" : "Send enquiry"}
+            </button>
+            <span className="lg-vh" role="status">
+              {pending ? "Sending your enquiry." : ""}
+            </span>
+            <p className={styles.sendNote}>We reply {site.replyPromise}. Sending this form does not add you to a mailing list.</p>
+          </div>
+        </Part>
       </div>
     </form>
   );

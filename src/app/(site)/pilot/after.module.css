@@ -1,0 +1,231 @@
+.after .head {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: var(--gutter);
+  row-gap: var(--s-5);
+  align-items: end;
+}
+
+.after .head h2 {
+  grid-column: 1 / 10;
+}
+
+.after .head p {
+  grid-column: 1 / 7;
+}
+
+/*
+ * Three routes leave one junction. The way in is the live route (the accent). The two routes that exist today
+ * leave in solid line; the one that ends in software still in development leaves dashed.
+ */
+.after .routes {
+  --from: clamp(14rem, 31cqi, 26rem);
+  --y: 1.65rem;
+  position: relative;
+  margin-top: var(--s-9);
+}
+
+/* Equal rows put the junction exactly level with the middle route. */
+.after .list {
+  display: grid;
+  grid-auto-rows: 1fr;
+  margin-left: var(--from);
+}
+
+.after .from {
+  position: absolute;
+  top: calc(100% / 3 + var(--y));
+  left: 0;
+  width: var(--from);
+  padding: var(--s-5) var(--s-6) 0 0;
+}
+
+/* The way in: the accent route arrives from the left edge and ends at a ring on the trunk. */
+.after .from::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: calc(-1 * var(--margin));
+  border-top: 3px solid var(--accent);
+}
+
+.after .from::after {
+  content: "";
+  position: absolute;
+  top: -9px;
+  right: -10px;
+  width: 21px;
+  height: 21px;
+  border: 3px solid var(--accent);
+  border-radius: 50%;
+  background: var(--white);
+}
+
+.after .junction {
+  margin-top: var(--s-2);
+  font-family: var(--f-display);
+  font-size: 1.5rem;
+  font-stretch: 118%;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.1;
+}
+
+.after .junctionText {
+  margin-top: var(--s-2);
+  color: var(--ink-2);
+  font-size: var(--t-small);
+  line-height: 1.5;
+}
+
+/* One route: a vertical stretch of the trunk, a branch across, and the words at the end of it. */
+.after .route {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 0 0 var(--s-6) calc(var(--s-9) + var(--s-5));
+}
+
+.after .route:last-child {
+  padding-bottom: 0;
+}
+
+.after .route::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  border-left: 3px solid var(--ink);
+}
+
+.after .route:first-child::before {
+  top: var(--y);
+}
+
+.after .route:last-child::before {
+  bottom: auto;
+  height: var(--y);
+}
+
+.after .dashed::before {
+  border-left-style: dashed;
+}
+
+/* The branch, and the dot where it ends. */
+.after .branch {
+  position: absolute;
+  top: var(--y);
+  left: 0;
+  width: calc(var(--s-9) + var(--s-5) - var(--s-5) - 2px);
+  border-top: 3px solid var(--ink);
+}
+
+.after .branch::after {
+  content: "";
+  position: absolute;
+  top: -8px;
+  right: -14px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--ink);
+}
+
+.after .dashed .branch {
+  border-top-style: dashed;
+}
+
+.after .dashed .branch::after {
+  border: 2px dashed var(--ink);
+  background: var(--white);
+}
+
+.after .routeTitle {
+  max-width: 14em;
+  margin-top: calc(var(--y) - 0.55em);
+  font-family: var(--f-display);
+  font-size: clamp(1.5rem, 3cqi, 2.75rem);
+  font-stretch: var(--wide);
+  font-weight: 700;
+  letter-spacing: var(--track-display);
+  line-height: 1;
+}
+
+.after .route :global(.lg-link),
+.after .route :global([class*="chip"]) {
+  margin-top: var(--s-3);
+}
+
+.after .routeText {
+  max-width: 34rem;
+  margin-top: var(--s-4);
+  color: var(--ink-2);
+  font-size: var(--t-body);
+  line-height: 1.55;
+}
+
+@media (max-width: 62rem) {
+  .after .head h2,
+.after .head p {
+    grid-column: 1 / -1;
+  }
+
+  .after .routes {
+    margin-top: var(--s-8);
+  }
+
+  .after .list {
+    display: block;
+    margin-left: 0;
+  }
+
+  /* Redrawn vertically: the way in comes down the left, meets the junction, and the routes continue below it. */
+  .after .from {
+    position: relative;
+    top: auto;
+    width: auto;
+    padding: 0 0 var(--s-7) calc(var(--s-6) - 2px);
+    border-left: 3px solid var(--accent);
+  }
+
+  .after .from::before {
+    content: none;
+  }
+
+  .after .from::after {
+    top: auto;
+    right: auto;
+    bottom: -9px;
+    left: -12px;
+  }
+
+  .after .route {
+    padding-left: var(--s-8);
+  }
+
+  .after .route:first-child::before {
+    top: 0;
+  }
+
+  .after .branch {
+    width: calc(var(--s-8) - var(--s-4));
+  }
+}
+
+@media (max-width: 40rem) {
+  .after .route {
+    padding-left: var(--s-7);
+    padding-bottom: var(--s-7);
+  }
+
+  .after .branch {
+    width: calc(var(--s-7) - var(--s-3));
+  }
+
+  .after .routeTitle {
+    font-size: 1.625rem;
+  }
+}

@@ -1,0 +1,250 @@
+.hero {
+  padding-block: var(--s-7) var(--s-9);
+  background: var(--paper);
+}
+
+.hero .topline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-3) var(--s-5);
+}
+
+/* The offer, stated at the size of a title sheet. "Operations Pilot" fills about nine tenths of the column. */
+.hero .title {
+  margin: var(--s-6) 0 0 -0.025em;
+  font-family: var(--f-display);
+  font-size: clamp(2.5rem, 10.3cqi, 9.75rem);
+  font-stretch: var(--wide);
+  font-weight: 700;
+  letter-spacing: var(--track-display);
+  line-height: 0.88;
+  text-wrap: wrap;
+}
+
+.hero .line {
+  display: block;
+}
+
+/* The scale bar. Alternate filled and open segments, as on a plan. */
+.hero .scale {
+  margin-top: var(--s-7);
+}
+
+.hero .brackets {
+  display: grid;
+  grid-template-columns: 2fr 4fr;
+}
+
+.hero .bracket {
+  position: relative;
+  padding-bottom: 20px;
+  color: var(--ink);
+  font-family: var(--f-mono);
+  font-size: var(--t-mono);
+  letter-spacing: var(--track-mono);
+  line-height: 1.2;
+  text-transform: uppercase;
+}
+
+/* The bracket: a line with a tick down at each end, pointing at the weeks it measures. */
+.hero .bracket::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: 6px;
+  left: 0;
+  height: 10px;
+  border: 1.5px solid var(--ink);
+  border-bottom: 0;
+}
+
+.hero .bracket.live::after {
+  border-top-width: 3px;
+  border-top-color: var(--accent);
+}
+
+.hero .bar {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  height: 16px;
+  border: 1.5px solid var(--ink);
+}
+
+.hero .seg {
+  display: block;
+}
+
+.hero .seg:nth-child(odd) {
+  background: var(--ink);
+}
+
+.hero .ticks {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  margin-top: var(--s-2);
+}
+
+.hero .ticks li {
+  color: var(--ink-3);
+  font-family: var(--f-mono);
+  font-size: var(--t-mono);
+  letter-spacing: var(--track-mono);
+  line-height: 1.3;
+  text-transform: uppercase;
+}
+
+.hero .deck {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: var(--gutter);
+  align-items: end;
+  margin-top: var(--s-8);
+}
+
+.hero .lede {
+  grid-column: 1 / 8;
+  max-width: 28em;
+  font-size: clamp(1.25rem, 2.1cqi, 1.875rem);
+  font-weight: 500;
+  letter-spacing: -0.012em;
+  line-height: 1.3;
+}
+
+.hero .actions {
+  grid-column: 9 / 13;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--s-1);
+}
+
+.hero .actions :global(.lg-btn) {
+  width: 100%;
+}
+
+/* The title block: who, how long, on what, and the basis of the fee. */
+.hero .block {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin-top: var(--s-8);
+  margin-bottom: 0;
+  border: 2px solid var(--ink);
+  background: var(--white);
+}
+
+.hero .cell {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+  min-width: 0;
+  padding: var(--s-5);
+}
+
+.hero .cell + .cell {
+  border-left: 1px solid var(--ink);
+}
+
+.hero .cell dd {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+}
+
+.hero .item {
+  display: block;
+  font-family: var(--f-display);
+  font-size: 1.25rem;
+  font-stretch: 112%;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  line-height: 1.2;
+}
+
+.hero .detail {
+  display: block;
+  color: var(--ink-2);
+  font-size: var(--t-small);
+  line-height: 1.4;
+}
+
+@media (max-width: 62rem) {
+  .hero .lede {
+    grid-column: 1 / -1;
+  }
+
+  .hero .actions {
+    grid-column: 1 / -1;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s-2) var(--s-5);
+    margin-top: var(--s-5);
+  }
+
+  .hero .actions :global(.lg-btn) {
+    width: auto;
+  }
+
+  .hero .block {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .hero .cell:nth-child(3) {
+    border-left: 0;
+  }
+
+  .hero .cell:nth-child(n + 3) {
+    border-top: 1px solid var(--ink);
+  }
+}
+
+@media (max-width: 40rem) {
+  .hero {
+    padding-top: var(--s-5);
+  }
+
+  .hero .title {
+    margin-top: var(--s-5);
+    font-size: clamp(2.4rem, 12.4cqi, 4.25rem);
+  }
+
+  .hero .line {
+    display: inline;
+  }
+
+  .hero .scale {
+    margin-top: var(--s-6);
+  }
+
+  .hero .word {
+    display: none;
+  }
+
+  .hero .bracket {
+    font-size: var(--t-mono);
+    letter-spacing: 0.03em;
+  }
+
+  .hero .deck {
+    margin-top: var(--s-6);
+  }
+
+  .hero .actions :global(.lg-btn) {
+    width: 100%;
+  }
+
+  .hero .block {
+    grid-template-columns: minmax(0, 1fr);
+    margin-top: var(--s-7);
+  }
+
+  .hero .cell + .cell {
+    border-left: 0;
+    border-top: 1px solid var(--ink);
+  }
+
+  .hero .cell {
+    padding: var(--s-4) var(--s-4) var(--s-5);
+  }
+}

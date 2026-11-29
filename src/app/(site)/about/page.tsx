@@ -1,21 +1,35 @@
 import type { Metadata } from "next";
-import { CtaBand, PageHero, SectionHead, blockStyles } from "@/components/blocks";
+import Link from "next/link";
 import { Placeholder } from "@/components/placeholder";
 import { StatusTag } from "@/components/status-tag";
+import { closing } from "@/content/home";
 import { about, activities, otherServices, people, testimonials } from "@/content/proof";
-import { site } from "@/content/site";
+import { primaryAction, site } from "@/content/site";
 import { Activities, PeopleList, Testimonials } from "./sections";
 import styles from "./about.module.css";
 
 export const metadata: Metadata = {
   title: "About",
   description:
-    "Who runs the Practice Operations Pilot: Lawgistics, a business in Malaysia that works for lawyers. It is not a law firm and does not give legal advice.",
+    "About Lawgistics: a business in Malaysia that helps lawyers establish, operate and grow their practices. It is not a law firm and does not give legal advice.",
   alternates: { canonical: "/about" },
 };
 
-const BANDS = ["position", "people", "clients", "services", "activities"] as const;
-type Band = (typeof BANDS)[number];
+/** Whole sentences, in order. The position statements are written as sentences, so each can stand on its own. */
+const sentences = (text: string) =>
+  text
+    .split(/(?<=\.)\s+/)
+    .map((sentence) => sentence.trim())
+    .filter(Boolean);
+
+/** The purpose, split where the means begin, so the statement can be set in two weights. */
+function splitPurpose(text: string): [string, string] {
+  const at = text.indexOf(" through ");
+  return at === -1 ? [text, ""] : [text.slice(0, at), text.slice(at + 1)];
+}
+
+/** The state of an outline: solid is available now, dashed is not yet, dotted is planned. */
+const RULE = { now: "ruleSolid", testing: "ruleDashed", planned: "ruleDotted" } as const;
 
 export default function AboutPage() {
   const hasPeople = people.length > 0;
@@ -23,61 +37,75 @@ export default function AboutPage() {
   const mainSiteHost = new URL(site.mainSiteUrl).host;
   const allOnMainSite = otherServices.every((service) => new URL(service.href).host === mainSiteHost);
 
-  // Sections alternate between paper and ivory, whichever of the optional ones are present.
-  const shown = BANDS.filter((name) => (name === "people" ? hasPeople : name === "activities" ? hasActivities : true));
-  const band = (name: Band) => (shown.indexOf(name) % 2 === 0 ? "section section--paper" : "section");
+  const [purposeLead, purposeMeans] = splitPurpose(about.purpose);
+
+  // "Lawgistics is not a law firm." leads. What follows is sorted into what the business is and what it is not.
+  const [notLawFirm = about.notALawFirm, ...rest] = [...sentences(about.notALawFirm), ...sentences(about.noShare)];
+  const negatives = rest.filter((sentence) => /\bnot\b/i.test(sentence));
+  const positives = rest.filter((sentence) => !/\bnot\b/i.test(sentence));
 
   return (
-    <>
-      <PageHero
-        eyebrow="About"
-        title="A business that works for lawyers"
-        lede={about.purpose}
-        aside={
-          <dl className="spec">
-            <div>
-              <dt>Based in</dt>
-              <dd>{site.country}</dd>
-            </div>
-            <div>
-              <dt>Contact</dt>
-              <dd>
-                <a href={`mailto:${site.contactEmail}`} className={styles.tap}>
-                  {site.contactEmail}
-                </a>
-              </dd>
-            </div>
-            <div>
-              <dt>Main site</dt>
-              <dd>
-                <a href={site.mainSiteUrl} rel="noopener" className={styles.tap}>
-                  {mainSiteHost}
-                </a>
-              </dd>
-            </div>
-          </dl>
-        }
-      />
+    <div className={styles.about}>
+      <section className={styles.hero} data-section="hero" aria-labelledby="about-title">
+        <div className="lg-wrap">
+          <p className="lg-label">About</p>
+          <h1 id="about-title" className={styles.purpose}>
+            <span>{purposeLead}</span> {purposeMeans ? <span className={styles.purposeMeans}>{purposeMeans}</span> : null}
+          </h1>
+          <p className={styles.signed}>
+            <span className={styles.signedRule} aria-hidden="true" />
+            {site.name}, {site.country}
+          </p>
+        </div>
+      </section>
 
-      <section className={band("position")} aria-labelledby="position-title">
-        <div className="wrap spread">
-          <SectionHead eyebrow="Where we stand" title="What Lawgistics is, and is not" id="position-title" />
-          <div className="stack measure">
-            <p className="lede">{about.notALawFirm}</p>
-            <p>{about.noShare}</p>
+      <section className={`${styles.sec} ${styles.position}`} data-section="position" aria-labelledby="about-position-title">
+        <div className="lg-wrap">
+          <p className="lg-label">Where we stand</p>
+          <h2 id="about-position-title" className={styles.positionTitle}>
+            {notLawFirm}
+          </h2>
+          <div className={styles.wall}>
+            <div className={styles.side}>
+              <h3 className={`lg-label ${styles.sideHead}`}>
+                <span className={styles.markIs} aria-hidden="true" />
+                What we are
+              </h3>
+              {positives.map((sentence) => (
+                <p key={sentence} className={styles.statement}>
+                  {sentence}
+                </p>
+              ))}
+            </div>
+            <div className={`${styles.side} ${styles.sideNot}`}>
+              <h3 className={`lg-label ${styles.sideHead}`}>
+                <svg className={styles.markNot} viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+                  <path d="M2 2L14 14M14 2L2 14" />
+                </svg>
+                What we are not
+              </h3>
+              {negatives.map((sentence) => (
+                <p key={sentence} className={styles.statement}>
+                  {sentence}
+                </p>
+              ))}
+            </div>
           </div>
         </div>
       </section>
 
       {hasPeople ? (
-        <section className={band("people")} aria-labelledby="people-title">
-          <div className="wrap spread">
-            <SectionHead eyebrow="People" title="The people you would work with" id="people-title" sticky />
+        <section className={`${styles.sec} ${styles.peopleSec}`} data-section="people" aria-labelledby="about-people-title">
+          <div className="lg-wrap">
+            <p className="lg-label">People</p>
+            <h2 id="about-people-title" className={styles.h2}>
+              The people you would work with
+            </h2>
             <PeopleList people={people} />
           </div>
         </section>
       ) : (
-        <div className={`wrap ${styles.pending}`}>
+        <div className={`lg-wrap ${styles.pending}`}>
           <Placeholder title="the people you would work with">
             No names, roles or photographs have been supplied, so this section is left out. Add the people who deliver the pilot, each with their
             consent, to <code>people</code> in src/content/proof.ts.
@@ -85,31 +113,44 @@ export default function AboutPage() {
         </div>
       )}
 
-      <section className={band("clients")} aria-labelledby="clients-title">
-        <div className="wrap spread">
-          <SectionHead eyebrow="Client stories" title="What clients say" id="clients-title" />
-          {testimonials.length > 0 ? <Testimonials items={testimonials} /> : <p className="muted measure">{about.noTestimonialsYet}</p>}
+      <section className={`${styles.sec} ${styles.clients}`} data-section="clients" aria-labelledby="about-clients-title">
+        <div className={`lg-wrap ${styles.clientsGrid}`}>
+          <div>
+            <p className="lg-label">Client stories</p>
+            <h2 id="about-clients-title" className={`${styles.h2} ${styles.h2Small}`}>
+              What clients say
+            </h2>
+          </div>
+          {testimonials.length > 0 ? <Testimonials items={testimonials} /> : <p className={styles.quiet}>{about.noTestimonialsYet}</p>}
         </div>
       </section>
 
-      <section className={band("services")} aria-labelledby="services-title">
-        <div className="wrap spread">
-          <SectionHead eyebrow="Also from Lawgistics" title="What else we run" id="services-title" sticky>
-            <p className="muted">Other things Lawgistics runs for the legal community. Each has its limits, and they are stated here.</p>
-            {allOnMainSite ? <p className="muted">The links go to our main site, {mainSiteHost}.</p> : null}
-          </SectionHead>
-          <ul className="ruled">
+      <section className={`${styles.sec} ${styles.services}`} data-section="services" aria-labelledby="about-services-title">
+        <div className="lg-wrap">
+          <div className={styles.servicesHead}>
+            <div>
+              <p className="lg-label">Also from Lawgistics</p>
+              <h2 id="about-services-title" className={styles.h2}>
+                What else we run
+              </h2>
+            </div>
+            <div className={styles.servicesNote}>
+              <p>Other things Lawgistics runs for the legal community. Each has its limits, and they are stated here.</p>
+              {allOnMainSite ? <p>The links go to our main site, {mainSiteHost}.</p> : null}
+            </div>
+          </div>
+          <ul className={styles.register}>
             {otherServices.map((service) => (
-              <li key={service.name} className={`${blockStyles.row} ${blockStyles.rowSplit}`}>
-                <div className={styles.rowHead}>
-                  <h3 className={blockStyles.rowLead}>
-                    <a href={service.href} rel="noopener" className={styles.tap}>
-                      {service.name}
-                    </a>
-                  </h3>
+              <li key={service.name} className={`${styles.entry} ${styles[RULE[service.status]]}`}>
+                <div className={styles.entryTag}>
                   <StatusTag status={service.status} label={service.label} />
                 </div>
-                <p className={blockStyles.rowBody}>{service.detail}</p>
+                <h3 className={styles.entryName}>
+                  <a href={service.href} rel="noopener" className={`lg-link ${styles.name}`}>
+                    {service.name}
+                  </a>
+                </h3>
+                <p className={styles.entryDetail}>{service.detail}</p>
               </li>
             ))}
           </ul>
@@ -117,14 +158,17 @@ export default function AboutPage() {
       </section>
 
       {hasActivities ? (
-        <section className={band("activities")} aria-labelledby="activities-title">
-          <div className="wrap spread">
-            <SectionHead eyebrow="Events" title="Training and community" id="activities-title" sticky />
+        <section className={`${styles.sec} ${styles.eventsSec}`} data-section="events" aria-labelledby="about-events-title">
+          <div className="lg-wrap">
+            <p className="lg-label">Events</p>
+            <h2 id="about-events-title" className={styles.h2}>
+              Training and community
+            </h2>
             <Activities items={activities} />
           </div>
         </section>
       ) : (
-        <div className={`wrap ${styles.pending}`}>
+        <div className={`lg-wrap ${styles.pending}`}>
           <Placeholder title="training and community">
             No event, workshop or community activity with a real date is recorded, so this section is left out. Add them to{" "}
             <code>activities</code> in src/content/proof.ts.
@@ -132,7 +176,44 @@ export default function AboutPage() {
         </div>
       )}
 
-      <CtaBand />
-    </>
+      <section className={`${styles.sec} ${styles.closing}`} data-section="closing" aria-labelledby="about-closing-title">
+        <div className="lg-wrap">
+          <h2 id="about-closing-title" className={styles.closingTitle}>
+            {closing.headline}
+          </h2>
+          <div className={styles.closingBody}>
+            <p>{closing.body}</p>
+            <div className={styles.action}>
+              <span className={styles.route} aria-hidden="true" />
+              <Link href={primaryAction.href} data-cta="enquiry" className="lg-btn lg-btn--live lg-btn--large">
+                {primaryAction.label}
+              </Link>
+            </div>
+          </div>
+          <dl className={styles.contact}>
+            <div>
+              <dt className="lg-label">Write to us</dt>
+              <dd>
+                <a href={`mailto:${site.contactEmail}`} className="lg-link">
+                  {site.contactEmail}
+                </a>
+              </dd>
+            </div>
+            <div>
+              <dt className="lg-label">Main site</dt>
+              <dd>
+                <a href={site.mainSiteUrl} rel="noopener" className="lg-link">
+                  {mainSiteHost}
+                </a>
+              </dd>
+            </div>
+            <div>
+              <dt className="lg-label">Based in</dt>
+              <dd>{site.country}</dd>
+            </div>
+          </dl>
+        </div>
+      </section>
+    </div>
   );
 }
