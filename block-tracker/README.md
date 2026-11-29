@@ -1,6 +1,6 @@
 # Block Tracker
 
-Weekly block tracker and break-even dashboard for a five-lawyer firm.
+Weekly block tracking and break-even reporting for a five-lawyer firm. Part of Lawgistics OS.
 
 - Next.js (App Router, TypeScript), Supabase (auth and Postgres with row level security), Netlify.
 - Mobile first. Timezone Asia/Kuala_Lumpur. Currency RM.
@@ -54,29 +54,55 @@ and `block_opens_at` in the migration.
 - Add the three environment variables from `.env.example`. `SUPABASE_SERVICE_ROLE_KEY` must
   not be exposed to the browser; it is only read on the server.
 
-## Pages
+## Screens
 
 | Route | Who | Purpose |
 |---|---|---|
 | `/login` | all | Sign in |
-| `/week/[monday]` | lawyer | Dashboard: check-in prompt, block strip, break-even, week picker |
+| `/week/[monday]` | lawyer | Dashboard: greeting, weekly completion ring, current check-in, overdue check-ins (collapsed), five-day calendar, financial performance, week navigation |
 | `/week/[monday]/plan` | lawyer | Weekly plan |
-| `/check-in` | lawyer | Blocks waiting for confirmation |
-| `/account` | all | Change password |
-| `/admin/week/[monday]` | admin | All lawyers side by side |
-| `/admin/lawyers/[id]/[monday]` | admin | View and correct one lawyer's blocks |
+| `/check-in` | lawyer | Focused check-in: one tap to confirm the planned matter, or change it first |
+| `/account` | all | Profile, change password, sign out |
+| `/admin/week/[monday]` | admin | Firm overview: KPIs, block heatmap, performance table, needs-attention panel |
+| `/admin/lawyers/[id]/[monday]` | admin | One lawyer: calendar, finances, block corrections, audit activity |
 | `/admin/settings` | admin | Block value, weekly cost, share percent |
 | `/admin/users` | admin | Create accounts, reset passwords, deactivate |
 
-`/week`, `/plan` and `/admin` redirect to the current week.
+`/week`, `/plan`, `/admin` and `/admin/lawyers/[id]` redirect to the current week.
+Lawyers get a fixed bottom navigation on phones and a top bar from tablet width.
+Admins get a collapsible sidebar from tablet width (the choice is remembered) and bottom navigation on phones.
+Every admin route is gated in `src/app/(app)/admin/layout.tsx`, so a non-admin receives a server redirect before anything renders.
+
+## How money is labelled
+
+All figures come from confirmed blocks, so the interface calls them estimates everywhere.
+The app holds no invoicing or payment data and never presents these numbers as billed or collected.
+
+| Label in the app | Calculation |
+|---|---|
+| Estimated revenue | Confirmed blocks x block value (unchanged; previously labelled "billed") |
+| Costs / Operating costs | Weekly cost; firm-wide it is the sum across lawyers |
+| Break-even | Estimated revenue / weekly cost, capped at 100% (unchanged) |
+| Contribution (lawyer view) | Estimated revenue - weekly cost, shown once revenue exceeds cost; before that the row reads "To break-even" (unchanged rule) |
+| Contribution (admin table) | The same subtraction, shown signed so lawyers can be compared before break-even |
+| Estimated profit (firm) | Sum of estimated revenue - sum of weekly costs. New firm-level total; negative until the firm passes break-even |
+| Block completion (firm) | Confirmed blocks / blocks whose check-in has opened so far |
+
+The calculation logic in `src/lib/money.ts` was not changed in the redesign.
+
+## Design system
+
+Tokens live in `src/styles/tokens.css` under the `--lg-` prefix and are intended to be shared across Lawgistics OS:
+colour (near-white `#F8F9FB`, white surfaces, midnight navy `#101828`, accent `#3455DB`, muted semantic colours),
+an 8px spacing grid, 6/8/12px radii, three restrained shadows, type scale and motion timings.
+
+- Type: Geist for the interface, Geist Mono for matter numbers, tabular numerals for money. Self-hosted through Fontsource.
+- Icons: Lucide.
+- Primitives in `src/components/ui`: `Money`, `Progress`, `Ring`, `Avatar`, `StatusLabel`, `EmptyState`, `Wordmark`, toasts, skeletons.
+- Shells in `src/components/shell`: lawyer top bar and bottom navigation, admin sidebar.
+- Motion is limited to state changes (check-in success, progress, toasts) and is disabled under `prefers-reduced-motion`.
 
 ## Checks
 
 - `npm test` runs the unit tests for the money, date and block-state logic.
 - `npm run typecheck` runs TypeScript.
-
-## Design tokens
-
-Colour, spacing, radii and type tokens are defined at the top of `src/app/globals.css`.
-Type: Newsreader (headings), IBM Plex Sans (text), IBM Plex Mono (matter numbers and figures),
-self-hosted through Fontsource.

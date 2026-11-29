@@ -1,0 +1,89 @@
+/* ==========================================================================
+   Lawgistics OS design tokens
+   Shared foundation for every Lawgistics OS product. Components read these
+   variables only; no raw colour, size or radius values elsewhere.
+   ========================================================================== */
+:root {
+  color-scheme: light;
+
+  /* Neutrals */
+  --lg-bg: #f8f9fb;
+  --lg-surface: #ffffff;
+  --lg-surface-subtle: #f9fafb;
+  --lg-surface-sunken: #f2f4f7;
+  --lg-ink: #101828;
+  --lg-ink-2: #344054;
+  --lg-ink-3: #5d6b82;
+  --lg-ink-4: #98a2b3;
+  --lg-border: #eaecf0;
+  --lg-border-strong: #d0d5dd;
+
+  /* Brand */
+  --lg-accent: #3455db;
+  --lg-accent-hover: #2947c2;
+  --lg-accent-soft: #eef2fe;
+  --lg-accent-border: #c9d4f8;
+  --lg-on-accent: #ffffff;
+
+  /* Semantic, deliberately muted */
+  --lg-success: #1f7a54;
+  --lg-success-soft: #edf7f2;
+  --lg-success-solid: #4fa884;
+  --lg-warning: #9a5b0e;
+  --lg-warning-soft: #fdf6e7;
+  --lg-warning-solid: #dfa94f;
+  --lg-danger: #b3362b;
+  --lg-danger-soft: #fdf1ef;
+  --lg-danger-solid: #de8177;
+  --lg-planned-solid: #d3daea;
+
+  /* Spacing: 8px grid with a 4px half step */
+  --lg-space-1: 4px;
+  --lg-space-2: 8px;
+  --lg-space-3: 12px;
+  --lg-space-4: 16px;
+  --lg-space-5: 24px;
+  --lg-space-6: 32px;
+  --lg-space-7: 40px;
+  --lg-space-8: 48px;
+
+  /* Radii */
+  --lg-radius-sm: 6px;
+  --lg-radius-md: 8px;
+  --lg-radius-lg: 12px;
+  --lg-radius-full: 999px;
+
+  /* Elevation */
+  --lg-shadow-xs: 0 1px 2px rgb(16 24 40 / 0.05);
+  --lg-shadow-sm: 0 1px 3px rgb(16 24 40 / 0.07), 0 1px 2px rgb(16 24 40 / 0.04);
+  --lg-shadow-lg: 0 12px 24px -6px rgb(16 24 40 / 0.14), 0 4px 8px -2px rgb(16 24 40 / 0.05);
+
+  /* Type */
+  --lg-font-sans: "Geist Variable", "Geist", -apple-system, "Segoe UI", "Helvetica Neue", sans-serif;
+  --lg-font-mono: "Geist Mono Variable", "Geist Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  --lg-text-2xs: 0.6875rem; /* 11 */
+  --lg-text-xs: 0.75rem; /* 12 */
+  --lg-text-sm: 0.8125rem; /* 13 */
+  --lg-text-md: 0.875rem; /* 14 */
+  --lg-text-lg: 1rem; /* 16 */
+  --lg-text-xl: 1.25rem; /* 20 */
+  --lg-text-2xl: 1.5rem; /* 24 */
+  --lg-text-3xl: 1.875rem; /* 30 */
+  --lg-weight-regular: 400;
+  --lg-weight-medium: 500;
+  --lg-weight-semibold: 600;
+  --lg-tracking-tight: -0.02em;
+  --lg-tracking-snug: -0.011em;
+
+  /* Layout and motion */
+  --lg-control-h: 36px;
+  --lg-control-h-lg: 48px;
+  --lg-topbar-h: 56px;
+  --lg-bottomnav-h: 60px;
+  --lg-sidebar-w: 248px;
+  --lg-sidebar-w-collapsed: 64px;
+  --lg-ease: cubic-bezier(0.2, 0, 0, 1);
+  --lg-duration-fast: 120ms;
+  --lg-duration: 200ms;
+  --lg-duration-slow: 480ms;
+}

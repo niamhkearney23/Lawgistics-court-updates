@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { signIn } from "@/app/actions";
 import { ActionForm, SubmitButton } from "@/components/ActionForm";
+import { Wordmark } from "@/components/ui/Wordmark";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Sign in" };
@@ -18,37 +19,33 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
 
   return (
     <main className="login">
-      <div className="login__card">
-        <div className="stack">
-          <p className="eyebrow">Block Tracker</p>
-          <h1>Sign in</h1>
+      <div className="login__panel">
+        <Wordmark />
+        <div className="card login__card">
+          <div className="stack stack--sm">
+            <h1>Sign in</h1>
+            <p className="muted">Use the account your firm admin created for you.</p>
+          </div>
+          {notice === "inactive" ? (
+            <p role="alert" className="form-error">
+              This account is not active. Ask your admin.
+            </p>
+          ) : null}
+          <ActionForm action={signIn} className="stack">
+            <div className="field">
+              <label htmlFor="email">Email</label>
+              <input id="email" name="email" type="email" className="input" autoComplete="username" required />
+            </div>
+            <div className="field">
+              <label htmlFor="password">Password</label>
+              <input id="password" name="password" type="password" className="input" autoComplete="current-password" required />
+            </div>
+            <SubmitButton className="btn btn--primary btn--block" pendingLabel="Signing in">
+              Sign in
+            </SubmitButton>
+          </ActionForm>
         </div>
-        {notice === "inactive" ? (
-          <p role="alert" className="form-msg form-msg--error">
-            This account is not active. Ask the admin.
-          </p>
-        ) : null}
-        <ActionForm action={signIn} className="stack">
-          <div className="field">
-            <label htmlFor="email">Email</label>
-            <input id="email" name="email" type="email" className="input" autoComplete="username" required />
-          </div>
-          <div className="field">
-            <label htmlFor="password">Password</label>
-            <input
-              id="password"
-              name="password"
-              type="password"
-              className="input"
-              autoComplete="current-password"
-              required
-            />
-          </div>
-          <SubmitButton className="button button--block" pendingLabel="Signing in">
-            Sign in
-          </SubmitButton>
-        </ActionForm>
-        <p className="small muted">Accounts are created by the admin. Ask them if you need a password reset.</p>
+        <p className="login__foot">No public sign-up. Ask your admin for an account or a password reset.</p>
       </div>
     </main>
   );

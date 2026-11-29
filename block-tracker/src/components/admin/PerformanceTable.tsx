@@ -1,0 +1,91 @@
+import Link from "next/link";
+import { Avatar, Money, Progress } from "@/components/ui/primitives";
+import { BLOCKS_PER_WEEK, formatPercent } from "@/lib/money.ts";
+import type { FirmTotals, LawyerSummary } from "@/lib/summary.ts";
+
+/** One row per lawyer. Contribution is estimated revenue less cost, signed. */
+export function PerformanceTable({ rows, totals, monday }: { rows: LawyerSummary[]; totals: FirmTotals; monday: string }) {
+  return (
+    <div className="table-wrap">
+      <table className="table">
+        <thead>
+          <tr>
+            <th scope="col">Lawyer</th>
+            <th scope="col" className="r hide-narrow">Blocks</th>
+            <th scope="col" className="r">Est. revenue</th>
+            <th scope="col" className="r hide-narrow">Costs</th>
+            <th scope="col" className="r">Contribution</th>
+            <th scope="col" className="be">Break-even</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r) => {
+            const m = r.money;
+            const contribution = m ? m.billed - m.cost : 0;
+            return (
+              <tr key={r.lawyer.id}>
+                <td>
+                  <Link className="table__name" href={`/admin/lawyers/${r.lawyer.id}/${monday}`}>
+                    <Avatar name={r.lawyer.display_name} />
+                    {r.lawyer.display_name}
+                  </Link>
+                </td>
+                <td className="r hide-narrow">
+                  {r.counts.confirmed}
+                  <span className="muted">/{BLOCKS_PER_WEEK}</span>
+                </td>
+                {m ? (
+                  <>
+                    <td className="r"><Money value={m.billed} /></td>
+                    <td className="r hide-narrow"><Money value={m.cost} /></td>
+                    <td className={`r ${contribution > 0 ? "is-positive" : contribution < 0 ? "is-negative" : ""}`}>
+                      <Money value={contribution} signed />
+                    </td>
+                    <td className="be">
+                      <div className="table__be">
+                        <Progress
+                          small
+                          tone={m.breakEvenPercent >= 100 ? "success" : "accent"}
+                          value={m.breakEvenPercent}
+                          label={`${r.lawyer.display_name} break-even`}
+                        />
+                        <span>{formatPercent(m.breakEvenPercent)}</span>
+                      </div>
+                    </td>
+                  </>
+                ) : (
+                  <td colSpan={4} className="muted">No settings for this week</td>
+                )}
+              </tr>
+            );
+          })}
+        </tbody>
+        <tfoot>
+          <tr>
+            <td>Firm</td>
+            <td className="r hide-narrow">
+              {totals.confirmed}
+              <span className="muted">/{totals.capacity}</span>
+            </td>
+            <td className="r"><Money value={totals.estimatedRevenue} /></td>
+            <td className="r hide-narrow"><Money value={totals.costs} /></td>
+            <td className={`r ${totals.profit > 0 ? "is-positive" : totals.profit < 0 ? "is-negative" : ""}`}>
+              <Money value={totals.profit} signed />
+            </td>
+            <td className="be">
+              <div className="table__be">
+                <Progress
+                  small
+                  tone={totals.costs > 0 && totals.estimatedRevenue >= totals.costs ? "success" : "accent"}
+                  value={totals.costs > 0 ? (totals.estimatedRevenue / totals.costs) * 100 : 0}
+                  label="Firm break-even"
+                />
+                <span>{formatPercent(totals.costs > 0 ? Math.min(100, (totals.estimatedRevenue / totals.costs) * 100) : 0)}</span>
+              </div>
+            </td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+  );
+}

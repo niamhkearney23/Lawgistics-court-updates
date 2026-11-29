@@ -103,3 +103,21 @@ export function parseMonday(param: string): string | null {
 export function latestMonday(now: Date = new Date()): string {
   return addDays(currentMonday(now), 7);
 }
+
+/** "30 Nov \u2013 4 Dec" */
+export function formatWeekShort(monday: string): string {
+  return `${formatDayMonth(monday)} \u2013 ${formatDayMonth(addDays(monday, 4))}`;
+}
+
+const longDate = new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
+/** "Wednesday, 2 December" */
+export const formatLongDate = (iso: string) => longDate.format(new Date(`${iso}T00:00:00Z`)).replace(/^(\w+) /, "$1, ");
+
+export function greeting(minutes: number): string {
+  if (minutes < 12 * 60) return "Good morning";
+  if (minutes < 18 * 60) return "Good afternoon";
+  return "Good evening";
+}
+
+export const formatClock = (minutes: number) =>
+  `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;

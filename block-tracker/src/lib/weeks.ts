@@ -1,4 +1,4 @@
-import { addDays, currentMonday, formatWeekRange, latestMonday } from "./dates.ts";
+import { addDays, currentMonday, formatWeekShort, latestMonday } from "./dates.ts";
 
 const HISTORY_WEEKS = 26;
 
@@ -9,11 +9,11 @@ export function weekOptions(selected: string) {
   const options: { monday: string; label: string }[] = [];
   for (let i = -1; i < HISTORY_WEEKS; i += 1) {
     const monday = addDays(thisMonday, -7 * i);
-    const prefix = monday === thisMonday ? "This week: " : monday === latest ? "Next week: " : "";
-    options.push({ monday, label: `${prefix}${formatWeekRange(monday)}` });
+    const label = monday === thisMonday ? "This week" : monday === latest ? "Next week" : formatWeekShort(monday);
+    options.push({ monday, label });
   }
   if (!options.some((o) => o.monday === selected)) {
-    options.push({ monday: selected, label: formatWeekRange(selected) });
+    options.push({ monday: selected, label: formatWeekShort(selected) });
     options.sort((a, b) => (a.monday < b.monday ? 1 : -1));
   }
   return {

@@ -76,7 +76,7 @@ export async function confirmBlock(_prev: FormState, form: FormData): Promise<Fo
   const { error } = await supabase.rpc("confirm_block", { p_date: date, p_slot: slot, p_matter: matter });
   if (error) return { error: error.message };
   refresh();
-  return { ok: "Confirmed." };
+  return { ok: `${slot} block confirmed: ${matter}` };
 }
 
 export async function savePlan(_prev: FormState, form: FormData): Promise<FormState> {

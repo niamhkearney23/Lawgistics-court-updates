@@ -38,3 +38,24 @@ export async function fetchLawyers(supabase: Client): Promise<Profile[]> {
   if (error) throw new Error(error.message);
   return (data ?? []) as Profile[];
 }
+
+export type BlockEvent = {
+  id: number;
+  block_id: string;
+  action: string;
+  actor_id: string | null;
+  created_at: string;
+  new_row: { block_date: string; slot: "AM" | "PM"; planned_matter: string | null; confirmed_matter: string | null } | null;
+};
+
+/** Most recent audit entries for a lawyer. */
+export async function fetchEvents(supabase: Client, lawyerId: string, limit = 12): Promise<BlockEvent[]> {
+  const { data, error } = await supabase
+    .from("block_events")
+    .select("*")
+    .eq("lawyer_id", lawyerId)
+    .order("id", { ascending: false })
+    .limit(limit);
+  if (error) throw new Error(error.message);
+  return (data ?? []) as BlockEvent[];
+}

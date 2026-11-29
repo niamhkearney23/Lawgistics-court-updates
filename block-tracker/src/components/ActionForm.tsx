@@ -1,28 +1,37 @@
 "use client";
 
-import { useActionState, type ReactNode } from "react";
+import { useActionState, useEffect, type ReactNode } from "react";
 import { useFormStatus } from "react-dom";
 import type { FormState } from "@/app/actions";
+import { useToast } from "@/components/ui/Toast";
 
 type Props = {
   action: (prev: FormState, form: FormData) => Promise<FormState>;
   className?: string;
+  /** Keep the success message on the page as well as in a toast (for messages the user must read). */
+  inlineOk?: boolean;
   children: ReactNode;
 };
 
-/** A form bound to a server action, with an accessible result message. */
-export function ActionForm({ action, className, children }: Props) {
+/** A form bound to a server action. Success raises a toast; errors stay next to the form. */
+export function ActionForm({ action, className, inlineOk = false, children }: Props) {
   const [state, formAction] = useActionState(action, null);
+  const toast = useToast();
+
+  useEffect(() => {
+    if (state?.ok && !inlineOk) toast(state.ok);
+  }, [state, inlineOk, toast]);
+
   return (
     <form action={formAction} className={className}>
       {children}
       {state?.error ? (
-        <p role="alert" className="form-msg form-msg--error">
+        <p role="alert" className="form-error">
           {state.error}
         </p>
       ) : null}
-      {state?.ok ? (
-        <p role="status" className="form-msg form-msg--ok">
+      {state?.ok && inlineOk ? (
+        <p role="status" className="form-ok">
           {state.ok}
         </p>
       ) : null}
@@ -33,7 +42,7 @@ export function ActionForm({ action, className, children }: Props) {
 export function SubmitButton({
   children,
   pendingLabel,
-  className = "button",
+  className = "btn btn--primary",
 }: {
   children: ReactNode;
   pendingLabel?: string;
