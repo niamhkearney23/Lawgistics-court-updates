@@ -95,7 +95,7 @@ export function registerPublic(router) {
       { track: true },
     );
   };
-  router.get('/explained', listing('court_update', '/explained', 'The Brief', 'Court updates, explained: what Malaysian courts have decided, what is still being argued, and what it could mean for you.', 'From the courts'));
+  router.get('/explained', listing('court_update', '/explained', 'The Daily Brief', 'Court updates, explained: what Malaysian courts have decided, what is still being argued, and what it could mean for you.', 'From the courts'));
   router.get(
     '/can-they-do-that',
     listing('explainer', '/can-they-do-that', 'Can they do that?', 'Everyday questions about work, home, money and family, answered with the law as it generally stands. Every explainer here is a hypothetical, not a report of a real case.', 'Explainers'),

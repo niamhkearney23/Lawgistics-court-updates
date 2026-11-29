@@ -142,16 +142,14 @@ function newsletterFeature({ src, idPrefix, latest = [] }) {
         <p class="label"><span class="sq sq--verm" aria-hidden="true"></span>The newsletter</p>
         <h2 class="nl__title" id="${idPrefix}-h">${NEWSLETTER_NAME}</h2>
         <p class="nl__promise">${PROMISE} In your inbox when there is something worth knowing, and never more often than that.</p>
-        <ul class="nl__anatomy" aria-label="In every explainer">
-          <li><b>The decision</b><span>What the court did, in plain words.</span></li>
-          <li><b>Why it matters</b><span>Who it might affect, and how.</span></li>
-          <li><b>The limits</b><span>What it does not decide.</span></li>
-        </ul>
+      </div>
+      <div class="nl__form">${newsletterForm({ src, mode: 'compact', idPrefix })}</div>
+      <div class="nl__more">
+        <p class="nl__anatomy">Every explainer gives you <b>the decision</b>, in plain words; <b>why it matters</b>, and to whom; and <b>its limits</b>, what it does not decide.</p>
         ${latest.length
           ? html`<div class="nl__recent"><p class="label label--quiet">Recently explained</p><ul>${latest.map((a) => html`<li><a href="${articleUrl(a)}">${a.title}</a></li>`)}</ul></div>`
           : ''}
       </div>
-      <div class="nl__form">${newsletterForm({ src, mode: 'compact', idPrefix })}</div>
     </div>
   </section>`;
 }
@@ -163,7 +161,7 @@ function lead(a) {
   return html`<section class="lead${ctdt ? ' lead--ctdt' : ''} t-${a.topic || 'none'}" aria-labelledby="lead-h">
     <div class="wrap lead__grid">
       <div class="lead__text">
-        <p class="label label--quiet">${ctdt ? 'This week’s question' : 'The lead'}</p>
+        ${ctdt ? html`<p class="label label--quiet">This week’s question</p>` : ''}
         ${marker(a)}
         ${a.hook ? html`<p class="lead__hook">${a.hook}</p>` : ''}
         <h2 class="lead__title" id="lead-h"><a href="${articleUrl(a)}">${a.title}</a></h2>
@@ -195,22 +193,23 @@ function briefItem(a, i, total) {
 function briefSection(items) {
   if (!items.length) return '';
   return html`<section class="brief" aria-labelledby="brief-h">
-    <header class="wrap sechead">
-      <h2 class="sechead__title" id="brief-h">The Brief</h2>
+    <div class="wrap"><header class="sechead">
+      <h2 class="sechead__title" id="brief-h">The Daily Brief</h2>
       <p class="sechead__note">Decisions from Malaysian courts, explained for the people they affect.</p>
       ${readMore('/explained', 'All court updates')}
-    </header>
+    </header></div>
     <ol class="wrap brief__grid brief--n${items.length}">${items.map((a, i) => briefItem(a, i, items.length))}</ol>
   </section>`;
 }
 
 const Q_GROUNDS = ['cobalt', 'verm', 'ink', 'paper'];
+const seriesNo = (a) => String(a.series_no).padStart(3, '0');
 
 function questionPanel(a, i) {
   const ground = Q_GROUNDS[i % Q_GROUNDS.length];
   return html`<li class="qp qp--${ground}">
     <a class="qp__link" href="${articleUrl(a)}">
-      <span class="qp__top"><span class="qp__no">No. ${two(i + 1)}</span><span>${topicName(a.topic)}</span></span>
+      <span class="qp__top">${a.series_no ? html`<span class="qp__no">No. ${seriesNo(a)}</span>` : html`<span></span>`}<span>${topicName(a.topic)}</span></span>
       <span class="qp__glyph" aria-hidden="true">?</span>
       <span class="qp__q">${a.title}</span>
       <span class="qp__go">Read the answer <span aria-hidden="true">→</span></span>
@@ -220,6 +219,7 @@ function questionPanel(a, i) {
 
 function ctdtSection(items) {
   if (!items.length) return '';
+  const [hero, ...rest] = items;
   return html`<section class="ctdt" aria-labelledby="ctdt-h">
     <div class="wrap ctdt__head">
       <p class="label"><span class="sq sq--cobalt" aria-hidden="true"></span>A Lawgistics series</p>
@@ -230,8 +230,34 @@ function ctdtSection(items) {
         ${readMore('/can-they-do-that', 'All questions')}
       </div>
     </div>
-    <ul class="wrap ctdt__row" aria-label="Questions">${items.map(questionPanel)}</ul>
+    <div class="wrap ctdt__body${rest.length ? '' : ' ctdt__body--solo'}">
+      <a class="cq-hero" href="${articleUrl(hero)}">
+        <span class="cq-hero__top">${hero.series_no ? html`<span>No. ${seriesNo(hero)}</span>` : html`<span></span>`}<span>${topicName(hero.topic)}</span></span>
+        <span class="cq-hero__glyph" aria-hidden="true">?</span>
+        ${hero.hook ? html`<span class="cq-hero__hook">${hero.hook}</span>` : ''}
+        <span class="cq-hero__q">${hero.title}</span>
+        <span class="cq-hero__go">Read the answer <span aria-hidden="true">→</span></span>
+      </a>
+      ${rest.length
+        ? html`<ol class="cq-list" aria-label="More questions">${rest.map((a) => html`<li class="cq">
+            <a class="cq__link" href="${articleUrl(a)}">
+              <span class="cq__mark" aria-hidden="true">?</span>
+              <span class="cq__meta">${a.series_no ? html`<span>No. ${seriesNo(a)}</span>` : ''}<span>${topicName(a.topic)}</span></span>
+              <span class="cq__q">${a.title}</span>
+            </a>
+          </li>`)}</ol>`
+        : ''}
+    </div>
   </section>`;
+}
+
+/** A mark for the outcome line: allowed, allowed in part, dismissed, or other. Read from the library's own wording. */
+function outcomeKind(text = '') {
+  const t = text.toLowerCase();
+  if (/\bin part\b|\bpartly\b|\bpartially\b/.test(t)) return 'part';
+  if (/\b(dismissed|refused|struck out|rejected)\b/.test(t)) return 'dismissed';
+  if (/\b(allowed|granted)\b/.test(t)) return 'allowed';
+  return 'other';
 }
 
 function ledgerRows(items, { compact = false } = {}) {
@@ -248,7 +274,7 @@ function ledgerRows(items, { compact = false } = {}) {
             <a href="${d.url}"><span class="ledger__head">${d.headline || d.title}</span><span class="ledger__case">${d.title}</span></a>
             ${d.areas.length ? html`<span class="ledger__areas">${d.areas.map((ar) => html`<a href="${areaUrl(ar)}">${ar}</a>`)}</span>` : ''}
           </td>
-          <td class="ledger__out"><span class="oc">${d.outcome}</span></td>
+          <td class="ledger__out"><span class="oc oc--${outcomeKind(d.outcome)}">${d.outcome}</span></td>
         </tr>`;
       })}
     </tbody>
@@ -274,23 +300,12 @@ function courtEditSection(edit, stats) {
   </section>`;
 }
 
-function desksSection(topics, counts) {
+function deskIndex(topics) {
   if (!topics.length) return '';
-  return html`<section class="desks" aria-labelledby="desks-h">
-    <div class="wrap">
-      <header class="sechead sechead--row"><h2 class="sechead__title sechead__title--sm" id="desks-h">Desks</h2><p class="sechead__note">Find what applies to you.</p></header>
-      <ul class="desks__row desks--n${topics.length}">
-        ${topics.map((slug) => html`<li>
-          <a class="desk desk--${slug}" href="/topics/${slug}">
-            <span class="desk__word fit-${wordFit(coverWord(slug))}" aria-hidden="true">${coverWord(slug)}</span>
-            <span class="desk__name">${topicName(slug)}</span>
-            <span class="desk__blurb">${TOPIC_BY_SLUG[slug].blurb}</span>
-            <span class="desk__count">${counts[slug] || 0} ${counts[slug] === 1 ? 'story' : 'stories'}</span>
-          </a>
-        </li>`)}
-      </ul>
-    </div>
-  </section>`;
+  return html`<nav class="wrap desk-index" aria-labelledby="desks-h">
+    <h2 class="label" id="desks-h"><span class="sq sq--verm" aria-hidden="true"></span>Desks</h2>
+    <ul class="desk-index__list">${topics.map((slug) => html`<li><a href="/topics/${slug}">${topicName(slug)}</a></li>`)}</ul>
+  </nav>`;
 }
 
 export function homePage({ lead: leadStory, brief = [], explainers = [], edit = [], editStats = {}, topics = [], topicCounts = {}, recent = [] }) {
@@ -318,8 +333,8 @@ export function homePage({ lead: leadStory, brief = [], explainers = [], edit = 
       ${briefSection(brief)}
       ${ctdtSection(explainers)}
       ${courtEditSection(edit, editStats)}
-      ${desksSection(topics, topicCounts)}
-      ${newsletterFeature({ src: '/', idPrefix: 'home', latest: recent })}`,
+      ${deskIndex(topics)}
+      ${newsletterFeature({ src: '/', idPrefix: 'home' })}`,
   });
 }
 

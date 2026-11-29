@@ -301,18 +301,25 @@ export function publishDue(at = new Date()) {
 
 /* public queries */
 
-const visible = () => `status = 'published' AND published_at IS NOT NULL ${config.demoMode ? '' : 'AND is_demo = 0'}`;
+const visible = (t = '') => `${t}status = 'published' AND ${t}published_at IS NOT NULL ${config.demoMode ? '' : `AND ${t}is_demo = 0`}`;
+
+/**
+ * "Can they do that?" series number: the explainer's place in publication order among visible explainers.
+ * It does not change when later explainers are published.
+ */
+const SERIES_NO = () => `CASE WHEN a.kind = 'explainer' THEN (SELECT COUNT(*) FROM articles b WHERE b.kind = 'explainer' AND ${visible('b.')}
+  AND (b.published_at < a.published_at OR (b.published_at = a.published_at AND b.id <= a.id))) END AS series_no`;
 
 export function publicArticles({ kind, topic, limit = 20, offset = 0, exceptId = 0 } = {}) {
-  const where = [visible()];
+  const where = [visible('a.')];
   const p = [];
-  if (kind) { where.push('kind = ?'); p.push(kind); }
-  if (topic) { where.push('topic = ?'); p.push(topic); }
-  if (exceptId) { where.push('id != ?'); p.push(exceptId); }
-  return q.all(`SELECT * FROM articles WHERE ${where.join(' AND ')} ORDER BY published_at DESC, id DESC LIMIT ? OFFSET ?`, ...p, limit, offset);
+  if (kind) { where.push('a.kind = ?'); p.push(kind); }
+  if (topic) { where.push('a.topic = ?'); p.push(topic); }
+  if (exceptId) { where.push('a.id != ?'); p.push(exceptId); }
+  return q.all(`SELECT a.*, ${SERIES_NO()} FROM articles a WHERE ${where.join(' AND ')} ORDER BY a.published_at DESC, a.id DESC LIMIT ? OFFSET ?`, ...p, limit, offset);
 }
 export function publicArticleBySlug(kind, slug) {
-  return q.get(`SELECT * FROM articles WHERE ${visible()} AND kind = ? AND slug = ?`, kind, slug);
+  return q.get(`SELECT a.*, ${SERIES_NO()} FROM articles a WHERE ${visible('a.')} AND a.kind = ? AND a.slug = ?`, kind, slug);
 }
 export function populatedTopics() {
   const found = new Set(q.all(`SELECT DISTINCT topic FROM articles WHERE ${visible()} AND topic != ''`).map((r) => r.topic));

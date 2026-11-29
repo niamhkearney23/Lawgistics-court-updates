@@ -76,14 +76,14 @@ ${ld ? html`<script type="application/ld+json">${jsonLd(ld)}</script>` : ''}
 ${config.demoMode ? html`<p class="notice notice--demo" role="note"><span class="sq" aria-hidden="true"></span><strong>Preview.</strong> Sample content awaiting editorial review. Nothing here has been published.</p>` : ''}
 ${banner ? html`<p class="notice notice--preview" role="note">${banner}</p>` : ''}
 <header class="mh">
-  <div class="wrap mh__top">
+  <div class="mh__bar"><div class="wrap mh__top">
     ${edition()}
     <nav class="mh__util" aria-label="Utility">
       <a class="ul mh__law" href="/for-lawyers"${here('/for-lawyers')}>For lawyers</a>
       <a class="ul" href="${config.libraryUrl}">Case library<span aria-hidden="true"> ↗</span></a>
       <a class="mh__sub" href="/newsletter"${here('/newsletter')}>Subscribe</a>
     </nav>
-  </div>
+  </div></div>
   <div class="wrap mh__main">
     ${wordmark()}
     <nav class="mh__nav" aria-label="Sections">
@@ -103,7 +103,7 @@ ${body}
     </div>
     <nav class="ft__col" aria-label="Read">
       <p class="ft__h">Read</p>
-      <a href="/explained">The Brief</a>
+      <a href="/explained">The Daily Brief</a>
       <a href="/can-they-do-that">Can they do that?</a>
       <a href="/court-edit">The Court Edit</a>
       <a href="${config.libraryUrl}">Case library</a>
@@ -120,11 +120,11 @@ ${body}
       <a href="/privacy">Privacy</a>
     </nav>
   </div>
-  <div class="wrap ft__base">
+  <div class="ft__rule"><div class="wrap ft__base">
     <span>&copy; ${new Date().getFullYear()} Lawgistics</span>
     <span>Kuala Lumpur</span>
     <a href="${config.mainSiteUrl}">lawgistics.my</a>
-  </div>
+  </div></div>
 </footer>
 </body>
 </html>`;
