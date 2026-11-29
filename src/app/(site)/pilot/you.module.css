@@ -80,7 +80,7 @@
 .you .timeText {
   grid-column: 5 / 13;
   font-family: var(--f-display);
-  font-size: clamp(1.25rem, 2.1cqi, 1.875rem);
+  font-size: clamp(min(1.25rem, 5.8cqi), 2.1cqi, 1.875rem);
   font-stretch: 112%;
   font-weight: 600;
   letter-spacing: -0.02em;

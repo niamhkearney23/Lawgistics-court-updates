@@ -42,7 +42,7 @@
   gap: var(--s-4);
   margin-bottom: var(--s-6);
   font-family: var(--f-display);
-  font-size: clamp(1.5rem, 2.6cqi, 2.5rem);
+  font-size: clamp(min(1.5rem, 6.9cqi), 2.6cqi, 2.5rem);
   font-stretch: var(--wide);
   font-weight: 700;
   letter-spacing: var(--track-display);
@@ -51,7 +51,7 @@
 
 .fit .plan .no .zoneName {
   color: var(--ink-2);
-  font-size: clamp(1.375rem, 2.1cqi, 2rem);
+  font-size: clamp(min(1.375rem, 6.3cqi), 2.1cqi, 2rem);
 }
 
 .fit .who {

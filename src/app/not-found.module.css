@@ -13,7 +13,7 @@
 
 :global(.lgx) .title {
   margin: 0 0 0 -0.02em;
-  font-size: clamp(2.4rem, 12cqi, 4.6rem);
+  font-size: clamp(min(2.4rem, 11cqi), 12cqi, 4.6rem);
 }
 
 :global(.lgx) .lede {
@@ -70,7 +70,7 @@
   }
 
   :global(.lgx) .title {
-    font-size: clamp(3rem, 9.4cqi, 9.4rem);
+    font-size: clamp(min(3rem, 13.8cqi), 9.4cqi, 9.4rem);
   }
 
   :global(.lgx) .lede {
@@ -108,7 +108,7 @@
   padding: var(--s-4) 0;
   font-family: var(--f-display);
   font-stretch: var(--wide);
-  font-size: clamp(1.3rem, 6cqi, 2.8rem);
+  font-size: clamp(min(1.3rem, 6cqi), 6cqi, 2.8rem);
   font-weight: 700;
   letter-spacing: var(--track-display);
   line-height: 1.05;
@@ -139,6 +139,6 @@
 @media (min-width: 45rem) {
   :global(.lgx) .routes a {
     min-height: 96px;
-    font-size: clamp(1.8rem, 3.4cqi, 3.4rem);
+    font-size: clamp(min(1.8rem, 8.3cqi), 3.4cqi, 3.4rem);
   }
 }

@@ -22,7 +22,7 @@
   margin-top: var(--s-4);
   font-family: var(--f-display);
   font-stretch: var(--wide);
-  font-size: clamp(2rem, 11cqi, 3.4rem);
+  font-size: clamp(min(2rem, 9.2cqi), 11cqi, 3.4rem);
   font-weight: 700;
   letter-spacing: var(--track-display);
   line-height: 0.95;
@@ -45,7 +45,7 @@
   margin-left: -0.03em;
   font-family: var(--f-display);
   font-stretch: var(--wide);
-  font-size: clamp(1.7rem, 9.2cqi, 3.4rem);
+  font-size: clamp(min(1.7rem, 7.8cqi), 9.2cqi, 3.4rem);
   font-weight: 700;
   letter-spacing: var(--track-display);
   line-height: 0.98;
@@ -85,7 +85,7 @@
   margin-top: var(--s-4);
   font-family: var(--f-display);
   font-stretch: var(--wide);
-  font-size: clamp(2.1rem, 12cqi, 3.8rem);
+  font-size: clamp(min(2.1rem, 9.7cqi), 12cqi, 3.8rem);
   font-weight: 700;
   letter-spacing: var(--track-display);
   line-height: 0.93;
@@ -130,7 +130,7 @@
   margin-top: var(--s-5);
   font-family: var(--f-display);
   font-stretch: 112%;
-  font-size: clamp(1.3rem, 5.6cqi, 1.75rem);
+  font-size: clamp(min(1.3rem, 6cqi), 5.6cqi, 1.75rem);
   font-weight: 500;
   letter-spacing: -0.02em;
   line-height: 1.22;
@@ -148,7 +148,7 @@
 }
 
 .about .h2Small {
-  font-size: clamp(1.75rem, 8.4cqi, 2.4rem);
+  font-size: clamp(min(1.75rem, 8cqi), 8.4cqi, 2.4rem);
   font-weight: 600;
 }
 
@@ -168,7 +168,7 @@
   max-width: 28em;
   font-family: var(--f-display);
   font-stretch: 112%;
-  font-size: clamp(1.4rem, 5.8cqi, 2.2rem);
+  font-size: clamp(min(1.4rem, 6.4cqi), 5.8cqi, 2.2rem);
   font-weight: 500;
   letter-spacing: -0.025em;
   line-height: 1.2;
@@ -294,7 +294,7 @@
 .about .entryName {
   font-family: var(--f-display);
   font-stretch: var(--wide);
-  font-size: clamp(1.9rem, 10.4cqi, 3.2rem);
+  font-size: clamp(min(1.9rem, 8.7cqi), 10.4cqi, 3.2rem);
   font-weight: 700;
   letter-spacing: var(--track-display);
   line-height: 0.95;
@@ -383,7 +383,7 @@
   max-width: 11em;
   font-family: var(--f-display);
   font-stretch: var(--wide);
-  font-size: clamp(2.2rem, 12.4cqi, 4.2rem);
+  font-size: clamp(min(2.2rem, 10.1cqi), 12.4cqi, 4.2rem);
   font-weight: 700;
   letter-spacing: var(--track-display);
   line-height: 0.92;
@@ -448,27 +448,27 @@
 
 @media (min-width: 40rem) {
   .about .purpose {
-    font-size: clamp(2.3rem, 6.6cqi, 6.2rem);
+    font-size: clamp(min(2.3rem, 10.6cqi), 6.6cqi, 6.2rem);
   }
 
   .about .h2 {
-    font-size: clamp(2.2rem, 6.6cqi, 5.6rem);
+    font-size: clamp(min(2.2rem, 10.1cqi), 6.6cqi, 5.6rem);
   }
 
   .about .h2Small {
-    font-size: clamp(1.75rem, 3.6cqi, 3rem);
+    font-size: clamp(min(1.75rem, 8cqi), 3.6cqi, 3rem);
   }
 
   .about .positionTitle {
-    font-size: clamp(2.4rem, 7cqi, 7rem);
+    font-size: clamp(min(2.4rem, 11cqi), 7cqi, 7rem);
   }
 
   .about .closingTitle {
-    font-size: clamp(2.6rem, 8.4cqi, 8.4rem);
+    font-size: clamp(min(2.6rem, 12cqi), 8.4cqi, 8.4rem);
   }
 
   .about .entryName {
-    font-size: clamp(2.2rem, 5.2cqi, 5.2rem);
+    font-size: clamp(min(2.2rem, 10.1cqi), 5.2cqi, 5.2rem);
   }
 
   .about .contact {
@@ -484,7 +484,7 @@
   }
 
   .about .purpose {
-    font-size: clamp(2.6rem, 5.3cqi, 5.8rem);
+    font-size: clamp(min(2.6rem, 12cqi), 5.3cqi, 5.8rem);
   }
 
   .about .wall {
@@ -523,7 +523,7 @@
 
   .about .statement {
     margin-top: var(--s-6);
-    font-size: clamp(1.5rem, 2.3cqi, 2.3rem);
+    font-size: clamp(min(1.5rem, 6.9cqi), 2.3cqi, 2.3rem);
   }
 
   .about .clientsGrid {

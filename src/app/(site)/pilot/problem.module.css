@@ -9,7 +9,7 @@
   margin-top: var(--s-5);
   color: var(--ink-2);
   font-family: var(--f-display);
-  font-size: clamp(1.5rem, 3.1cqi, 3rem);
+  font-size: clamp(min(1.5rem, 6.9cqi), 3.1cqi, 3rem);
   font-stretch: 112%;
   font-weight: 600;
   letter-spacing: -0.03em;

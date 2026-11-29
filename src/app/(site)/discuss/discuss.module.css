@@ -24,7 +24,7 @@
 
 :global(.lgx) .title {
   margin: 0 0 0 -0.02em;
-  font-size: clamp(2.2rem, 12.4cqi, 5rem);
+  font-size: clamp(min(2.2rem, 10.1cqi), 12.4cqi, 5rem);
 }
 
 :global(.lgx) .lede {
@@ -56,7 +56,7 @@
 
   :global(.lgx) .title {
     grid-column: 1 / -1;
-    font-size: clamp(3rem, 9.4cqi, 9.4rem);
+    font-size: clamp(min(3rem, 13.8cqi), 9.4cqi, 9.4rem);
   }
 
   :global(.lgx) .lede {
@@ -170,7 +170,7 @@
 :global(.lgx) .groupTitle {
   margin: var(--s-2) 0 0;
   font-stretch: var(--wide);
-  font-size: clamp(1.625rem, 7cqi, 2.25rem);
+  font-size: clamp(min(1.625rem, 7.5cqi), 7cqi, 2.25rem);
   letter-spacing: var(--track-display);
   line-height: 1;
 }
@@ -216,7 +216,7 @@
   }
 
   :global(.lgx) .groupTitle {
-    font-size: clamp(1.75rem, 2.5cqi, 2.6rem);
+    font-size: clamp(min(1.75rem, 8cqi), 2.5cqi, 2.6rem);
   }
 }
 
@@ -874,7 +874,7 @@
 
 :global(.lgx) .receivedTitle {
   margin: 0 0 0 -0.02em;
-  font-size: clamp(2.6rem, 12.6cqi, 5rem);
+  font-size: clamp(min(2.6rem, 12cqi), 12.6cqi, 5rem);
 }
 
 @media (min-width: 45rem) {
@@ -884,7 +884,7 @@
 
   :global(.lgx) .receivedTitle {
     grid-column: 1 / -1;
-    font-size: clamp(3.4rem, 11.4cqi, 11.6rem);
+    font-size: clamp(min(3.4rem, 15.6cqi), 11.4cqi, 11.6rem);
   }
 }
 
@@ -919,7 +919,7 @@
   margin: 0;
   color: var(--ink);
   font-family: var(--f-mono);
-  font-size: clamp(2.3rem, 14.6cqi, 8.5rem);
+  font-size: clamp(min(2.3rem, 10.6cqi), 14.6cqi, 8.5rem);
   font-weight: 500;
   font-variant-numeric: tabular-nums lining-nums;
   letter-spacing: 0.04em;
@@ -964,7 +964,7 @@
 
 :global(.lgx) .afterTitle {
   margin: 0 0 var(--s-7);
-  font-size: clamp(1.9rem, 5cqi, 4rem);
+  font-size: clamp(min(1.9rem, 8.7cqi), 5cqi, 4rem);
   font-stretch: var(--wide);
   letter-spacing: var(--track-display);
   line-height: 0.95;
@@ -1032,7 +1032,7 @@
 }
 
 :global(.lgx) .titleQuiet {
-  font-size: clamp(2.2rem, 12.4cqi, 5rem);
+  font-size: clamp(min(2.2rem, 10.1cqi), 12.4cqi, 5rem);
 }
 
 @media (min-width: 45rem) {
@@ -1042,7 +1042,7 @@
   }
 
   :global(.lgx) .titleQuiet {
-    font-size: clamp(2.6rem, 6.6cqi, 6.6rem);
+    font-size: clamp(min(2.6rem, 12cqi), 6.6cqi, 6.6rem);
   }
 }
 

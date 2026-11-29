@@ -21,7 +21,7 @@
   margin-left: -0.02em;
   font-family: var(--f-display);
   font-stretch: var(--wide);
-  font-size: clamp(2.2rem, 8.2cqi, 8rem);
+  font-size: clamp(min(2.2rem, 10.1cqi), 8.2cqi, 8rem);
   font-weight: 700;
   letter-spacing: var(--track-display);
   line-height: 0.9;
@@ -314,7 +314,7 @@
   grid-column: 1 / 10;
   font-family: var(--f-display);
   font-stretch: var(--wide);
-  font-size: clamp(1.75rem, 3.7cqi, 3.6rem);
+  font-size: clamp(min(1.75rem, 8cqi), 3.7cqi, 3.6rem);
   font-weight: 700;
   letter-spacing: -0.03em;
   line-height: 1;
@@ -378,7 +378,7 @@
   }
 
   .problem .title {
-    font-size: clamp(1.9rem, 11cqi, 4rem);
+    font-size: clamp(min(1.9rem, 8.7cqi), 11cqi, 4rem);
   }
 
   .problem .body {

@@ -10,7 +10,7 @@
   position: sticky;
   top: calc(var(--header-h) + var(--s-6));
   grid-column: 1 / 5;
-  font-size: clamp(2rem, 4.6cqi, 4.5rem);
+  font-size: clamp(min(2rem, 9.2cqi), 4.6cqi, 4.5rem);
 }
 
 .faq .rows {

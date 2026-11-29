@@ -9,7 +9,7 @@
   margin-left: -0.04em;
   font-family: var(--f-display);
   font-stretch: var(--wide);
-  font-size: clamp(2.125rem, 5cqi, 5rem);
+  font-size: clamp(min(2.125rem, 9.8cqi), 5cqi, 5rem);
   font-weight: 700;
   letter-spacing: var(--track-display);
   line-height: 0.95;

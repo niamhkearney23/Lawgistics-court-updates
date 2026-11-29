@@ -24,7 +24,7 @@
   margin-left: -0.02em;
   font-family: var(--f-display);
   font-stretch: var(--wide);
-  font-size: clamp(2.2rem, 7.6cqi, 7.6rem);
+  font-size: clamp(min(2.2rem, 10.1cqi), 7.6cqi, 7.6rem);
   font-weight: 700;
   letter-spacing: var(--track-display);
   line-height: 0.9;
@@ -402,7 +402,7 @@
 .pilot .intentList li {
   font-family: var(--f-display);
   font-stretch: var(--wide);
-  font-size: clamp(1.5rem, 3.1cqi, 3rem);
+  font-size: clamp(min(1.5rem, 6.9cqi), 3.1cqi, 3rem);
   font-weight: 600;
   letter-spacing: -0.03em;
   line-height: 1.08;
@@ -502,7 +502,7 @@
   }
 
   .pilot .title {
-    font-size: clamp(1.9rem, 10.6cqi, 4rem);
+    font-size: clamp(min(1.9rem, 8.7cqi), 10.6cqi, 4rem);
   }
 
   .pilot .lede {

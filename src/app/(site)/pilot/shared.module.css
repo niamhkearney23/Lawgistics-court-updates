@@ -28,7 +28,7 @@
 .sec .h2 {
   margin-left: -0.03em;
   font-family: var(--f-display);
-  font-size: clamp(2.25rem, 7cqi, 6.5rem);
+  font-size: clamp(min(2.25rem, 10.3cqi), 7cqi, 6.5rem);
   font-stretch: var(--wide);
   font-weight: 700;
   letter-spacing: var(--track-display);

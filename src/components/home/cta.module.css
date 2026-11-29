@@ -82,7 +82,7 @@
   margin-left: -0.02em;
   font-family: var(--f-display);
   font-stretch: var(--wide);
-  font-size: clamp(2.4rem, 8.4cqi, 8.4rem);
+  font-size: clamp(min(2.4rem, 11cqi), 8.4cqi, 8.4rem);
   font-weight: 700;
   letter-spacing: var(--track-display);
   line-height: 0.9;
@@ -148,7 +148,7 @@
   }
 
   .cta .stage .title {
-    font-size: clamp(1.9rem, 10.6cqi, 4.2rem);
+    font-size: clamp(min(1.9rem, 8.7cqi), 10.6cqi, 4.2rem);
   }
 
   .cta .body {

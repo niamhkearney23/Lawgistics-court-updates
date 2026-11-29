@@ -1,0 +1,78 @@
+import { afterAll, describe, expect, it } from "vitest";
+import { BASE, closeBrowser, getBrowser } from "./helpers";
+
+/**
+ * Accessibility behaviours that depend on how the browser is set up rather than on the markup alone: larger browser
+ * text, forced colours (Windows high contrast) and the phone menu. Added after the four-lens review.
+ */
+
+const PAGES = ["/", "/pilot", "/os", "/about", "/discuss", "/privacy"];
+
+afterAll(async () => {
+  await closeBrowser();
+});
+
+describe("larger browser text (WCAG 1.4.4)", () => {
+  // The page wrapper clips sideways overflow, so a page that overflows has no scrollbar and its content is
+  // unreachable. These checks read the wrapper itself rather than the document.
+  for (const px of [24, 32]) {
+    it(`does not push content off a phone screen at a ${px}px default font size`, async () => {
+      const browser = await getBrowser();
+      for (const path of PAGES) {
+        const context = await browser.newContext({ baseURL: BASE, viewport: { width: 390, height: 844 }, locale: "en-MY" });
+        const page = await context.newPage();
+        const cdp = await context.newCDPSession(page);
+        await cdp.send("Page.enable");
+        await cdp.send("Page.setFontSizes", { fontSizes: { standard: px, fixed: Math.round((px * 13) / 16), serif: px, sansSerif: px } });
+        await page.goto(path, { waitUntil: "networkidle" });
+        await page.evaluate(async () => {
+          for (let y = 0; y < document.body.scrollHeight; y += 700) {
+            window.scrollTo(0, y);
+            await new Promise((resolve) => setTimeout(resolve, 20));
+          }
+          window.scrollTo(0, 0);
+        });
+        const over = await page.evaluate(() => {
+          const wrapper = document.querySelector(".lgx") as HTMLElement;
+          return wrapper.scrollWidth - wrapper.clientWidth;
+        });
+        expect(over, `${path} is ${over}px too wide at a ${px}px default font size`).toBeLessThanOrEqual(0);
+        await context.close();
+      }
+    });
+  }
+});
+
+describe("forced colours", () => {
+  it("still shows which radio answer is selected on the enquiry form", async () => {
+    const browser = await getBrowser();
+    const context = await browser.newContext({ baseURL: BASE, viewport: { width: 1280, height: 900 }, forcedColors: "active", locale: "en-MY" });
+    const page = await context.newPage();
+    await page.goto("/discuss", { waitUntil: "networkidle" });
+    const first = page.locator('input[type="radio"]').first();
+    await first.check({ force: true });
+    const marks = await first.evaluate((input) => {
+      const box = input.nextElementSibling as HTMLElement;
+      const canvas = getComputedStyle(document.body).backgroundColor;
+      return { mark: getComputedStyle(box, "::after").backgroundColor, canvas };
+    });
+    expect(marks.mark, "the selected mark is the same colour as the page, so it cannot be seen").not.toBe(marks.canvas);
+    await context.close();
+  });
+});
+
+describe("the phone menu", () => {
+  it("closes when a visitor taps outside it", async () => {
+    const browser = await getBrowser();
+    const context = await browser.newContext({ baseURL: BASE, viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, locale: "en-MY" });
+    const page = await context.newPage();
+    await page.goto("/pilot", { waitUntil: "networkidle" });
+    const toggle = page.locator("summary", { hasText: "Menu" });
+    await toggle.click();
+    const panel = page.getByRole("navigation", { name: "Main, small screens" });
+    await expect.poll(() => panel.isVisible()).toBe(true);
+    await page.mouse.click(195, 700);
+    await expect.poll(() => panel.isVisible()).toBe(false);
+    await context.close();
+  });
+});

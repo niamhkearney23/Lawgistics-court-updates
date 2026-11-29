@@ -9,7 +9,7 @@
   margin-left: -0.04em;
   font-family: var(--f-display);
   font-stretch: var(--wide);
-  font-size: clamp(1.9rem, 4.7cqi, 4.6rem);
+  font-size: clamp(min(1.9rem, 8.7cqi), 4.7cqi, 4.6rem);
   font-weight: 700;
   letter-spacing: var(--track-display);
   line-height: 1.02;
@@ -35,7 +35,7 @@
 
 .lawyer .lead {
   grid-column: 4 / 12;
-  font-size: clamp(1.5rem, 2.55cqi, 2.4rem);
+  font-size: clamp(min(1.5rem, 6.9cqi), 2.55cqi, 2.4rem);
   font-weight: 400;
   letter-spacing: -0.015em;
   line-height: 1.2;
@@ -64,7 +64,7 @@
   margin-left: -0.02em;
   font-family: var(--f-display);
   font-stretch: var(--wide);
-  font-size: clamp(2.2rem, 7.9cqi, 8rem);
+  font-size: clamp(min(2.2rem, 10.1cqi), 7.9cqi, 8rem);
   font-weight: 700;
   letter-spacing: var(--track-display);
   line-height: 0.9;
@@ -113,7 +113,7 @@
 
   .lawyer .title {
     margin-top: var(--s-5);
-    font-size: clamp(1.7rem, 8.4cqi, 3rem);
+    font-size: clamp(min(1.7rem, 7.8cqi), 8.4cqi, 3rem);
     line-height: 1;
   }
 
@@ -149,7 +149,7 @@
 
   .lawyer .close {
     margin-top: var(--s-8);
-    font-size: clamp(2rem, 11cqi, 4rem);
+    font-size: clamp(min(2rem, 9.2cqi), 11cqi, 4rem);
   }
 
   .lawyer .closeLine {

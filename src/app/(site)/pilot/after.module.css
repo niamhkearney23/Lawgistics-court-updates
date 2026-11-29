@@ -19,7 +19,7 @@
  * leave in solid line; the one that ends in software still in development leaves dashed.
  */
 .after .routes {
-  --from: clamp(14rem, 31cqi, 26rem);
+  --from: clamp(min(14rem, 64.4cqi), 31cqi, 26rem);
   --y: 1.65rem;
   position: relative;
   margin-top: var(--s-9);
@@ -147,7 +147,7 @@
   max-width: 14em;
   margin-top: calc(var(--y) - 0.55em);
   font-family: var(--f-display);
-  font-size: clamp(1.5rem, 3.4cqi, 3.25rem);
+  font-size: clamp(min(1.5rem, 6.9cqi), 3.4cqi, 3.25rem);
   font-stretch: var(--wide);
   font-weight: 700;
   letter-spacing: var(--track-display);
