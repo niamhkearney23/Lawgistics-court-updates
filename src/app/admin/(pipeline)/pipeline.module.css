@@ -1,0 +1,133 @@
+/* The pipeline page: measures, the work list, and every enquiry by stage. */
+
+.measures {
+  display: grid;
+  gap: var(--space-5) var(--space-7);
+}
+
+@media (min-width: 52rem) {
+  .measures {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+}
+
+/* Figures as a ruled list: label on the left, number on the right. Not cards. */
+
+.figures {
+  border-top: 1px solid var(--rule-strong);
+}
+
+.figures > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-5);
+  padding-block: var(--space-3);
+  border-bottom: 1px solid var(--rule);
+}
+
+.figures dt {
+  color: var(--text);
+}
+
+.figures dd {
+  margin: 0;
+  color: var(--navy-900);
+  font-size: var(--step-0);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums lining-nums;
+  line-height: 1.3;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.figureNote {
+  display: block;
+  color: var(--muted);
+  font-size: var(--step--2);
+  line-height: 1.45;
+}
+
+.figuresTitle {
+  margin-bottom: var(--space-2);
+}
+
+/* The next action inside a table cell: what, when, and how pressing, each on its own line. */
+
+.next > span {
+  display: block;
+}
+
+.when {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.urgency {
+  color: var(--navy-900);
+  font-weight: 600;
+}
+
+.overdue {
+  color: var(--danger);
+}
+
+.person {
+  display: block;
+  color: var(--text);
+}
+
+/* The filter: a small form above the list. */
+
+.filter {
+  display: grid;
+  gap: var(--space-4);
+  align-items: end;
+}
+
+@media (min-width: 40rem) {
+  .filter {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1.4fr) auto;
+  }
+}
+
+/* The result line's live region takes no room until it has something to say. */
+.filterStatus:empty {
+  margin-top: 0;
+}
+
+.filterState {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-4);
+}
+
+.filterState a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  font-weight: 600;
+}
+
+.emptyActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-5);
+}
+
+.retention li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--space-3);
+}
+
+.retention a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  font-weight: 600;
+}

@@ -11,7 +11,7 @@
 /* Each entry is a full-width row at least 44px high, so it is easy to tap. */
 .contentsList a {
   display: block;
-  padding-block: 0.7rem;
+  padding-block: var(--space-3);
   color: var(--navy-900);
   font-size: var(--step--1);
   line-height: 1.5;
@@ -20,6 +20,17 @@
 
 .contentsList a:hover {
   text-decoration-color: currentColor;
+}
+
+/* Stacked on a small screen, the contents need clear space before the notice begins. */
+.contents {
+  margin-bottom: var(--space-6);
+}
+
+@media (min-width: 60rem) {
+  .contents {
+    margin-bottom: 0;
+  }
 }
 
 /* The contents stay in view beside the notice, but only on a screen tall enough to show all of them. */

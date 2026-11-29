@@ -197,8 +197,9 @@ export async function moveStage(_previous: ActionState, form: FormData): Promise
   const values = typedValues(form);
   const parsed = stageChangeSchema.safeParse(formToObject(form));
   if (!parsed.success) return { ok: false, values, errors: fieldErrors(parsed.error), message: "The stage was not changed." };
+  let outcome: Awaited<ReturnType<typeof changeStage>>;
   try {
-    await changeStage(where.id, where.version, parsed.data.stage, {
+    outcome = await changeStage(where.id, where.version, parsed.data.stage, {
       actor: session.email,
       closedReason: parsed.data.closedReason,
       correction: form.get("correction") === "yes",
@@ -206,8 +207,9 @@ export async function moveStage(_previous: ActionState, form: FormData): Promise
   } catch (error) {
     return { ...problem(error), values };
   }
+  if (outcome === "unchanged") return { ok: true, message: "It is already at that stage. Nothing was changed." };
   revalidatePath("/admin", "layout");
-  return { ok: true, message: "Stage updated." };
+  return { ok: true, message: outcome === "reason-updated" ? "Reason updated." : "Stage updated." };
 }
 
 export async function writeNote(_previous: ActionState, form: FormData): Promise<ActionState> {
@@ -260,7 +262,7 @@ export async function voidRevenueEntry(_previous: ActionState, form: FormData): 
   try {
     await voidRevenue(id, revenueId, session.email, parsed.data.reason);
   } catch (error) {
-    return problem(error);
+    return { ...problem(error), values: typedValues(form) };
   }
   revalidatePath("/admin", "layout");
   return { ok: true, message: "Entry voided." };
@@ -294,12 +296,14 @@ export async function saveDraftText(_previous: ActionState, form: FormData): Pro
   const id = form.get("id");
   const kind = draftKind(form);
   if (typeof id !== "string" || !isEnquiryId(id) || !kind) return MISSING_TARGET;
+  // A long edit must survive a failed save, so every failure hands back exactly what was typed.
+  const values = typedValues(form);
   const parsed = draftSchema.safeParse(formToObject(form));
-  if (!parsed.success) return { ok: false, errors: fieldErrors(parsed.error), message: "The draft was not saved." };
+  if (!parsed.success) return { ok: false, values, errors: fieldErrors(parsed.error), message: "The draft was not saved." };
   try {
     await saveDraft(id, kind, parsed.data.subject, parsed.data.body, session.email);
   } catch (error) {
-    return problem(error);
+    return { ...problem(error), values };
   }
   revalidatePath(enquiryPath(id));
   return { ok: true, message: "Draft saved." };

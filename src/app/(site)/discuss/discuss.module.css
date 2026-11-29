@@ -1,0 +1,165 @@
+/*
+ * The enquiry page and its confirmation page. Layout only: the fields themselves use the shared classes in
+ * globals.css (field, input, textarea, choice, hint, error, notice, button).
+ */
+
+/* ---------- The form ---------- */
+
+.form {
+  display: grid;
+  gap: var(--space-6);
+  max-width: 38rem;
+}
+
+.fields {
+  display: grid;
+  gap: var(--space-6);
+}
+
+/*
+ * When Tab brings a control in from the edge of the screen, leave room around it, so its focus outline is
+ * not cut off at the bottom and it never sits under the sticky header.
+ */
+.form input,
+.form textarea,
+.form button,
+.form a {
+  scroll-margin-block: var(--space-6);
+}
+
+/* A legend is laid out apart from the rest of its fieldset, so it takes its own space below. */
+.group > legend {
+  margin-bottom: var(--space-2);
+  padding: 0;
+}
+
+.choices {
+  display: grid;
+}
+
+/* The tools question has eight options: two columns, read downwards, where there is room for them. */
+@media (min-width: 40rem) {
+  .choicesColumns {
+    display: block;
+    columns: 2;
+    column-gap: var(--space-6);
+  }
+
+  .choicesColumns > * {
+    break-inside: avoid;
+  }
+}
+
+.other {
+  margin-top: var(--space-3);
+}
+
+/* Agreement and sending sit below a rule, apart from the questions. */
+.consent {
+  display: grid;
+  gap: var(--space-1);
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--rule);
+}
+
+/* A link on its own line: tall enough to tap. */
+.privacyLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  font-size: var(--step--1);
+}
+
+.send {
+  display: grid;
+  gap: var(--space-3);
+  justify-items: start;
+}
+
+/* Wide enough that the button does not change size between "Send enquiry" and "Sending". */
+.send button {
+  min-width: 11rem;
+}
+
+/* ---------- The explanation shown when a form comes back ---------- */
+
+.problemTitle {
+  font-size: var(--step-0);
+  font-weight: 600;
+}
+
+.problemList {
+  margin-top: var(--space-2);
+}
+
+/* Each problem is a full-width row at least 44px high that jumps to its field. */
+.problemList a {
+  display: block;
+  padding-block: 0.7rem;
+  color: inherit;
+  font-weight: 600;
+}
+
+/* ---------- What happens next, beside the form ---------- */
+
+/* Stacked under the form on a small screen, it needs clear space above it. */
+.next {
+  margin-top: var(--space-7);
+}
+
+.nextWrite {
+  margin-top: var(--space-5);
+}
+
+@media (min-width: 60rem) {
+  .next {
+    margin-top: 0;
+  }
+}
+
+/* It stays in view beside the form, but only on a screen tall enough to show all of it. */
+@media (min-width: 60rem) and (min-height: 50rem) {
+  .next {
+    position: sticky;
+    top: 7rem;
+  }
+}
+
+/* ---------- The confirmation page ---------- */
+
+.referenceLabel {
+  color: var(--muted);
+  font-size: var(--step--2);
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+/* Spaced out so it is easy to read aloud, and selected whole with one click so it is easy to copy. */
+.reference {
+  margin-top: var(--space-2);
+  color: var(--navy-900);
+  font-size: var(--step-4);
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  line-height: 1.15;
+  user-select: all;
+}
+
+.referenceNote {
+  margin-top: var(--space-4);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--rule);
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-6);
+}
+
+/* A link standing on its own: padded so that it is at least 44px high to tap. */
+.tapLink {
+  padding-block: 0.65rem;
+}

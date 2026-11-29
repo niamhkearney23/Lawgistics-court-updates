@@ -406,11 +406,27 @@ export async function changeStage(
   version: number,
   to: StageId,
   options: { actor: string; closedReason?: string; correction?: boolean },
-): Promise<void> {
+): Promise<"moved" | "reason-updated" | "unchanged"> {
   const before = await getEnquiry(id);
   if (!before) throw new EnquiryNotFoundError();
   if (before.version !== version) throw new StaleEnquiryError();
-  if (before.stage === to) return;
+  if (before.stage === to) {
+    // Already there. The one thing worth changing in place is the recorded reason for closing.
+    const reason = options.closedReason ?? "";
+    if (to !== "closed" || reason === "" || reason === before.closedReason) return "unchanged";
+    const updated = await query<{ id: string }>(
+      `WITH changed AS (
+         UPDATE enquiries SET closed_reason = $3, updated_at = now(), version = version + 1
+         WHERE id = $1 AND version = $2 RETURNING id
+       ), logged AS (
+         INSERT INTO enquiry_events (enquiry_id, actor, kind, body) SELECT id, $4, 'details', $5 FROM changed
+       )
+       SELECT id::text AS id FROM changed`,
+      [id, version, reason, options.actor, `Reason for closing: ${reason}`],
+    );
+    if (updated.length === 0) throw new StaleEnquiryError();
+    return "reason-updated";
+  }
   const rank = stageRank(to);
   const closedReason = to === "closed" ? (options.closedReason ?? "") : "";
   const resetFurthest = Boolean(options.correction) && rank >= 0;
@@ -439,6 +455,7 @@ export async function changeStage(
     ],
   );
   if (rows.length === 0) throw new StaleEnquiryError();
+  return "moved";
 }
 
 export async function addNote(id: string, actor: string, body: string): Promise<void> {

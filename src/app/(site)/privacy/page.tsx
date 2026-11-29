@@ -35,7 +35,7 @@ export default function PrivacyPage() {
               </div>
               <div>
                 <dt>Version</dt>
-                <dd className="numeric">{privacy.version}</dd>
+                <dd>{privacy.version}</dd>
               </div>
             </dl>
             {reviewed && entityKnown ? null : (

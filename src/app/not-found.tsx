@@ -9,6 +9,7 @@ import styles from "./not-found.module.css";
 
 export const metadata: Metadata = {
   title: "Page not found",
+  description: "There is no page at this address. Start again from the home page, the pilot or the enquiry form.",
 };
 
 /**

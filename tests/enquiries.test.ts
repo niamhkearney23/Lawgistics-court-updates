@@ -233,3 +233,17 @@ describe("drafts", () => {
     await expect(saveDraft("00000000-0000-4000-8000-000000000000", "proposal", "", "", "a")).rejects.toBeInstanceOf(EnquiryNotFoundError);
   });
 });
+
+describe("the stage an enquiry is already at", () => {
+  it("is left alone, except that the reason for closing can be corrected", async () => {
+    const { id } = await createEnquiry(base);
+    expect(await changeStage(id, 1, "new", { actor: "a@example.test" })).toBe("unchanged");
+    expect(await changeStage(id, 1, "closed", { actor: "a@example.test", closedReason: "No budget" })).toBe("moved");
+    expect(await changeStage(id, 2, "closed", { actor: "a@example.test", closedReason: "No budget" })).toBe("unchanged");
+    expect(await changeStage(id, 2, "closed", { actor: "a@example.test", closedReason: "No budget until next year" })).toBe("reason-updated");
+    const detail = await getEnquiryDetail(id);
+    expect(detail?.enquiry.closedReason).toBe("No budget until next year");
+    expect(detail?.enquiry.version).toBe(3);
+    expect(detail?.events[0]?.body).toBe("Reason for closing: No budget until next year");
+  });
+});

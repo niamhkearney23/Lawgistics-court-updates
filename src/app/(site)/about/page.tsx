@@ -20,6 +20,8 @@ type Band = (typeof BANDS)[number];
 export default function AboutPage() {
   const hasPeople = people.length > 0;
   const hasActivities = activities.length > 0;
+  const mainSiteHost = new URL(site.mainSiteUrl).host;
+  const allOnMainSite = otherServices.every((service) => new URL(service.href).host === mainSiteHost);
 
   // Sections alternate between paper and ivory, whichever of the optional ones are present.
   const shown = BANDS.filter((name) => (name === "people" ? hasPeople : name === "activities" ? hasActivities : true));
@@ -49,7 +51,7 @@ export default function AboutPage() {
               <dt>Main site</dt>
               <dd>
                 <a href={site.mainSiteUrl} rel="noopener" className={styles.tap}>
-                  {new URL(site.mainSiteUrl).host}
+                  {mainSiteHost}
                 </a>
               </dd>
             </div>
@@ -94,7 +96,7 @@ export default function AboutPage() {
         <div className="wrap spread">
           <SectionHead eyebrow="Also from Lawgistics" title="What else we run" id="services-title" sticky>
             <p className="muted">Other things Lawgistics runs for the legal community. Each has its limits, and they are stated here.</p>
-            <p className="muted">The links go to our main site, {new URL(site.mainSiteUrl).host}.</p>
+            {allOnMainSite ? <p className="muted">The links go to our main site, {mainSiteHost}.</p> : null}
           </SectionHead>
           <ul className="ruled">
             {otherServices.map((service) => (

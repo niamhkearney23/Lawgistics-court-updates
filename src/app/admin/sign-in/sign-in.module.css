@@ -1,0 +1,27 @@
+/* The sign-in page: the same dark bar as the pipeline, then one narrow column. */
+
+.main {
+  flex: 1;
+  padding-block: clamp(2.5rem, 8vw, 5rem) var(--space-9);
+}
+
+.column {
+  max-width: 26rem;
+}
+
+.column > * + * {
+  margin-top: var(--space-5);
+}
+
+.staff {
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--rule);
+  color: var(--muted);
+}
+
+.staff a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  font-weight: 600;
+}

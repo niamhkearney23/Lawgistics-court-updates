@@ -3,8 +3,8 @@
 /* A link that stands alone gets a tap area of at least 44px without moving the line it sits on. */
 .tap {
   display: inline-block;
-  margin-block: -0.55rem;
-  padding-block: 0.55rem;
+  margin-block: calc(var(--space-3) * -1);
+  padding-block: var(--space-3);
 }
 
 /* A service row: the name and its status on the left, the detail and its caveats on the right. */

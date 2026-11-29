@@ -1,0 +1,543 @@
+/*
+ * The pipeline's shared pieces. It uses the public site's tokens (globals.css) at a working scale:
+ * smaller type, closer rules, tables where a table is the right shape. Nothing here is decorative.
+ */
+
+.page {
+  padding-block: var(--space-6) var(--space-9);
+}
+
+.pageHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-4) var(--space-6);
+  padding-bottom: var(--space-5);
+}
+
+.pageHead > div > * + * {
+  margin-top: var(--space-2);
+}
+
+.title {
+  font-size: var(--step-3);
+  line-height: 1.15;
+  letter-spacing: -0.014em;
+  overflow-wrap: anywhere;
+}
+
+.heading {
+  font-size: var(--step-2);
+  line-height: 1.2;
+  letter-spacing: -0.008em;
+}
+
+.subheading {
+  font-size: var(--step-1);
+  line-height: 1.3;
+  letter-spacing: 0;
+}
+
+.minor {
+  color: var(--navy-900);
+  font-family: var(--font-body);
+  font-size: var(--step--1);
+  font-weight: 600;
+  letter-spacing: 0;
+  line-height: 1.4;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.strong {
+  color: var(--navy-900);
+  font-weight: 600;
+}
+
+.prewrap {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.measure {
+  max-width: var(--measure);
+}
+
+.back {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  font-weight: 600;
+}
+
+.back::before {
+  content: "\2190";
+  margin-right: 0.4em;
+}
+
+/* A link that stands by itself (not inside a sentence) gets a full-height tap area. */
+.tapLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  font-weight: 600;
+}
+
+.stack > * + * {
+  margin-top: var(--space-4);
+}
+
+/* A headed block. Stacked by default; "spread" puts the heading in a margin column on wide screens. */
+
+.block {
+  padding-block: var(--space-6);
+  border-top: 1px solid var(--rule-strong);
+}
+
+.blockHead {
+  margin-bottom: var(--space-5);
+}
+
+.blockHead > * + * {
+  margin-top: var(--space-2);
+}
+
+.blockIntro {
+  max-width: var(--measure);
+  color: var(--muted);
+}
+
+.blockIntro > * + * {
+  margin-top: var(--space-2);
+}
+
+.blockBody > * + * {
+  margin-top: var(--space-5);
+}
+
+@media (min-width: 62rem) {
+  .blockSpread {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 9fr);
+    gap: var(--space-7);
+    align-items: start;
+  }
+
+  .blockSpread > .blockHead {
+    margin-bottom: 0;
+  }
+}
+
+/* A compact term-and-value list, ruled between rows. */
+
+.facts {
+  border-top: 1px solid var(--rule-strong);
+}
+
+.facts > div {
+  display: grid;
+  gap: var(--space-1) var(--space-5);
+  padding-block: var(--space-3);
+  border-bottom: 1px solid var(--rule);
+}
+
+.facts dt {
+  color: var(--muted);
+  font-size: var(--step--2);
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  line-height: 1.75;
+  text-transform: uppercase;
+}
+
+.facts dd {
+  margin: 0;
+  color: var(--navy-900);
+  overflow-wrap: anywhere;
+}
+
+.facts dd > * + * {
+  margin-top: var(--space-2);
+}
+
+@media (min-width: 34rem) {
+  .facts > div {
+    grid-template-columns: 11rem minmax(0, 1fr);
+    align-items: baseline;
+  }
+}
+
+/* A small text tag. The words carry the meaning; the colour only helps the eye find it. */
+
+.tag {
+  color: var(--navy-700);
+}
+
+.tagQuiet {
+  color: var(--muted);
+}
+
+.tagDone {
+  color: var(--ok);
+}
+
+.tagOpen {
+  color: var(--accent-text);
+}
+
+.tagUrgent {
+  color: var(--danger);
+}
+
+/*
+ * Data tables. On a narrow screen each row becomes a short labelled list (the label comes from the cell's
+ * data-label), so nothing scrolls sideways. From 62rem up it is an ordinary table.
+ */
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  border-top: 1px solid var(--rule-strong);
+  text-align: left;
+}
+
+.table,
+.table tbody,
+.table tr,
+.table th,
+.table td {
+  display: block;
+}
+
+.table tbody tr {
+  padding-block: var(--space-3);
+  border-bottom: 1px solid var(--rule);
+}
+
+.table td {
+  display: grid;
+  grid-template-columns: minmax(6.5rem, 36%) minmax(0, 1fr);
+  gap: var(--space-3);
+  padding-block: var(--space-1);
+  overflow-wrap: anywhere;
+}
+
+.table td::before {
+  content: attr(data-label);
+  color: var(--muted);
+  font-size: var(--step--2);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  line-height: 1.75;
+  text-transform: uppercase;
+}
+
+.table td.cellLead,
+.table td.cellWhole {
+  display: block;
+}
+
+.table td.cellLead::before,
+.table td.cellWhole::before {
+  content: none;
+}
+
+.table tbody tr.groupRow {
+  padding-block: var(--space-5) var(--space-2);
+  border-bottom-color: var(--rule-strong);
+}
+
+.groupRow th {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2) var(--space-3);
+  color: var(--navy-900);
+  font-family: var(--font-display);
+  font-size: var(--step-1);
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.groupCount {
+  color: var(--muted);
+  font-family: var(--font-body);
+  font-size: var(--step--1);
+  font-weight: 400;
+}
+
+.groupHint {
+  color: var(--muted);
+  font-family: var(--font-body);
+  font-size: var(--step--1);
+  font-weight: 400;
+}
+
+.rowLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums lining-nums;
+  white-space: nowrap;
+}
+
+.num {
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.nowrap {
+  white-space: nowrap;
+}
+
+@media (max-width: 61.99rem) {
+  .table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+@media (min-width: 62rem) {
+  .table {
+    display: table;
+  }
+
+  .table thead {
+    display: table-header-group;
+  }
+
+  .table tbody {
+    display: table-row-group;
+  }
+
+  .table tr,
+  .table tbody tr,
+  .table tbody tr.groupRow {
+    display: table-row;
+    padding: 0;
+    border: 0;
+  }
+
+  .table th,
+  .table td,
+  .table td.cellLead,
+  .table td.cellWhole {
+    display: table-cell;
+    padding: var(--space-3) var(--space-4) var(--space-3) 0;
+    border-bottom: 1px solid var(--rule);
+    vertical-align: top;
+  }
+
+  .table td::before {
+    content: none;
+  }
+
+  .table thead th {
+    padding-block: var(--space-2);
+    border-bottom-color: var(--rule-strong);
+    color: var(--muted);
+    font-size: var(--step--2);
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    line-height: 1.4;
+    text-transform: uppercase;
+    vertical-align: bottom;
+  }
+
+  .table .groupRow th {
+    padding: var(--space-5) 0 var(--space-2);
+    border-bottom-color: var(--rule-strong);
+  }
+
+  .table .groupRow th > * + * {
+    margin-left: var(--space-3);
+  }
+
+  .table th.num,
+  .table td.num {
+    padding-right: var(--space-4);
+    text-align: right;
+  }
+
+  .table td.num {
+    white-space: nowrap;
+  }
+
+  .table .colWide {
+    width: 24%;
+  }
+
+  .table th:last-child,
+  .table td:last-child {
+    padding-right: 0;
+  }
+
+  .rowLink {
+    min-height: 0;
+  }
+}
+
+/* Forms. Fields come from globals.css; this is only how they sit together. */
+
+.form > * + * {
+  margin-top: var(--space-4);
+}
+
+.formWidth {
+  max-width: 46rem;
+}
+
+.fieldGrid {
+  display: grid;
+  gap: var(--space-4);
+}
+
+@media (min-width: 40rem) {
+  .fieldGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+
+  .spanAll {
+    grid-column: 1 / -1;
+  }
+}
+
+.group {
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--rule);
+}
+
+.group > * + * {
+  margin-top: var(--space-3);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-5);
+}
+
+.bodyField {
+  min-height: 22rem;
+  font-size: max(1rem, var(--step--1));
+  line-height: 1.55;
+}
+
+.bodyFieldLong {
+  min-height: 34rem;
+}
+
+/*
+ * Where a form reports what happened. It is always in the page, so a screen reader hears the message when it
+ * arrives; while it is empty it takes up no room.
+ */
+.live,
+.form > .live {
+  margin-top: 0;
+}
+
+.live > * {
+  margin-top: var(--space-4);
+}
+
+/* A plain disclosure: for the things that should not be one slip of the hand away. */
+
+.disclosure > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 2.75rem;
+  color: var(--navy-600);
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+}
+
+.disclosure > summary::-webkit-details-marker {
+  display: none;
+}
+
+.disclosure > summary::before {
+  content: "+";
+  flex: none;
+  width: 1ch;
+  font-weight: 400;
+  text-align: center;
+}
+
+.disclosure[open] > summary::before {
+  content: "\2212";
+}
+
+.disclosure > summary > span {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+
+.disclosure > summary:hover {
+  color: var(--navy-900);
+}
+
+.disclosureDanger > summary {
+  color: var(--danger);
+}
+
+.disclosureDanger > summary:hover {
+  color: var(--danger);
+}
+
+.disclosureBody {
+  margin-top: var(--space-2);
+  padding: var(--space-2) 0 var(--space-2) var(--space-4);
+  border-left: 2px solid var(--rule);
+}
+
+.disclosureBody > * + * {
+  margin-top: var(--space-4);
+}
+
+/* Lists inside notices and running text. */
+
+.plainList > li + li {
+  margin-top: var(--space-2);
+}
+
+.tapList > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--space-3);
+}
+
+.empty {
+  padding-block: var(--space-6);
+  border-top: 1px solid var(--rule-strong);
+}
+
+.empty > * + * {
+  margin-top: var(--space-4);
+}
+
+/* A notice that stands between page-level blocks keeps clear of the rule below it. */
+.pageNotice {
+  margin-bottom: var(--space-5);
+}
+
+.noticeBlock > * + * {
+  margin-top: var(--space-3);
+}
+
+.noticeBlock .minor {
+  color: inherit;
+}

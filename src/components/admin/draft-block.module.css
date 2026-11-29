@@ -1,0 +1,31 @@
+/* One draft (follow-up email or proposal) inside the Drafts block. */
+
+.block {
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--rule);
+}
+
+.block > * + * {
+  margin-top: var(--space-4);
+}
+
+.openItems {
+  padding-top: var(--space-2);
+  overflow-wrap: anywhere;
+}
+
+.unsaved {
+  color: var(--accent-text);
+  font-weight: 600;
+}
+
+.use {
+  max-width: var(--measure);
+}
+
+.useLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  font-weight: 600;
+}

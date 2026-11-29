@@ -1,0 +1,46 @@
+/* The launch checklist: a ruled list of things to supply, decide or confirm. */
+
+.items {
+  border-top: 1px solid var(--rule-strong);
+}
+
+.items > li {
+  display: grid;
+  gap: var(--space-2) var(--space-5);
+  padding-block: var(--space-4);
+  border-bottom: 1px solid var(--rule);
+}
+
+.itemTitle {
+  color: var(--navy-900);
+  font-family: var(--font-body);
+  font-size: var(--step-0);
+  font-weight: 600;
+  letter-spacing: 0;
+  line-height: 1.35;
+}
+
+.itemDetail {
+  max-width: var(--measure);
+  margin-top: var(--space-1);
+  overflow-wrap: anywhere;
+}
+
+.done .itemTitle,
+.done .itemDetail {
+  color: var(--muted);
+}
+
+@media (min-width: 40rem) {
+  .items > li {
+    grid-template-columns: 5.5rem minmax(0, 1fr);
+    align-items: baseline;
+  }
+}
+
+.tally {
+  color: var(--navy-900);
+  font-size: var(--step-0);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums lining-nums;
+}

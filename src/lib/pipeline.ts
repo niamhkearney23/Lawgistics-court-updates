@@ -110,7 +110,8 @@ export type DraftKind = (typeof DRAFT_KINDS)[number];
 function labelOf(list: readonly { id: string; label: string }[], id: string): string {
   return list.find((item) => item.id === id)?.label ?? id;
 }
-export const teamSizeLabel = (id: string) => labelOf(TEAM_SIZES, id);
+/** How staff see it. The public form's wording is first-person, which reads oddly in the pipeline. */
+export const teamSizeLabel = (id: string) => (id === "setting_up" ? "Not open yet (setting up)" : labelOf(TEAM_SIZES, id));
 export const timingLabel = (id: string) => labelOf(TIMINGS, id);
 export const sourceLabel = (id: string) => labelOf(SOURCES, id);
 export const segmentLabel = (id: string) => labelOf(SEGMENTS, id);

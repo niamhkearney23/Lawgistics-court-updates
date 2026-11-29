@@ -13,12 +13,17 @@ import type { NextRequest } from "next/server";
 
 const SESSION_COOKIES = ["__Host-lg_session", "lg_session"];
 const SIGN_IN_PATH = "/admin/sign-in";
+const DOWNLOAD_PATHS = ["/admin/export/enquiries", "/admin/export/revenue"];
 
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const hasSessionCookie = SESSION_COOKIES.some((name) => request.cookies.has(name));
 
   if (!hasSessionCookie && pathname !== SIGN_IN_PATH) {
+    // A file download must fail as a failure. Redirecting it would save the sign-in page under a .csv name.
+    if (DOWNLOAD_PATHS.includes(pathname)) {
+      return new NextResponse("Sign in to the pipeline first.", { status: 401, headers: { "cache-control": "private, no-store" } });
+    }
     return NextResponse.redirect(new URL(SIGN_IN_PATH, request.url));
   }
 

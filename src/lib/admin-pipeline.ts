@@ -88,3 +88,19 @@ export function urgencyText(enquiry: { stage: StageId; nextActionOn: string | nu
   if (urgency === "today") return "Due today";
   return gap === 1 ? "Due tomorrow" : `Due in ${days(gap)}`;
 }
+
+/** A mailto: link for an address typed by an enquirer. The address is encoded, never trusted as a link. */
+export function mailLink(email: string): string {
+  return `mailto:${encodeURIComponent(email.trim())}`;
+}
+
+/**
+ * A tel: link for a phone number typed by an enquirer: digits only, with a leading + kept for the country
+ * code. Returns null when there are too few digits to be a number, so no link is shown.
+ */
+export function telLink(phone: string): string | null {
+  const trimmed = phone.trim();
+  const digits = trimmed.replace(/\D/g, "");
+  if (digits.length < 6 || digits.length > 20) return null;
+  return `tel:${trimmed.startsWith("+") ? "+" : ""}${digits}`;
+}

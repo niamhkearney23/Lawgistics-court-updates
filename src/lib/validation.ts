@@ -129,7 +129,7 @@ export const manualEnquirySchema = z.object({
   currentTools: line(LIMITS.shortText).default(""),
   mainProblem: text(LIMITS.mainProblem).pipe(z.string().min(3, "Note what they want help with, even briefly.")),
   timing: z.enum(TIMING_IDS, "Choose the expected timing."),
-  source: z.enum(SOURCE_IDS).refine((value) => value !== "website", "Choose how this enquiry reached you."),
+  source: z.enum(SOURCE_IDS, "Choose how this enquiry reached you.").refine((value) => value !== "website", "Choose how this enquiry reached you."),
   sourceDetail: line(LIMITS.shortText).default(""),
 });
 

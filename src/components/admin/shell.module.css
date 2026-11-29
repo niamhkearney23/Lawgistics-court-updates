@@ -1,0 +1,233 @@
+/* The frame around every pipeline page: a dark bar, so nobody mistakes this for the public site. */
+
+.shell {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  font-size: var(--step--1);
+  line-height: 1.5;
+}
+
+.main {
+  flex: 1;
+}
+
+.bar {
+  position: relative;
+  z-index: 40;
+  background: var(--navy-900);
+  color: var(--on-dark-muted);
+}
+
+.barInner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-5);
+  min-height: 3.5rem;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-3);
+  min-height: 2.75rem;
+  padding-block: var(--space-3);
+  text-decoration: none;
+}
+
+.wordmark {
+  display: inline-flex;
+  align-items: baseline;
+  font-family: var(--font-display);
+  font-size: 1.3rem;
+  font-weight: 700;
+  letter-spacing: -0.012em;
+  line-height: 1;
+}
+
+.dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-left: 2px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.descriptor {
+  padding-left: var(--space-3);
+  border-left: 1px solid var(--rule-on-dark);
+  color: var(--on-dark-muted);
+  font-size: var(--step--2);
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  line-height: 1.6;
+  text-transform: uppercase;
+}
+
+/* Wide screens: the links sit in the bar. */
+
+.nav,
+.account {
+  display: none;
+}
+
+.links {
+  display: flex;
+  gap: var(--space-5);
+}
+
+.links a,
+.menuPanel a {
+  color: var(--on-dark-muted);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 3.5rem;
+  border-block: 2px solid transparent;
+}
+
+.links a:hover,
+.menuPanel a:hover {
+  color: var(--white);
+}
+
+.links a[aria-current] {
+  border-bottom-color: var(--accent);
+  color: var(--on-dark);
+  font-weight: 600;
+}
+
+.account {
+  align-items: center;
+  gap: var(--space-4);
+  padding-left: var(--space-5);
+  border-left: 1px solid var(--rule-on-dark);
+}
+
+.who {
+  max-width: 14rem;
+  overflow: hidden;
+  color: var(--on-dark-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.signOut {
+  min-height: 2.75rem;
+  padding: 0.4rem 0.9rem;
+  border: 1px solid var(--on-dark-muted);
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--on-dark);
+  font: inherit;
+  font-weight: 600;
+  line-height: 1.2;
+  cursor: pointer;
+  transition: background-color var(--fast) var(--ease), border-color var(--fast) var(--ease), color var(--fast) var(--ease);
+}
+
+.signOut:hover {
+  border-color: var(--on-dark);
+  background: var(--on-dark);
+  color: var(--navy-900);
+}
+
+/* Narrow screens: one disclosure holding the links and the sign-out button. */
+
+.menuToggle {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0 var(--space-4);
+  border: 1px solid var(--on-dark-muted);
+  border-radius: var(--radius);
+  color: var(--on-dark);
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+}
+
+.menuToggle::-webkit-details-marker {
+  display: none;
+}
+
+.menu[open] .menuToggle {
+  border-color: var(--on-dark);
+  background: var(--on-dark);
+  color: var(--navy-900);
+}
+
+.menuPanel {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  left: 0;
+  padding: 0 var(--gutter) var(--space-5);
+  border-top: 1px solid var(--rule-on-dark);
+  border-bottom: 1px solid var(--navy-950);
+  background: var(--navy-900);
+}
+
+.menuPanel li {
+  border-bottom: 1px solid var(--rule-on-dark);
+}
+
+.menuPanel a {
+  display: flex;
+  align-items: center;
+  min-height: 3.25rem;
+  font-size: var(--step-0);
+}
+
+.menuPanel a[aria-current] {
+  color: var(--on-dark);
+  font-weight: 600;
+}
+
+.menuPanel a[aria-current]::before {
+  content: "";
+  width: 0.85rem;
+  height: 2px;
+  margin-right: var(--space-3);
+  background: var(--accent);
+}
+
+.menuAccount {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3) var(--space-4);
+  padding-top: var(--space-4);
+}
+
+@media (min-width: 56rem) {
+  .nav {
+    display: block;
+    flex: 1;
+    margin-left: var(--space-5);
+  }
+
+  .account {
+    display: flex;
+  }
+
+  .menu {
+    display: none;
+  }
+}
+
+/* On paper there is no frame: only the page's own content. */
+@media print {
+  .shell {
+    display: block;
+    min-height: 0;
+  }
+}

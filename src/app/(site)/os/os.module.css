@@ -10,9 +10,10 @@
   margin-top: var(--space-4);
 }
 
-/* A link that stands alone gets a tap area of at least 44px without changing the line it sits on. */
+/* A link that stands alone gets a tap area of at least 44px without moving the line it sits on. */
 .tap {
-  padding-block: 0.55rem;
+  margin-block: calc(var(--space-3) * -1);
+  padding-block: var(--space-3);
 }
 
 /* A capability row: the title and its status on the left, the detail on the right. */
@@ -22,16 +23,14 @@
   justify-items: start;
 }
 
-/* Planned work is set smaller and in body type, so the page's weight stays on what is built. */
+/* Planned work is set smaller and lighter, so the page's weight stays on what is built. */
 .planned:global(.ruled) {
   border-top-color: var(--rule);
 }
 
 .plannedTitle {
   color: var(--text);
-  font-family: var(--font-body);
   font-size: var(--step-0);
-  font-weight: 600;
   letter-spacing: 0;
   line-height: 1.4;
 }

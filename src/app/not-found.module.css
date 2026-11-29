@@ -22,3 +22,9 @@
 .routes a:hover {
   text-decoration-color: currentColor;
 }
+
+/* The arrow keeps the body face it has everywhere else on the site. */
+.routes a::after {
+  font-family: var(--font-body);
+  font-weight: 600;
+}

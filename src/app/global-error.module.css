@@ -36,12 +36,20 @@
 }
 
 .brand {
-  padding-bottom: 1rem;
-  border-bottom: 2px solid var(--accent);
   color: var(--navy-900);
   font-family: Georgia, "Times New Roman", serif;
   font-size: 1.4rem;
   font-weight: 700;
+}
+
+/* The same short amber rule that opens a block on the site's pages. */
+.brand::after {
+  content: "";
+  display: block;
+  width: 2.75rem;
+  height: 2px;
+  margin-top: 1rem;
+  background: var(--accent);
 }
 
 .main h1 {
