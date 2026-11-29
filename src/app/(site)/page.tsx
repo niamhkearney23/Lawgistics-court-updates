@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Hero } from "@/components/home/hero";
+import { OsSection } from "@/components/home/os-section";
 import { PilotSection } from "@/components/home/pilot";
 import { Problem } from "@/components/home/problem";
 import { Services } from "@/components/home/services";
@@ -15,6 +16,7 @@ export default function HomePage() {
       <Problem />
       <Services />
       <PilotSection />
+      <OsSection />
     </>
   );
 }

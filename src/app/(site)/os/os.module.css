@@ -904,8 +904,16 @@
   }
 }
 
-/* Very narrow phones: the two routes stand one above the other, so the status chips keep their room. */
+/* Very narrow phones: the matter's room is tighter, and the two routes stand one above the other, so the status chips keep their room. */
 @media (max-width: 26rem) {
+  .os .room {
+    padding: var(--s-3);
+  }
+
+  .os .roomInside .block {
+    padding: var(--s-4);
+  }
+
   .os .tracksGrid {
     grid-template-columns: minmax(0, 1fr);
     gap: var(--s-7);
@@ -943,10 +951,6 @@
 
   .os .wing .span12 {
     grid-column: 1 / -1;
-  }
-
-  .os .roomInside {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
   .os .limitList li {
@@ -1270,6 +1274,12 @@
     grid-column: 1 / -1;
     grid-row: 4;
     padding: var(--s-6);
+  }
+
+  .os .roomInside {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--s-5);
+    margin-top: var(--s-6);
   }
 
   .os .roomHead {

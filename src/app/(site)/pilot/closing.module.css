@@ -129,7 +129,7 @@
   }
 
   .cta .title {
-    font-size: clamp(2rem, 10.2cqi, 3.5rem);
+    font-size: clamp(1.5rem, 9.4cqi, 3.5rem);
   }
 
   .cta .body {
@@ -147,6 +147,19 @@
     min-height: var(--btn);
     padding-inline: var(--s-5);
     font-size: 1rem;
+    white-space: normal;
+    text-align: left;
+  }
+}
+
+@media (max-width: 24rem) {
+  .cta {
+    --door: 60px;
+    --indent: 48px;
   }
 
+  .cta .action .button {
+    padding-inline: var(--s-4);
+    font-size: 0.9375rem;
+  }
 }

@@ -45,7 +45,7 @@
   margin-left: -0.03em;
   font-family: var(--f-display);
   font-stretch: var(--wide);
-  font-size: clamp(1.7rem, 8.4cqi, 3.4rem);
+  font-size: clamp(1.7rem, 9.2cqi, 3.4rem);
   font-weight: 700;
   letter-spacing: var(--track-display);
   line-height: 0.98;
@@ -495,9 +495,28 @@
   }
 
   .about .sideNot {
+    position: relative;
     padding: var(--s-2) 0 var(--s-2) var(--s-8);
     border-top: 0;
     border-left: 6px solid var(--ink);
+  }
+
+  /* The wall is cut off at each end by a line across it, as in a plan. */
+  .about .sideNot::before,
+  .about .sideNot::after {
+    content: "";
+    position: absolute;
+    left: -24px;
+    width: 42px;
+    border-top: 2px solid var(--ink);
+  }
+
+  .about .sideNot::before {
+    top: 0;
+  }
+
+  .about .sideNot::after {
+    bottom: 0;
   }
 
   .about .statement {
