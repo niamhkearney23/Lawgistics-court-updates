@@ -38,7 +38,10 @@ npm run lint          # ESLint
 npm run test          # unit and database tests
 npm run test:e2e      # builds, then drives a real browser through the whole journey
 npm run launch:check  # what still has to be supplied or decided before launch
+npm run launch:doc    # rewrite docs/LAUNCH.md from that list (a test fails if it is out of date)
 ```
+
+While any blocking item on the launch list is open, the public pages ask search engines not to index them and `robots.txt` disallows the site (`src/app/release.ts`). It does not stop a build.
 
 ## Deploy
 
