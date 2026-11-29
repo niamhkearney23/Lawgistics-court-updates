@@ -29,13 +29,13 @@ export function StartingFigure() {
       alt={d.alt}
       labels={[
         { x: 40, y: 108, text: d.client, anchor: "middle", w: 70 },
-        { x: 190, y: 122, text: d.enquiry, anchor: "middle" },
-        { x: 310, y: 122, text: d.matter, anchor: "middle" },
+        { x: 198, y: 122, text: d.enquiry, anchor: "middle" },
+        { x: 314, y: 122, text: d.matter, anchor: "middle" },
         { x: 240, y: 290, text: d.dimension, anchor: "middle", w: 250, muted: true },
       ]}
     >
       <rect className={styles.site} x="6" y="6" width="408" height="318" />
-      <path className={styles.thin} d="M58,36h12M64,30v12M350,36h12M356,30v12M58,300h12M64,294v12M350,300h12M356,294v12" />
+      <path className={styles.thin} d="M30,36h12M36,30v12M378,36h12M384,30v12M30,300h12M36,294v12M378,300h12M384,294v12" />
       <path className={styles.thin} d="M110,128h36M146,128a36,36 0 0 1 -36,36" />
       <path className={styles.wall} d="M110,128V56H370V236H110V168" />
       <path className={styles.dim} d="M110,262H370M110,254v16M370,254v16" />

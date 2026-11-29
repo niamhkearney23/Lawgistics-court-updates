@@ -127,7 +127,7 @@
 .pilot .weeks li {
   position: relative;
   grid-row: 2;
-  padding: 12px 0 0 9px;
+  padding: 12px 0 22px 9px;
   border-top: 2px solid var(--ink);
   color: var(--ink-2);
   font-family: var(--f-mono);
@@ -608,6 +608,7 @@
 
   .pilot .keeps,
 .pilot .week6 {
+    align-self: stretch;
     order: 2;
     gap: 6px;
     margin-top: 12px;

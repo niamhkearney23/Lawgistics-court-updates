@@ -411,9 +411,10 @@
 
 .os .sNumber {
   margin-bottom: 12px;
+  white-space: nowrap;
   font-family: var(--f-display);
   font-stretch: var(--wide);
-  font-size: 1.375rem;
+  font-size: 1.25rem;
   font-weight: 700;
   letter-spacing: -0.02em;
   line-height: 1;
@@ -486,7 +487,7 @@
 
 /* ------------------------------------------------------------ narrower than a wide desktop: the route runs down the page */
 
-@media (max-width: 1199px) {
+@media (max-width: 1279px) {
   .os .lede {
     grid-column: 4 / 13;
   }

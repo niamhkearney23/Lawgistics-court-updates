@@ -1,5 +1,5 @@
 .hero {
-  padding: 18px 0 var(--s-9);
+  padding: 18px 0 var(--s-8);
 }
 
 .hero .grid {
@@ -11,7 +11,7 @@
 .hero .kicker {
   grid-column: 1 / 10;
   grid-row: 1;
-  margin-bottom: 22px;
+  margin-bottom: 26px;
 }
 
 /* The headline. Sized against the page column so that it can never run out of it. */
