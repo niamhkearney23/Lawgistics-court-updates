@@ -51,19 +51,35 @@ export default async function setup() {
     ENQUIRY_WEBHOOK_URL: "",
   };
 
+  // Run Next directly rather than through npx, so that stopping the process really stops the server.
+  const next = `${root}node_modules/next/dist/bin/next`;
+
   if (process.env.E2E_SKIP_BUILD !== "1") {
-    const build = spawnSync("npx", ["next", "build"], { cwd: root, env, stdio: "inherit" });
+    const build = spawnSync(process.execPath, [next, "build"], { cwd: root, env, stdio: "inherit" });
     if (build.status !== 0) {
       await database.stop();
       throw new Error("next build failed, so the browser tests cannot run.");
     }
   }
 
-  const server = spawn("npx", ["next", "start", "-H", "127.0.0.1", "-p", String(PORT)], { cwd: root, env, stdio: ["ignore", "inherit", "inherit"] });
+  const server = spawn(process.execPath, [next, "start", "-H", "127.0.0.1", "-p", String(PORT)], {
+    cwd: root,
+    env,
+    stdio: ["ignore", "inherit", "inherit"],
+    detached: true,
+  });
+  const stopServer = () => {
+    try {
+      // The server is the leader of its own process group, so this reaches any worker it started as well.
+      if (server.pid) process.kill(-server.pid, "SIGTERM");
+    } catch {
+      server.kill("SIGTERM");
+    }
+  };
   try {
     await waitUntilUp(`${E2E.baseUrl}/`, server);
   } catch (error) {
-    server.kill("SIGTERM");
+    stopServer();
     await database.stop();
     throw error;
   }
@@ -72,8 +88,8 @@ export default async function setup() {
   process.env.E2E_DATABASE_URL = databaseUrl;
 
   return async () => {
-    server.kill("SIGTERM");
-    await new Promise((resolve) => setTimeout(resolve, 300));
+    stopServer();
+    await new Promise((resolve) => setTimeout(resolve, 500));
     await database.stop();
   };
 }

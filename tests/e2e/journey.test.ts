@@ -69,7 +69,7 @@ describe("a visitor sends an enquiry", () => {
     await page.locator("form").first().evaluate((form: HTMLFormElement) => form.setAttribute("novalidate", ""));
     await page.getByRole("button", { name: "Send enquiry" }).click();
 
-    const alert = page.getByRole("alert").first();
+    const alert = page.locator("main").getByRole("alert").first();
     await expect.poll(() => alert.isVisible()).toBe(true);
     expect(await alert.innerText()).toMatch(/2 answers need attention/);
     expect(new URL(page.url()).pathname).toBe("/discuss");
@@ -116,7 +116,7 @@ describe("a visitor sends an enquiry", () => {
       input.value = "https://spam.example";
     });
     await page.getByRole("button", { name: "Send enquiry" }).click();
-    await expect.poll(() => page.getByRole("alert").first().isVisible()).toBe(true);
+    await expect.poll(() => page.locator("main").getByRole("alert").first().isVisible()).toBe(true);
     expect(new URL(page.url()).pathname).toBe("/discuss");
     const after = await sql<{ count: string }>("SELECT count(*)::text AS count FROM enquiries");
     expect(after[0]?.count).toBe(before[0]?.count);
@@ -164,8 +164,8 @@ describe("the pipeline is closed to everyone else", () => {
       await page.getByLabel("Email").fill(email);
       await page.getByLabel("Password").fill(password);
       await page.getByRole("button", { name: /sign in/i }).click();
-      const alert = page.getByRole("alert").first();
-      await expect.poll(() => alert.isVisible()).toBe(true);
+      const alert = page.locator("main").getByRole("alert").first();
+      await expect.poll(async () => (await alert.innerText()).trim().length > 0).toBe(true);
       answers.push(await alert.innerText());
       expect(new URL(page.url()).pathname).toBe("/admin/sign-in");
     }
@@ -197,25 +197,25 @@ describe("staff work the enquiry", () => {
     // Plan the next action and record what will be proposed.
     await page.reload();
     await page.getByLabel(/^Owner/).fill("E2E Owner");
-    await page.getByLabel(/^Next action$|^Next action\b(?!.*date)/).first().fill("Book the discovery call");
-    await page.getByLabel(/Next action date|Due/).first().fill("2027-01-15");
-    await page.getByLabel(/Proposed pilot fee/).fill("8,500");
-    await page.getByLabel(/Proposed monthly support/).fill("900");
-    await page.getByRole("button", { name: /save details/i }).click();
+    await page.getByLabel(/^Next action(?! date)/).fill("Book the discovery call");
+    await page.getByLabel(/^Next action date/).fill("2027-01-15");
+    await page.getByLabel(/^Proposed pilot fee/).fill("8,500");
+    await page.getByLabel(/^Proposed monthly support/).fill("900");
+    await page.getByRole("button", { name: "Save working details" }).click();
     await expect
       .poll(async () => (await sql<{ fee: number | null }>("SELECT proposal_fee_sen AS fee FROM enquiries WHERE reference = $1", [reference]))[0]?.fee)
       .toBe(850_000);
 
     // A note.
     await page.reload();
-    await page.getByLabel(/^Note|Add a note/).first().fill("Spoke briefly. Wants a call in January.");
-    await page.getByRole("button", { name: /add note/i }).click();
+    await page.getByLabel(/^Add a note/).fill("Spoke briefly. Wants a call in January.");
+    await page.getByRole("button", { name: "Add note" }).click();
     await expect.poll(() => main.innerText()).toContain("Spoke briefly. Wants a call in January.");
 
     // Drafts are prepared for a person to edit. Nothing is sent.
     await page.reload();
-    const proposal = page.getByRole("region", { name: /^Proposal/ }).or(page.locator("section, div").filter({ has: page.getByRole("heading", { name: /^Proposal/ }) }).last());
-    await proposal.getByRole("button", { name: /create from template/i }).click();
+    const proposal = page.getByRole("region", { name: "Proposal", exact: true });
+    await proposal.getByRole("button", { name: "Create from template" }).click();
     await expect
       .poll(async () => (await sql<{ body: string }>("SELECT d.body FROM drafts d JOIN enquiries e ON e.id = d.enquiry_id WHERE e.reference = $1 AND d.kind = 'proposal'", [reference]))[0]?.body ?? "")
       .toContain("Pilot fee: RM 8,500.00, fixed.");
@@ -227,10 +227,10 @@ describe("staff work the enquiry", () => {
 
     // Money is recorded only when it has arrived, and only with the confirmation ticked.
     await page.goto(enquiryPath);
-    await page.getByLabel(/^Amount/).fill("4250");
-    await page.getByLabel(/Reference/).first().fill("INV-E2E-001");
-    await page.getByLabel(/This money has actually been received/).check();
-    await page.getByRole("button", { name: /record/i }).click();
+    await page.getByLabel(/^Amount received/).fill("4250");
+    await page.getByLabel(/^Payment reference/).fill("INV-E2E-001");
+    await page.getByLabel("This money has actually been received").check();
+    await page.getByRole("button", { name: "Record confirmed revenue" }).click();
     await expect
       .poll(async () => (await sql<{ total: string }>("SELECT coalesce(sum(v.amount_sen), 0)::text AS total FROM revenue_entries v JOIN enquiries e ON e.id = v.enquiry_id WHERE e.reference = $1 AND v.voided_at IS NULL", [reference]))[0]?.total)
       .toBe("425000");
@@ -258,7 +258,7 @@ describe("staff work the enquiry", () => {
     expect(enquiries.headers()["cache-control"]).toContain("no-store");
     const csv = await enquiries.text();
     const header = csv.split("\r\n")[0] ?? "";
-    expect(header).toMatch(/Proposed pilot fee[^,]*not revenue/i);
+    expect(header).toContain("Proposed pilot fee (RM, not revenue)");
     expect(header).toMatch(/Confirmed revenue received/i);
     const row = csv.split("\r\n").find((line) => line.includes(reference)) ?? "";
     expect(row).toContain("8500.00");
@@ -277,9 +277,9 @@ describe("staff work the enquiry", () => {
     const { context, page } = await openPage();
     await signIn(page);
     await page.goto(enquiryPath);
-    await page.locator("summary", { hasText: /delete this enquiry/i }).click();
-    await page.getByLabel(/reference/i).last().fill(reference);
-    await page.getByRole("button", { name: /delete/i }).last().click();
+    await page.locator("summary", { hasText: "Show the delete form" }).click();
+    await page.getByLabel(`Type ${reference} to confirm`).fill(reference);
+    await page.getByRole("button", { name: "Delete this enquiry permanently" }).click();
     await expect.poll(() => page.locator("main").innerText()).toMatch(/confirmed revenue/i);
     expect((await sql("SELECT 1 FROM enquiries WHERE reference = $1", [reference])).length).toBe(1);
 
