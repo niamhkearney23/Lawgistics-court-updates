@@ -1,6 +1,6 @@
 export const TOPICS = [
   { slug: 'work', name: 'Work', blurb: 'Pay, dismissal, contracts and conditions at work.' },
-  { slug: 'renting-property', name: 'Renting & property', blurb: 'Tenancies, home purchases, developers and neighbours.' },
+  { slug: 'renting-property', name: 'Renting & property', word: 'Property', blurb: 'Tenancies, home purchases, developers and neighbours.' },
   { slug: 'consumers', name: 'Consumers', blurb: 'Refunds, faulty goods, services and unfair terms.' },
   { slug: 'scams', name: 'Scams', blurb: 'Fraud, mule accounts and getting money back.' },
   { slug: 'family', name: 'Family', blurb: 'Marriage, divorce, children and inheritance.' },

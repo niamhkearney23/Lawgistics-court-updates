@@ -2,7 +2,7 @@ import { html, raw } from '../html.js';
 import { config, mailConfigured } from '../config.js';
 import {
   TOPICS, TOPIC_BY_SLUG, KINDS, STATUSES, STATUS_LABEL, STAGES, SOURCE_TYPES, FLAG_TYPES, NEXT_STEPS,
-  SOCIAL_FORMATS, LANGS, PRICE_BANDS, FORMAT_PREFS, ART, TOPIC_ART,
+  SOCIAL_FORMATS, LANGS, PRICE_BANDS, FORMAT_PREFS,
 } from '../constants.js';
 import { fmtDate, fmtDateTime, rm, toLocalInput } from '../format.js';
 import { articleUrl } from './public.js';
@@ -310,15 +310,14 @@ export function articleEditor({ user, csrf, article: a, sources, flags, history,
           <label>Search title <span class="hint">Defaults to the headline.</span><input type="text" name="seo_title" value="${v.seo_title}" maxlength="70" data-count="60"></label>
           <label>Search description <span class="hint">Defaults to the summary.</span><textarea name="seo_description" rows="2" data-count="160">${v.seo_description}</textarea></label>
         </details>
-        <label>Illustration <span class="hint">The house line drawing shown when there is no photograph. Defaults to one for the topic.</span>
-          <select name="art"><option value="">Default for the topic${v.topic && TOPIC_ART[v.topic] ? ` (${ART[TOPIC_ART[v.topic]]})` : ''}</option>${Object.entries(ART).map(([k, l]) => html`<option value="${k}"${sel(v.art === k)}>${l}</option>`)}</select></label>
         <details${a.image_path ? raw(' open') : ''}><summary>Photograph</summary>
-          <p class="hint">Use only photography you have the right to publish. It is shown in the navy duotone used on the Instagram covers, automatically. JPEG, PNG or WebP up to 5 MB.</p>
+          <p class="hint">Use only photography you have the right to publish. Without one, the story gets a typographic cover. The treatment is applied automatically: black and white for work, business and scams; natural colour for property, consumers and family; cobalt for every Can they do that? explainer. JPEG, PNG or WebP up to 5 MB.</p>
           ${a.image_path ? html`<img class="thumb" src="${a.image_path}" alt="">` : ''}
           <p><input type="file" accept="image/jpeg,image/png,image/webp" data-upload="${action}/image" data-csrf="${csrf}" aria-label="Upload image"> <span data-upload-status role="status"></span></p>
           <label>Alt text <span class="hint">Describe what the image shows.</span><input type="text" name="image_alt" value="${v.image_alt}"></label>
-          <div class="grid2"><label>Credit<input type="text" name="image_credit" value="${v.image_credit}" placeholder="Photographer / source"></label>
+          <div class="grid2"><label>Credit <span class="hint">If the picture does not show the actual place or people, begin with a note and a colon: Illustrative, not the house in this case: Name, Source</span><input type="text" name="image_credit" value="${v.image_credit}" placeholder="Photographer, source"></label>
           <label>Licence or permission<input type="text" name="image_licence" value="${v.image_licence}" placeholder="e.g. Own photo; CC BY 4.0; written permission 12 Jan"></label></div>
+          <label>Source link <span class="hint">Where the original can be found, such as its Wikimedia Commons page. Needed for Creative Commons pictures. Starts with https://</span><input type="url" name="image_source" value="${v.image_source}" inputmode="url" placeholder="https://commons.wikimedia.org/wiki/File:..."></label>
         </details>
         <p class="savebar"><button class="btn" type="submit">Save</button></p>
       </form>

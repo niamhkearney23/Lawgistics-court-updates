@@ -27,10 +27,11 @@ function edition() {
   return html`<p class="mh__edition">${n ? html`<span class="mh__no">No.&nbsp;${String(n).padStart(3, '0')}</span>` : ''}<time datetime="${today.slice(0, 10)}"><span class="d-long">${fmtWeekday(today)}</span><span class="d-short">${fmtDate(today)}</span></time><span class="mh__city">Kuala Lumpur</span></p>`;
 }
 
+/** Section links. "The" is dropped on narrow screens so all four fit without scrolling. */
 const NAV = [
-  ['/explained', 'The Brief'],
+  ['/explained', html`<span class="nav-the">The </span>Brief`],
   ['/can-they-do-that', 'Can they do that?'],
-  ['/court-edit', 'The Court Edit'],
+  ['/court-edit', html`<span class="nav-the">The </span>Court Edit`],
   ['/workshops', 'Workshops'],
 ];
 

@@ -46,6 +46,7 @@ CREATE TABLE IF NOT EXISTS articles (
   image_alt TEXT NOT NULL DEFAULT '',
   image_credit TEXT NOT NULL DEFAULT '',
   image_licence TEXT NOT NULL DEFAULT '',
+  image_source TEXT NOT NULL DEFAULT '',
   seo_title TEXT NOT NULL DEFAULT '',
   seo_description TEXT NOT NULL DEFAULT '',
   scheduled_for TEXT,
@@ -228,6 +229,7 @@ const ADDED_COLUMNS = [
   ['articles', 'hook', "TEXT NOT NULL DEFAULT ''"],
   ['articles', 'court_place', "TEXT NOT NULL DEFAULT ''"],
   ['articles', 'art', "TEXT NOT NULL DEFAULT ''"],
+  ['articles', 'image_source', "TEXT NOT NULL DEFAULT ''"],
 ];
 function migrate() {
   for (const [table, column, type] of ADDED_COLUMNS) {

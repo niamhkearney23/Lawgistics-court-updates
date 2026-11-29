@@ -20,6 +20,17 @@ const libraryOrigin = () => {
 
 const str = (v, max = 400) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, max) : '');
 
+const MONTHS = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
+
+/** The first full date in the library's free-text decision field ("7 May 2026 (orders); grounds ..."), as YYYY-MM-DD. */
+export function firstDate(text) {
+  const m = /\b(\d{1,2}) (January|February|March|April|May|June|July|August|September|October|November|December) (\d{4})\b/i.exec(typeof text === 'string' ? text : '');
+  if (!m) return '';
+  const day = Number(m[1]);
+  if (day < 1 || day > 31) return '';
+  return `${m[3]}-${String(MONTHS.indexOf(m[2].toLowerCase()) + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+}
+
 /** Keep only well-formed entries whose link points into the library itself. Pure; exported for tests. */
 export function normaliseIndex(data, origin = libraryOrigin()) {
   if (!Array.isArray(data)) return [];
@@ -43,6 +54,7 @@ export function normaliseIndex(data, origin = libraryOrigin()) {
       court: str(it.c, 120),
       level: str(it.l, 10),
       decided: str(it.d, 80),
+      decidedIso: firstDate(it.d),
       added: /^\d{4}-\d{2}-\d{2}$/.test(it.p || '') ? it.p : '',
       outcome: str(it.o, 80),
       areas: Array.isArray(it.a) ? it.a.map((a) => str(a, 60)).filter(Boolean).slice(0, 3) : [],
@@ -76,7 +88,13 @@ export async function refreshLibrary() {
   }
 }
 
-export const courtEdit = (n = 8) => state.items.slice(0, n);
+/** The n most recent additions to the library, shown in order of decision date, latest first. */
+export const courtEdit = (n = 8) =>
+  state.items
+    .slice(0, n)
+    .map((x, i) => ({ x, i }))
+    .sort((a, b) => (b.x.decidedIso || '').localeCompare(a.x.decidedIso || '') || a.i - b.i)
+    .map((p) => p.x);
 export const libraryStats = () => ({ count: state.count, latestAdded: state.latestAdded, error: state.error, fetchedAt: state.fetchedAt });
 
 /** Link to an area-of-law page in the library, e.g. "Land and property" -> /court-updates/areas/land-and-property/ */

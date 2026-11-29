@@ -456,7 +456,7 @@ test('the hook line and court city appear on the article and lead the social cov
   assert.equal(long.ok, true);
 });
 
-test('the Court Edit lists library decisions, newest first, and only links into the library', async () => {
+test('the Court Edit lists recent library additions by decision date and only links into the library', async () => {
   const pageRes = await get('/court-edit');
   assert.equal(pageRes.status, 200);
   const first = pageRes.text.indexOf('Appeal allowed in part');
@@ -465,6 +465,21 @@ test('the Court Edit lists library decisions, newest first, and only links into 
   assert.match(pageRes.text, /href="https:\/\/library\.test\/court-updates\/2026-11-23\/gamma-v-delta\/"/);
   assert.doesNotMatch(pageRes.text, /evil\.test|Should never appear/);
   assert.match((await get('/')).text, /The Court Edit/);
+});
+
+test('a photograph credit links to its source and licence, and unsafe source links are dropped', async () => {
+  const before = repo.updateArticle(id, { image_source: 'javascript:alert(1)' }, 'T', { revisionKind: 'update', revisionNote: 'n' });
+  assert.equal(before.ok, true);
+  assert.equal(repo.getArticle(id).image_source, '');
+  repo.updateArticle(id, {
+    image_alt: 'Terrace houses.', image_credit: 'Illustrative, not the house in this case: A Photographer, Wikimedia Commons',
+    image_licence: 'CC BY-SA 4.0', image_source: 'https://commons.wikimedia.org/wiki/File:Example.jpg',
+  }, 'T', { revisionKind: 'update', revisionNote: 'n' });
+  q.run("UPDATE articles SET image_path = '/media/example.jpg' WHERE id = ?", id);
+  const page = (await get(`/explained/${slug}`)).text;
+  assert.match(page, /Illustrative, not the house in this case: <a href="https:\/\/commons\.wikimedia\.org\/wiki\/File:Example\.jpg">A Photographer, Wikimedia Commons<\/a>/);
+  assert.match(page, /<a href="https:\/\/creativecommons\.org\/licenses\/by-sa\/4\.0\/" rel="license">CC BY-SA 4\.0<\/a>/);
+  q.run("UPDATE articles SET image_path = '', image_alt = '', image_credit = '', image_licence = '', image_source = '' WHERE id = ?", id);
 });
 
 test('unknown pages and wrong methods fail cleanly', async () => {

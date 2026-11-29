@@ -17,6 +17,8 @@ export const CONSENT_SHARE =
 
 export const articleUrl = (a) => `/${KINDS[a.kind].path}/${a.slug}`;
 const topicName = (slug) => TOPIC_BY_SLUG[slug]?.name || '';
+/** The single word set large on a cover or desk. */
+const coverWord = (slug) => TOPIC_BY_SLUG[slug]?.word || topicName(slug);
 const checked = (on) => (on ? raw(' checked') : '');
 const selected = (on) => (on ? raw(' selected') : '');
 const isCtdt = (a) => a.kind === 'explainer';
@@ -50,16 +52,34 @@ const wordFit = (w) => { const n = String(w).length; return n <= 4 ? 'xs' : n <=
 /** A typographic plate, used where a story has no photograph. Decorative: the headline carries the meaning. */
 function plate(a, ratio) {
   if (isCtdt(a)) return html`<div class="plate plate--ctdt ph--${ratio}" aria-hidden="true"><span class="plate__q">?</span></div>`;
-  const t = TOPIC_BY_SLUG[a.topic];
-  const word = t ? t.name : 'Court';
+  const word = coverWord(a.topic) || 'Court';
   return html`<div class="plate plate--${a.topic || 'none'} ph--${ratio}" aria-hidden="true"><span class="plate__word fit-${wordFit(word)}">${word}</span></div>`;
+}
+
+/** Creative Commons deeds for the licences we accept, so a credit can link to its licence as the licence asks. */
+function licenceUrl(text = '') {
+  if (/\bCC0\b/i.test(text)) return 'https://creativecommons.org/publicdomain/zero/1.0/';
+  const m = /\bCC BY(-SA|-ND|-NC|-NC-SA|-NC-ND)? (\d\.\d)\b/i.exec(text);
+  return m ? `https://creativecommons.org/licenses/by${(m[1] || '').toLowerCase()}/${m[2]}/` : '';
+}
+
+/**
+ * Photograph credit: author linked to the original, licence linked to its deed.
+ * A note before a colon ("Illustrative, not the house in this case: Name, Source") stays as plain text.
+ */
+function photoCredit(a) {
+  const lic = licenceUrl(a.image_licence);
+  const cut = a.image_credit.lastIndexOf(': ');
+  const note = cut > 0 ? a.image_credit.slice(0, cut + 1) + ' ' : '';
+  const who = cut > 0 ? a.image_credit.slice(cut + 2) : a.image_credit;
+  return html`<figcaption class="ph__cap">${note}${a.image_source ? html`<a href="${a.image_source}">${who}</a>` : who}${a.image_licence ? html`<span>, ${lic ? html`<a href="${lic}" rel="license">${a.image_licence}</a>` : a.image_licence}</span>` : ''}</figcaption>`;
 }
 
 function media(a, { ratio = '4-5', eager = false, caption = true, cls = '' } = {}) {
   if (!a.image_path) return plate(a, ratio);
   return html`<figure class="ph ph--${ratio} ph--${treatment(a)} ${cls}">
     <div class="ph__frame"><img src="${a.image_path}" alt="${a.image_alt}" width="1600" height="1200" loading="${eager ? 'eager' : 'lazy'}" decoding="async"${eager ? raw(' fetchpriority="high"') : ''}></div>
-    ${caption && a.image_credit ? html`<figcaption class="ph__cap">${a.image_credit}${a.image_licence ? html`<span>, ${a.image_licence}</span>` : ''}</figcaption>` : ''}
+    ${caption && a.image_credit ? photoCredit(a) : ''}
   </figure>`;
 }
 
@@ -110,11 +130,11 @@ function newsletterFeature({ src, idPrefix, latest = [] }) {
         <p class="label"><span class="sq sq--verm" aria-hidden="true"></span>The newsletter</p>
         <h2 class="nl__title" id="${idPrefix}-h">${NEWSLETTER_NAME}</h2>
         <p class="nl__promise">${PROMISE} In your inbox when there is something worth knowing, and never more often than that.</p>
-        <ol class="nl__anatomy">
-          <li><span class="nl__n">01</span><b>The decision</b><span>What the court did, in plain words.</span></li>
-          <li><span class="nl__n">02</span><b>Why it matters</b><span>Who it might affect, and how.</span></li>
-          <li><span class="nl__n">03</span><b>The limits</b><span>What it does not decide.</span></li>
-        </ol>
+        <ul class="nl__anatomy" aria-label="In every explainer">
+          <li><b>The decision</b><span>What the court did, in plain words.</span></li>
+          <li><b>Why it matters</b><span>Who it might affect, and how.</span></li>
+          <li><b>The limits</b><span>What it does not decide.</span></li>
+        </ul>
         ${latest.length
           ? html`<div class="nl__recent"><p class="label label--quiet">Recently explained</p><ul>${latest.map((a) => html`<li><a href="${articleUrl(a)}">${a.title}</a></li>`)}</ul></div>`
           : ''}
@@ -210,7 +230,7 @@ function ledgerRows(items, { compact = false } = {}) {
       ${items.map((d) => {
         const [court, place] = d.court.split(/,\s*/);
         return html`<tr>
-          <td class="ledger__date">${d.decided}</td>
+          <td class="ledger__date"><span class="ledger__k">Decided </span>${d.decidedIso ? html`<time datetime="${d.decidedIso}">${fmtDate(d.decidedIso)}</time>` : d.decided}</td>
           <td class="ledger__court"><span>${court}</span>${place ? html`<span class="ledger__place">${place}</span>` : ''}</td>
           <td class="ledger__dec">
             <a href="${d.url}"><span class="ledger__head">${d.headline || d.title}</span><span class="ledger__case">${d.title}</span></a>
@@ -250,7 +270,7 @@ function desksSection(topics, counts) {
       <ul class="desks__row desks--n${topics.length}">
         ${topics.map((slug) => html`<li>
           <a class="desk desk--${slug}" href="/topics/${slug}">
-            <span class="desk__word fit-${wordFit(topicName(slug))}" aria-hidden="true">${topicName(slug)}</span>
+            <span class="desk__word fit-${wordFit(coverWord(slug))}" aria-hidden="true">${coverWord(slug)}</span>
             <span class="desk__name">${topicName(slug)}</span>
             <span class="desk__blurb">${TOPIC_BY_SLUG[slug].blurb}</span>
             <span class="desk__count">${counts[slug] || 0} ${counts[slug] === 1 ? 'story' : 'stories'}</span>
@@ -332,7 +352,7 @@ export function listingPage({ path, title, intro, articles, page = 1, hasMore = 
         <p class="label"><span class="sq sq--verm" aria-hidden="true"></span>Desk</p>
         <h1 class="ph-head__title">${title}</h1>
         <div class="ph-head__intro"><p>${intro}</p></div>
-        <span class="ph-head__word fit-${wordFit(title)}" aria-hidden="true">${title}</span>
+        <span class="ph-head__word fit-${wordFit(coverWord(topic))}" aria-hidden="true">${coverWord(topic)}</span>
       </div>
     </header>`;
   } else {

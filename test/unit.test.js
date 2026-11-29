@@ -7,7 +7,7 @@ const { visitState, classifySource } = await import('../src/analytics.js');
 const { renderText, fitSentences, plainText } = await import('../src/markdown.js');
 const { generateTemplateDrafts, draftWarnings, parseSlides, UNTRANSLATED_MARK } = await import('../src/social.js');
 const { html } = await import('../src/html.js');
-const { normaliseIndex, areaUrl } = await import('../src/library.js');
+const { normaliseIndex, areaUrl, firstDate } = await import('../src/library.js');
 
 const article = (over = {}) => ({
   kind: 'court_update', status: 'draft', title: 'A headline', dek: 'A summary.', what_happened: 'Something happened. Then more.',
@@ -168,4 +168,13 @@ test('library index entries are validated, confined to the library and ordered b
   assert.equal(out[0].url, 'https://lawgistics.my/court-updates/b/');
   assert.deepEqual(normaliseIndex({ not: 'a list' }), []);
   assert.match(areaUrl('Land and property'), /areas\/land-and-property\/$/);
+});
+
+test('the first full date is read from the library decision field', () => {
+  assert.equal(firstDate('15 September 2026'), '2026-09-15');
+  assert.equal(firstDate('7 May 2026 (orders); grounds of judgment dated 23 November 2026'), '2026-05-07');
+  assert.equal(firstDate("20 November 2026 (printed as '220 November 2026', garbled)"), '2026-11-20');
+  assert.equal(firstDate('Orders made 19 October 2026; grounds dated 16 November 2026'), '2026-10-19');
+  assert.equal(firstDate('not stated'), '');
+  assert.equal(firstDate(undefined), '');
 });

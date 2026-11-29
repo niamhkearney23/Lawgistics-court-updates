@@ -37,7 +37,7 @@ const EDITABLE = [
   'kind', 'hook', 'title', 'dek', 'what_happened', 'decision', 'why_it_matters', 'limits', 'record',
   'next_step_kind', 'next_step_text', 'topic', 'court', 'court_place', 'jurisdiction', 'case_name', 'case_ref',
   'decision_date', 'procedural_stage', 'author', 'art', 'image_alt', 'image_credit', 'image_licence',
-  'seo_title', 'seo_description',
+  'image_source', 'seo_title', 'seo_description',
 ];
 /** Fields whose change after review means the review no longer covers the text. */
 const SUBSTANTIVE = [
@@ -56,6 +56,7 @@ function cleanArticleInput(input) {
   if (out.procedural_stage !== undefined && out.procedural_stage && !STAGES[out.procedural_stage]) out.procedural_stage = '';
   if (out.next_step_kind !== undefined && !NEXT_STEPS[out.next_step_kind]) out.next_step_kind = 'newsletter';
   if (out.art !== undefined && out.art && !ART[out.art]) out.art = '';
+  if (out.image_source !== undefined && out.image_source && !/^https?:\/\/[^\s<>"]+$/i.test(out.image_source)) out.image_source = '';
   return out;
 }
 

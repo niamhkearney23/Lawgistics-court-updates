@@ -97,6 +97,7 @@ Unpaid rent is recovered separately. A landlord can sue for it, or apply to cour
       { source_type: 'legislation', title: 'Specific Relief Act 1950, section 7(2)', url: '', note: 'Sample. Citation to be verified.' },
       { source_type: 'legislation', title: 'Distress Act 1951', url: '', note: 'Sample. Citation to be verified.' },
     ],
+    photo: { file: 'flat-corridor-gombak.jpg', alt: 'The shared corridor of a walk-up flat, lined with steel grille gates.', credit: 'Wiki Farazi, Wikimedia Commons (cropped)', licence: 'CC0', source: 'https://commons.wikimedia.org/wiki/File:Flat_Taman_Samudera,_Taman_Samudera_20240101_122951.jpg' },
   },
   {
     article: {
@@ -119,6 +120,7 @@ If goods fail one of the guarantees, the consumer can ask the supplier to put it
       next_step_text: '',
     },
     sources: [{ source_type: 'legislation', title: 'Consumer Protection Act 1999, Part V (guarantees in respect of supply of goods) and section 6', url: '', note: 'Sample. Citation to be verified.' }],
+    photo: { file: 'five-foot-way-temoh.jpg', alt: 'A five-foot way under arched shophouses, with folding shutters pulled closed.', credit: 'Slleong, Wikimedia Commons', licence: 'CC0', source: 'https://commons.wikimedia.org/wiki/File:Temoh_14.jpg' },
   },
   {
     article: {
@@ -144,6 +146,7 @@ Some kinds of agreement do need writing or other formalities under specific laws
       { source_type: 'legislation', title: 'Contracts Act 1950, section 10', url: '', note: 'Sample. Citation to be verified.' },
       { source_type: 'legislation', title: 'Limitation Act 1953, section 6', url: '', note: 'Sample. Citation to be verified.' },
     ],
+    photo: { file: 'shoplot-roofs-melaka.jpg', alt: 'Rows of identical three-storey shoplots with red roofs, seen from above.', credit: 'McKay Savage, Wikimedia Commons (cropped)', licence: 'CC BY 2.0', source: 'https://commons.wikimedia.org/wiki/File:Malaysia_-_Malaka_-_22_-_identical_buildings_(6320845486).jpg' },
   },
 ];
 

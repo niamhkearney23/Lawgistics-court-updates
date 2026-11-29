@@ -11,7 +11,7 @@ import { openDb, q, now } from '../src/db.js';
 import { config } from '../src/config.js';
 import * as repo from '../src/repo.js';
 import { generateTemplateDrafts } from '../src/social.js';
-import { SOCIAL_FORMATS } from '../src/constants.js';
+import { SOCIAL_FORMATS, KINDS } from '../src/constants.js';
 import { loadLibraryExplainers, SAMPLE_EXPLAINERS, SAMPLE_WORKSHOPS } from './content.js';
 
 const args = new Set(process.argv.slice(2));
@@ -19,7 +19,7 @@ openDb();
 const ACTOR = 'Seed script';
 const PHOTO_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), 'photos');
 
-/** Attach a licensed photograph from scripts/photos to an article: copied into uploads, with alt text, credit and licence. */
+/** Attach a licensed photograph from scripts/photos to an article: copied into uploads, with alt text, credit, licence and source link. */
 function attachPhoto(articleId, photo) {
   if (!photo || !photo.file) return;
   const src = path.join(PHOTO_DIR, photo.file);
@@ -30,7 +30,7 @@ function attachPhoto(articleId, photo) {
   const uploads = path.join(config.dataDir, 'uploads');
   fs.mkdirSync(uploads, { recursive: true });
   fs.copyFileSync(src, path.join(uploads, photo.file));
-  q.run('UPDATE articles SET image_path = ?, image_alt = ?, image_credit = ?, image_licence = ? WHERE id = ?', `/media/${photo.file}`, photo.alt || '', photo.credit || '', photo.licence || '', articleId);
+  q.run('UPDATE articles SET image_path = ?, image_alt = ?, image_credit = ?, image_licence = ?, image_source = ? WHERE id = ?', `/media/${photo.file}`, photo.alt || '', photo.credit || '', photo.licence || '', photo.source || '', articleId);
 }
 
 function addSourcesAndFlags(id, sources = [], flags = []) {
@@ -86,9 +86,9 @@ if (args.has('--demo')) {
     q.run('DELETE FROM flags WHERE article_id = ?', a.id);
     repo.logHistory(a.id, ACTOR, 'sample published', 'Sample content for preview. Not reviewed or approved by a person.');
     const fresh = repo.getArticle(a.id);
-    const path = `/${fresh.kind === 'explainer' ? 'can-they-do-that' : 'updates'}/${fresh.slug}`;
+    const url = `/${KINDS[fresh.kind].path}/${fresh.slug}`;
     for (const lang of ['en', 'ms']) {
-      const drafts = generateTemplateDrafts(fresh, lang, `${config.siteUrl}${path}?utm_source=newsletter&utm_medium=email`);
+      const drafts = generateTemplateDrafts(fresh, lang, `${config.siteUrl}${url}?utm_source=newsletter&utm_medium=email`);
       for (const format of Object.keys(SOCIAL_FORMATS)) repo.upsertSocialDraft(a.id, lang, format, drafts[format], { origin: 'template', translated: lang === 'en' });
     }
   }
