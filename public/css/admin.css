@@ -1,5 +1,5 @@
 /* Lawgistics editorial workspace.
-   The publication's identity, set denser for working in: chalk, ink, vermilion marks, cobalt links,
+   The publication's identity, set denser for working in: chalk, ink, black marks, cobalt links,
    Libre Caslon Display for titles and figures, Hanken Grotesk for everything else, fine rules, square corners. */
 
 @font-face { font-family: 'Libre Caslon Display'; src: url('/assets/fonts/LibreCaslonDisplay.woff2') format('woff2'); font-weight: 400; font-display: swap; }
@@ -10,7 +10,7 @@
   --olive: #121212; --olive-deep: #000;
   --ink: #121212; --ink-soft: #45443f; --muted: #6a6963;
   --line: #d3d1ca; --line-dark: #3a3a36;
-  --dot: #d93a1e; --link: #2440e0; --mark: #e3e7ff; --mark-line: #c9d1ff; --foot: #a7a59e;
+  --dot: #121212; --link: #2440e0; --mark: #e3e7ff; --mark-line: #c9d1ff; --foot: #a7a59e;
   --green: #2f6b4f; --red: #a63d3d; --amber: #b8853a;
   /* Washes and text-safe companions of the three signal colours (all AA on their grounds). */
   --green-wash: #e2ebe2; --red-wash: #f3e3dc; --red-text: #8e2f2f; --amber-wash: #f1e6cf; --amber-text: #76521a;

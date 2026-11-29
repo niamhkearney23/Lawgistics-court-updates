@@ -33,11 +33,11 @@ export function readingTime(a) {
 
 /* ---------- system pieces ---------- */
 
-/** The marker line: a square (vermilion for a real case, cobalt for a hypothetical), the kind, and context. */
+/** The marker line: a square (black for a real case, cobalt for a hypothetical), the kind, and context. */
 function marker(a, { context = true, link = false } = {}) {
   const kind = isCtdt(a) ? 'Can they do that?' : 'Court update';
   const ctx = isCtdt(a) ? [topicName(a.topic), 'Hypothetical'] : [topicName(a.topic), courtLine(a)];
-  return html`<p class="mk"><span class="sq ${isCtdt(a) ? 'sq--cobalt' : 'sq--verm'}" aria-hidden="true"></span>${link ? html`<a href="/${KINDS[a.kind].path}">${kind}</a>` : html`<span>${kind}</span>`}${context ? html`<span class="mk__ctx">${ctx.filter(Boolean).join(' · ')}</span>` : ''}</p>`;
+  return html`<p class="mk"><span class="sq ${isCtdt(a) ? 'sq--cobalt' : 'sq--ink'}" aria-hidden="true"></span>${link ? html`<a href="/${KINDS[a.kind].path}">${kind}</a>` : html`<span>${kind}</span>`}${context ? html`<span class="mk__ctx">${ctx.filter(Boolean).join(' · ')}</span>` : ''}</p>`;
 }
 
 /** Topic photo treatments: black and white for work and business, natural colour for homes and consumers, cobalt duotone for every hypothetical. */
@@ -159,7 +159,7 @@ function newsletterFeature({ src, idPrefix, latest = [] }) {
   return html`<section class="nl" aria-labelledby="${idPrefix}-h">
     <div class="wrap nl__grid">
       <div class="nl__pitch">
-        <p class="label"><span class="sq sq--verm" aria-hidden="true"></span>The newsletter</p>
+        <p class="label"><span class="sq sq--ink" aria-hidden="true"></span>The newsletter</p>
         <h2 class="nl__title" id="${idPrefix}-h">${NEWSLETTER_NAME}</h2>
         <p class="nl__promise">${PROMISE} In your inbox when there is something worth knowing, and never more often than that.</p>
       </div>
@@ -222,7 +222,7 @@ function briefSection(items) {
   </section>`;
 }
 
-const Q_GROUNDS = ['cobalt', 'verm', 'ink', 'paper'];
+const Q_GROUNDS = ['cobalt', 'ink', 'stone', 'paper'];
 const seriesNo = (a) => String(a.series_no).padStart(3, '0');
 
 function questionPanel(a, i) {
@@ -323,7 +323,7 @@ function courtEditSection(edit, stats) {
 function deskIndex(topics) {
   if (!topics.length) return '';
   return html`<nav class="wrap desk-index" aria-labelledby="desks-h">
-    <h2 class="label" id="desks-h"><span class="sq sq--verm" aria-hidden="true"></span>Desks</h2>
+    <h2 class="label" id="desks-h"><span class="sq sq--ink" aria-hidden="true"></span>Desks</h2>
     <ul class="desk-index__list">${topics.map((slug) => html`<li><a href="/topics/${slug}">${topicName(slug)}</a></li>`)}</ul>
   </nav>`;
 }
@@ -336,7 +336,7 @@ export function homePage({ lead: leadStory, brief = [], explainers = [], edit = 
       ld,
       body: html`<section class="first">
           <div class="wrap first__grid">
-            <p class="label"><span class="sq sq--verm" aria-hidden="true"></span>First edition in preparation</p>
+            <p class="label"><span class="sq sq--ink" aria-hidden="true"></span>First edition in preparation</p>
             <h1 class="first__title">${QUESTION}</h1>
             <p class="first__dek">Our first explainers are being checked against their sources. Subscribe and we will send them to you when they are published.</p>
           </div>
@@ -396,7 +396,7 @@ export function listingPage({ path, title, intro, articles, page = 1, hasMore = 
   } else if (topic) {
     head = html`<header class="ph-head ph-head--desk desk--${topic}">
       <div class="wrap ph-head__grid">
-        <p class="label"><span class="sq sq--verm" aria-hidden="true"></span>Desk</p>
+        <p class="label"><span class="sq sq--ink" aria-hidden="true"></span>Desk</p>
         <h1 class="ph-head__title">${title}</h1>
         <div class="ph-head__intro"><p>${intro}</p></div>
         <span class="ph-head__word fit-${wordFit(coverWord(topic))}" aria-hidden="true">${coverWord(topic)}</span>
@@ -405,7 +405,7 @@ export function listingPage({ path, title, intro, articles, page = 1, hasMore = 
   } else {
     head = html`<header class="ph-head">
       <div class="wrap ph-head__grid">
-        <p class="label"><span class="sq sq--verm" aria-hidden="true"></span>Court updates</p>
+        <p class="label"><span class="sq sq--ink" aria-hidden="true"></span>Court updates</p>
         <h1 class="ph-head__title">${title}</h1>
         <div class="ph-head__intro"><p>${intro}</p></div>
       </div>
@@ -510,21 +510,21 @@ function nextStep(a, path) {
   const text = a.next_step_kind === 'newsletter' ? a.next_step_text || PROMISE : a.next_step_text;
   if (a.next_step_kind === 'workshop') {
     return html`<aside class="next" aria-label="Next step">
-      <p class="label"><span class="sq sq--verm" aria-hidden="true"></span>A next step</p>
+      <p class="label"><span class="sq sq--ink" aria-hidden="true"></span>A next step</p>
       <p class="next__text">${text || 'We are planning a practical workshop on questions like this one. Tell us if you would come, and what you would want covered.'}</p>
       <a class="btn btn--ink" href="/workshops">Register your interest</a>
     </aside>`;
   }
   if (a.next_step_kind === 'help') {
     return html`<aside class="next" aria-label="Next step">
-      <p class="label"><span class="sq sq--verm" aria-hidden="true"></span>A next step</p>
+      <p class="label"><span class="sq sq--ink" aria-hidden="true"></span>A next step</p>
       <p class="next__text">${text || 'If you are dealing with a situation like this, general information only goes so far.'}</p>
       <a class="btn btn--ink" href="/legal-help">Where to get legal help</a>
     </aside>`;
   }
   if (a.next_step_kind === 'newsletter') {
     return html`<aside class="next next--form" aria-label="Next step">
-      <p class="label"><span class="sq sq--verm" aria-hidden="true"></span>${NEWSLETTER_NAME}</p>
+      <p class="label"><span class="sq sq--ink" aria-hidden="true"></span>${NEWSLETTER_NAME}</p>
       <p class="next__text">${text}</p>
       ${newsletterForm({ src: path, mode: 'compact', idPrefix: 'next' })}
     </aside>`;
@@ -680,7 +680,7 @@ export function articlePage({ article: a, sources, revisions, related, preview =
 
 /* ---------- plain pages ---------- */
 
-function pageHead({ label = '', title, intro = '', sq = 'verm' }) {
+function pageHead({ label = '', title, intro = '', sq = 'ink' }) {
   return html`<header class="ph-head ph-head--plain">
     <div class="wrap ph-head__grid">
       ${label ? html`<p class="label"><span class="sq sq--${sq}" aria-hidden="true"></span>${label}</p>` : ''}
@@ -708,7 +708,7 @@ export function newsletterPage({ values, problems }) {
     body: html`<section class="nl nl--page" aria-labelledby="nlp-h">
       <div class="wrap nl__grid">
         <div class="nl__pitch">
-          <p class="label"><span class="sq sq--verm" aria-hidden="true"></span>The newsletter</p>
+          <p class="label"><span class="sq sq--ink" aria-hidden="true"></span>The newsletter</p>
           <h1 class="nl__title" id="nlp-h">${NEWSLETTER_NAME}</h1>
           <p class="nl__promise">${PROMISE}</p>
           <dl class="terms">
@@ -729,7 +729,7 @@ export function messagePage({ path, title, heading, paragraphs = [], action = nu
     title,
     noindex,
     body: html`<section class="msg"><div class="wrap msg__inner">
-      <span class="sq sq--verm sq--lg" aria-hidden="true"></span>
+      <span class="sq sq--ink sq--lg" aria-hidden="true"></span>
       <h1 class="msg__title" tabindex="-1">${heading}</h1>
       ${paragraphs.map((p) => html`<p class="msg__p">${p}</p>`)}
       ${extra}

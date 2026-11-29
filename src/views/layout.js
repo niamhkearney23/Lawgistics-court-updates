@@ -10,7 +10,7 @@ export const QUESTION = 'What happened in court, and why it might matter to you.
 export const PROMISE = 'Selected Malaysian legal developments, explained simply.';
 export const NEWSLETTER_NAME = 'The Lawgistics Brief';
 
-/** The wordmark: the name in Libre Caslon Display, the vermilion square, and the country in tracked capitals. */
+/** The wordmark: the name in Libre Caslon Display, a black square, and the country in tracked capitals. */
 export function wordmark({ small = false, tag = 'a' } = {}) {
   const inner = html`<span class="wordmark__name">Lawgistics</span><span class="wordmark__sq" aria-hidden="true"></span><span class="wordmark__country">Malaysia</span>`;
   return tag === 'a' ? html`<a class="wordmark${small ? ' wordmark--sm' : ''}" href="/" aria-label="Lawgistics Malaysia, front page">${inner}</a>` : html`<span class="wordmark${small ? ' wordmark--sm' : ''}">${inner}</span>`;
