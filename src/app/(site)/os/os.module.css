@@ -1,0 +1,66 @@
+/* The Lawgistics OS page. Tokens come from globals.css; the shared blocks from components/blocks.module.css. */
+
+/* Hero aside: where the software stands, ruled like the specification lists on the other pages. */
+.standing > li {
+  padding-block: var(--space-4);
+  color: var(--navy-900);
+}
+
+.designed {
+  margin-top: var(--space-4);
+}
+
+/* A link that stands alone gets a tap area of at least 44px without changing the line it sits on. */
+.tap {
+  padding-block: 0.55rem;
+}
+
+/* A capability row: the title and its status on the left, the detail on the right. */
+.capability {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: start;
+}
+
+/* Planned work is set smaller and in body type, so the page's weight stays on what is built. */
+.planned:global(.ruled) {
+  border-top-color: var(--rule);
+}
+
+.plannedTitle {
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: var(--step-0);
+  font-weight: 600;
+  letter-spacing: 0;
+  line-height: 1.4;
+}
+
+.plannedDetail {
+  color: var(--muted);
+  font-size: var(--step--1);
+  line-height: 1.5;
+}
+
+/* The statements on the dark band: set large, because they are the answers a lawyer came for. */
+.cannot > li {
+  padding-block: var(--space-6);
+  color: var(--on-dark);
+  font-family: var(--font-display);
+  font-size: var(--step-2);
+  line-height: 1.3;
+}
+
+/* Real screenshots, one to a row so the interface stays legible. */
+.shots {
+  margin-top: var(--space-8);
+}
+
+.shots > * + * {
+  margin-top: var(--space-5);
+}
+
+.shotList {
+  display: grid;
+  gap: var(--space-7);
+}

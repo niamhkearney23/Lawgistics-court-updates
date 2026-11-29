@@ -1,0 +1,79 @@
+/*
+ * The last-resort error screen. It replaces the root layout, so globals.css and the site's fonts are not
+ * loaded here. The few values it needs are repeated from globals.css under the same names, and the type
+ * falls back to the same system faces the site names as its fallbacks.
+ */
+
+.body {
+  --ivory: #f4f1ea;
+  --navy-900: #172338;
+  --navy-600: #2d4a75;
+  --text: #2b3240;
+  --white: #ffffff;
+  --accent: #b8853a;
+  --radius: 4px;
+
+  margin: 0;
+  background: var(--ivory);
+  color: var(--text);
+  font-family: "Segoe UI", "Helvetica Neue", sans-serif;
+  font-size: 1.0625rem;
+  line-height: 1.62;
+}
+
+.main {
+  max-width: 40rem;
+  margin-inline: auto;
+  padding: clamp(3rem, 12vw, 7rem) clamp(1.25rem, 5vw, 3rem);
+}
+
+.main > * {
+  margin-block: 0;
+}
+
+.main > * + * {
+  margin-top: 1.5rem;
+}
+
+.brand {
+  padding-bottom: 1rem;
+  border-bottom: 2px solid var(--accent);
+  color: var(--navy-900);
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 1.4rem;
+  font-weight: 700;
+}
+
+.main h1 {
+  color: var(--navy-900);
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(1.9rem, 1.4rem + 2.4vw, 2.8rem);
+  font-weight: 600;
+  line-height: 1.12;
+}
+
+.main a {
+  color: var(--navy-600);
+}
+
+.retry {
+  min-height: 3rem;
+  padding: 0.7rem 1.35rem;
+  border: 1px solid var(--navy-600);
+  border-radius: var(--radius);
+  background: var(--navy-600);
+  color: var(--white);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.retry:hover {
+  border-color: var(--navy-900);
+  background: var(--navy-900);
+}
+
+.main :focus-visible {
+  outline: 2px solid var(--navy-600);
+  outline-offset: 3px;
+}

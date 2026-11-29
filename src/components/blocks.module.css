@@ -109,6 +109,11 @@
   max-width: 52ch;
 }
 
+/* When a row is stacked (a heading, then its paragraph) rather than split into two columns. */
+h3.rowLead + .rowBody {
+  margin-top: var(--space-2);
+}
+
 .rowKeep {
   margin-top: var(--space-3);
   padding-left: var(--space-4);

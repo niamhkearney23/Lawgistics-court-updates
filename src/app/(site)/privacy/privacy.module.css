@@ -1,0 +1,46 @@
+/* The privacy notice: a contents list in the margin column and the notice itself at reading width. */
+
+.contentsList {
+  border-top: 1px solid var(--rule-strong);
+}
+
+.contentsList > li {
+  border-bottom: 1px solid var(--rule);
+}
+
+/* Each entry is a full-width row at least 44px high, so it is easy to tap. */
+.contentsList a {
+  display: block;
+  padding-block: 0.7rem;
+  color: var(--navy-900);
+  font-size: var(--step--1);
+  line-height: 1.5;
+  text-decoration-color: transparent;
+}
+
+.contentsList a:hover {
+  text-decoration-color: currentColor;
+}
+
+/* The contents stay in view beside the notice, but only on a screen tall enough to show all of them. */
+@media (min-width: 60rem) and (min-height: 46rem) {
+  .contents {
+    position: sticky;
+    top: 7rem;
+  }
+}
+
+.notice > * + * {
+  margin-top: var(--space-7);
+}
+
+/* Twelve short parts: the headings are set at sub-heading size so the notice reads as one document. */
+.part h2 {
+  font-size: var(--step-2);
+  line-height: var(--leading-snug);
+  letter-spacing: -0.008em;
+}
+
+.part > * + * {
+  margin-top: var(--space-4);
+}

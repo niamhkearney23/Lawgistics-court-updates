@@ -23,7 +23,7 @@ import {
   voidRevenue,
 } from "@/lib/enquiries";
 import { DRAFT_KINDS, type DraftKind, segmentFromTeamSize } from "@/lib/pipeline";
-import { hit } from "@/lib/ratelimit";
+import { hit, peek } from "@/lib/ratelimit";
 import { opaqueKey, sessionSecret } from "@/lib/secrets";
 import {
   type FieldErrors,
@@ -55,7 +55,8 @@ export interface ActionState {
 }
 
 const SIGN_IN_WINDOW_SECONDS = 15 * 60;
-const SIGN_IN_ATTEMPTS = 8;
+const FAILURES_PER_ADDRESS = 8;
+const FAILURES_PER_EMAIL = 20;
 
 function typedValues(form: FormData, skip: readonly string[] = []): Record<string, string> {
   const out: Record<string, string> = {};
@@ -89,25 +90,28 @@ export async function signIn(_previous: ActionState, form: FormData): Promise<Ac
   const parsed = signInSchema.safeParse(formToObject(form));
   if (!parsed.success) return { ok: false, values, message: "Enter your email and password." };
 
-  let attempts: number;
+  // Only failed attempts are counted, so signing in correctly never uses up the allowance. A single address
+  // gets few tries; an account gets more, so that guessing from many addresses is still capped.
+  let addressBucket: string;
+  let emailBucket: string;
   try {
-    const address = await clientAddress();
-    const [byAddress, byEmail] = await Promise.all([
-      hit(`signin-ip:${opaqueKey("signin-ip", address)}`, SIGN_IN_WINDOW_SECONDS),
-      hit(`signin-email:${opaqueKey("signin-email", parsed.data.email)}`, SIGN_IN_WINDOW_SECONDS),
-    ]);
-    attempts = Math.max(byAddress, byEmail);
+    addressBucket = `signin-ip:${opaqueKey("signin-ip", await clientAddress())}`;
+    emailBucket = `signin-email:${opaqueKey("signin-email", parsed.data.email)}`;
+    const [fromAddress, forEmail] = await Promise.all([peek(addressBucket, SIGN_IN_WINDOW_SECONDS), peek(emailBucket, SIGN_IN_WINDOW_SECONDS)]);
+    if (fromAddress >= FAILURES_PER_ADDRESS || forEmail >= FAILURES_PER_EMAIL) {
+      return { ok: false, values, message: "Too many attempts. Wait 15 minutes and try again." };
+    }
   } catch (error) {
     console.error("[admin] sign-in rate limit unavailable:", error);
     return { ok: false, values, message: "Sign-in is unavailable because the database cannot be reached. Try again shortly." };
   }
-  if (attempts > SIGN_IN_ATTEMPTS) {
-    return { ok: false, values, message: "Too many attempts. Wait 15 minutes and try again." };
-  }
 
   const user = findAdminUser(parsed.data.email);
   const valid = await verifyPassword(parsed.data.password, user?.hash ?? DUMMY_HASH);
-  if (!user || !valid) return { ok: false, values, message: "That email and password do not match." };
+  if (!user || !valid) {
+    await Promise.all([hit(addressBucket, SIGN_IN_WINDOW_SECONDS), hit(emailBucket, SIGN_IN_WINDOW_SECONDS)]).catch(() => undefined);
+    return { ok: false, values, message: "That email and password do not match." };
+  }
 
   await startSession(user);
   redirect("/admin");

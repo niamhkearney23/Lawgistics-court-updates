@@ -1,0 +1,97 @@
+/* The About page. Tokens come from globals.css; the shared blocks from components/blocks.module.css. */
+
+/* A link that stands alone gets a tap area of at least 44px without moving the line it sits on. */
+.tap {
+  display: inline-block;
+  margin-block: -0.55rem;
+  padding-block: 0.55rem;
+}
+
+/* A service row: the name and its status on the left, the detail and its caveats on the right. */
+.rowHead {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: start;
+}
+
+/* People: an optional photograph beside the name, role and verified facts. */
+.person {
+  display: grid;
+  gap: var(--space-4) var(--space-5);
+}
+
+.portrait {
+  width: 7.5rem;
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+}
+
+.noPortrait {
+  display: none;
+}
+
+.personText > * + * {
+  margin-top: var(--space-2);
+}
+
+.role {
+  color: var(--accent-text);
+  font-size: var(--step--1);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+@media (min-width: 34rem) {
+  .personSplit {
+    grid-template-columns: 7.5rem minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .noPortrait {
+    display: block;
+  }
+}
+
+/* What clients have said, in their words. */
+.quote > * + * {
+  margin-top: var(--space-4);
+}
+
+.quote blockquote {
+  max-width: 34ch;
+  color: var(--navy-900);
+  font-family: var(--font-display);
+  font-size: var(--step-2);
+  line-height: 1.35;
+}
+
+.quote blockquote p::before {
+  content: "\201C";
+}
+
+.quote blockquote p::after {
+  content: "\201D";
+}
+
+.quote figcaption {
+  color: var(--muted);
+  font-size: var(--step--1);
+  line-height: 1.5;
+}
+
+.quoteName {
+  display: block;
+  color: var(--navy-900);
+  font-weight: 600;
+}
+
+/* Holds a placeholder for a section that has no facts yet. Empty in production, where it takes no space. */
+.pending {
+  padding-block: var(--space-6);
+}
+
+.pending:empty {
+  display: none;
+}
