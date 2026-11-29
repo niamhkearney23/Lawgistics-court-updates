@@ -99,9 +99,29 @@ function readMore(href, label) {
 
 /* ---------- forms ---------- */
 
+/** True for an address inside the case library: same origin, under the library's path. */
+function inLibrary(url) {
+  try {
+    const u = new URL(url);
+    const lib = new URL(config.libraryUrl);
+    return u.origin === lib.origin && u.pathname.startsWith(lib.pathname);
+  } catch {
+    return false;
+  }
+}
+
 /** "I am reading as": optional, so lawyers can be sent the practitioner edition and readers counted by type. */
 function audienceField({ name, value = '', idPrefix, compact = false, allowNone = false }) {
-  return html`<fieldset class="field field--audience${compact ? ' field--compact' : ''}">
+  if (compact) {
+    return html`<div class="field field--audience field--compact">
+      <label for="${idPrefix}-aud">I am reading as <span class="hint">Optional</span></label>
+      <select class="input select" id="${idPrefix}-aud" name="${name}">
+        <option value="">Prefer not to say</option>
+        ${Object.entries(AUDIENCES).map(([k, label]) => html`<option value="${k}"${selected(value === k)}>${label}</option>`)}
+      </select>
+    </div>`;
+  }
+  return html`<fieldset class="field field--audience">
     <legend>I am reading as <span class="hint">Optional.${compact ? '' : ' Lawyers can receive The Court Edit with their edition.'}</span></legend>
     <div class="chips chips--sm">
       ${Object.entries(AUDIENCES).map(([k, label]) => html`<label class="chip"><input type="radio" name="${name}" value="${k}"${checked(value === k)}> <span>${label}</span></label>`)}
@@ -128,7 +148,7 @@ export function newsletterForm({ values = {}, problems = [], src = '/', mode = '
           </div>
         </fieldset>`
       : ''}
-    ${audienceField({ name: 'audience', value: values.audience, idPrefix, compact: mode !== 'full' })}
+    ${audienceField({ name: 'audience', value: values.audience, idPrefix, compact: mode !== 'full', allowNone: true })}
     <label class="check"><input type="checkbox" name="consent" value="1" required${checked(values.consent)}> <span>${CONSENT_NEWSLETTER} <a href="/privacy">Privacy notice</a>.</span></label>
     <p class="form__submit"><button class="btn btn--ink" type="submit">Subscribe</button><span class="hint">Free. Unsubscribe in one click.</span></p>
   </form>`;
@@ -579,7 +599,7 @@ export function articlePage({ article: a, sources, revisions, related, preview =
       </header>`;
 
   // A summary in the case library gives lawyers the judges, legislation and reasoning behind the story.
-  const librarySource = (sources || []).find((x) => x.url && x.url.startsWith(config.libraryUrl));
+  const librarySource = (sources || []).find((x) => inLibrary(x.url));
   const aside = ctdt
     ? html`<div class="casefile casefile--ctdt">
         <p class="casefile__h">About this answer</p>
@@ -594,7 +614,7 @@ export function articlePage({ article: a, sources, revisions, related, preview =
           ${a.decision_date ? html`<div><dt>Decided</dt><dd><time datetime="${a.decision_date}">${fmtDate(a.decision_date)}</time></dd></div>` : ''}
           ${stage ? html`<div><dt>Stage</dt><dd><strong class="${stage.open ? 'stage stage--open' : 'stage'}">${stage.label}</strong><span class="casefile__note">${stage.note}</span></dd></div>` : ''}
         </dl>
-        ${librarySource ? html`<p class="casefile__more"><a class="ul" href="${librarySource.url}">Full case summary for lawyers<span aria-hidden="true"> ↗</span></a><span class="casefile__note">Judges, legislation and reasoning, in the case library.</span></p>` : ''}
+        ${librarySource ? html`<p class="casefile__more"><a href="${librarySource.url}">Full case summary for lawyers<span class="vh"> (in the case library)</span><span aria-hidden="true"> ↗</span></a><span class="casefile__note">Judges, legislation and reasoning, in the case library.</span></p>` : ''}
       </div>`;
 
   const body = html`<article class="story${ctdt ? ' story--ctdt' : ''}">

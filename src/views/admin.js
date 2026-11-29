@@ -2,7 +2,7 @@ import { html, raw } from '../html.js';
 import { config, mailConfigured } from '../config.js';
 import {
   TOPICS, TOPIC_BY_SLUG, KINDS, STATUSES, STATUS_LABEL, STAGES, SOURCE_TYPES, FLAG_TYPES, NEXT_STEPS,
-  SOCIAL_FORMATS, LANGS, PRICE_BANDS, FORMAT_PREFS, AUDIENCES,
+  SOCIAL_FORMATS, LANGS, PRICE_BANDS, FORMAT_PREFS, AUDIENCES, lookup,
 } from '../constants.js';
 import { fmtDate, fmtDateTime, rm, toLocalInput } from '../format.js';
 import { articleUrl } from './public.js';
@@ -13,7 +13,7 @@ const sel = (on) => (on ? raw(' selected') : '');
 const chk = (on) => (on ? raw(' checked') : '');
 const csrfField = (csrf) => html`<input type="hidden" name="_csrf" value="${csrf}">`;
 
-const MESSAGES = {
+const MESSAGES = lookup({
   saved: 'Saved.',
   created: 'Draft created.',
   moved: 'Status updated.',
@@ -23,7 +23,7 @@ const MESSAGES = {
   sentback: 'Saved. Because the text changed after checks were done, the article has gone back to Draft and the checks must be repeated.',
   deleted: 'Deleted.',
   demoted: 'Saved. The workshop is no longer complete, so it has gone back to "proposed" and is not open for booking.',
-};
+});
 
 export function adminLayout({ title, body, user, csrf, active = '', msg = '', problems = [] }) {
   const nav = [
@@ -556,9 +556,11 @@ export function newsletterAdminPage({ user, csrf, subscribers, articles, selecte
     ${composed
       ? html`<div class="draft stack">
           ${composed.warnings.length ? html`<ul class="warnings">${composed.warnings.map((w) => html`<li>${w}</li>`)}</ul>` : ''}
-          <label>Subject line<input type="text" value="${composed.subject}" readonly data-copy-source></label>
-          <label>Edition text<textarea rows="24" readonly data-copy-source>${composed.text}</textarea></label>
-          <p class="small muted">Your email provider must add a working unsubscribe link and your postal or contact details to every send.</p>
+          ${composed.text
+            ? html`<label>Subject line<input type="text" value="${composed.subject}" readonly data-copy-source></label>
+              <label>Edition text<textarea rows="24" readonly data-copy-source>${composed.text}</textarea></label>
+              <p class="small muted">Your email provider must add a working unsubscribe link and your postal or contact details to every send.</p>`
+            : ''}
         </div>`
       : ''}
 
@@ -671,7 +673,7 @@ export function enquiriesPage({ user, csrf, enquiries, settings, msg }) {
     ${enquiries.length
       ? html`<ul class="list list--cards">${enquiries.map((e) => html`<li>
           <p class="enq__who"><strong>${e.name}</strong> · <a href="mailto:${e.email}">${e.email}</a>${e.phone ? ` · ${e.phone}` : ''} · <span class="small muted">${fmtDateTime(e.created_at)}</span></p>
-          <p class="small muted">Topic: ${TOPIC_BY_SLUG[e.topic]?.name || 'Other'}. Told it would be received by: ${e.recipient_snapshot}. Consent to pass to a lawyer: ${e.consent_share_at ? `yes, ${fmtDateTime(e.consent_share_at)}` : 'no'}.</p>
+          <p class="small muted">Topic: ${TOPIC_BY_SLUG[e.topic]?.name || 'Other'}. Told it would be received by: ${e.recipient_snapshot}.${e.connection_snapshot ? html` Told of the connection to Lawgistics: ${e.connection_snapshot}.` : ''} Consent to pass to a lawyer: ${e.consent_share_at ? `yes, ${fmtDateTime(e.consent_share_at)}` : 'no'}.</p>
           <p class="pre">${e.message}</p>
           <div class="row row--gap">
             <form method="post" action="/admin/enquiries/${e.id}" class="inline">${csrfField(csrf)}<select name="status" aria-label="Status">${['new', 'in_progress', 'closed'].map((s) => html`<option value="${s}"${sel(e.status === s)}>${s.replace('_', ' ')}</option>`)}</select><button class="btn btn--quiet" type="submit">Update</button></form>
@@ -693,6 +695,7 @@ export function settingsPage({ user, csrf, settings: s, msg, problems = [] }) {
       <label>Public contact email <span class="hint">For corrections and personal data requests.</span><input type="email" name="contact_email" value="${s.contact_email || ''}"></label>
 
       <h2>Legal help enquiries</h2>
+      ${s.help_enabled === '1' && !helpOpen(s) ? html`<p class="notice">The enquiry form is closed. It opens only when the recipient and their connection to Lawgistics are both filled in below. Introductions stay off while the form is closed.</p>` : ''}
       <label class="check"><input type="checkbox" name="help_enabled" value="1"${chk(s.help_enabled === '1')}> <span>Accept enquiries on the legal help page</span></label>
       <label>Who receives an enquiry <span class="hint">Shown to the reader word for word before they write. Name the person or organisation and say whether they are a law firm. Required to open the form.</span><textarea name="help_recipient" rows="2">${s.help_recipient || ''}</textarea></label>
       <label>Connection to Lawgistics <span class="hint">Shown to the reader word for word. Say how the recipient, and any lawyer an enquiry may be passed to, is connected to Lawgistics, including through its practice platform for lawyers and any fee or referral arrangement. If there is no connection, say so. Required to open the form.</span><textarea name="help_connection" rows="3">${s.help_connection || ''}</textarea></label>

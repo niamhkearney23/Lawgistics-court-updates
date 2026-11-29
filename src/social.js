@@ -1,5 +1,5 @@
 import { fitSentences, plainText, sentences } from './markdown.js';
-import { TOPIC_BY_SLUG, KINDS, STAGES } from './constants.js';
+import { TOPIC_BY_SLUG, KINDS, STAGES, lookup } from './constants.js';
 
 /**
  * Template-based social drafts.
@@ -12,7 +12,7 @@ import { TOPIC_BY_SLUG, KINDS, STAGES } from './constants.js';
 
 export const SLIDE_BREAK = '\n---\n';
 
-const L = {
+const L = lookup({
   en: {
     kicker: { court_update: 'Court update', explainer: 'Can they do that?' },
     hypothetical: 'A hypothetical explainer, not a report of a real case.',
@@ -51,16 +51,16 @@ const L = {
     length: 'TEMPOH: 35 hingga 45 saat, kira-kira 110 patah perkataan. Buang ayat, jangan cakap lebih laju.',
     untranslated: '[TERJEMAH] ',
   },
-};
+});
 
-const HASHTAGS = {
+const HASHTAGS = lookup({
   work: ['#PekerjaMalaysia', '#EmploymentLaw'],
   'renting-property': ['#HomebuyersMalaysia', '#PropertyLaw'],
   consumers: ['#ConsumerRights', '#HakPengguna'],
   scams: ['#ScamAlert', '#ScamMalaysia'],
   family: ['#FamilyLaw'],
   business: ['#SMEMalaysia', '#BusinessLaw'],
-};
+});
 
 export const UNTRANSLATED_MARK = '[TERJEMAH]';
 

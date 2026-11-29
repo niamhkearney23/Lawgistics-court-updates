@@ -258,7 +258,9 @@ export function registerAdmin(router) {
     const withEdit = ctx.query.get('edit') === '1';
     const edit = withEdit ? courtEdit(5) : [];
     let composed = null;
-    if (selected.length || edit.length) {
+    if (withEdit && !edit.length && !selected.length) {
+      composed = { warnings: ['The case library index could not be read, so The Court Edit cannot be composed right now. Try again later.'], subject: '', text: '' };
+    } else if (selected.length || edit.length) {
       const warnings = [];
       const parts = articles.filter((a) => selected.includes(a.id)).map((a) => {
         const d = repo.getSocialDraft(a.id, 'en', 'newsletter');
@@ -293,6 +295,7 @@ export function registerAdmin(router) {
     };
     // ?audience=lawyer exports one reader type; ?audience=none exports those who did not say.
     const want = ctx.query.get('audience');
+    if (want && want !== 'none' && !AUDIENCES[want]) throw new HttpError(400, 'Unknown reader type for the export.');
     const rows = repo.listSubscribers().filter((s) => s.status === 'subscribed' && (!want || (want === 'none' ? !s.audience : s.audience === want)));
     const csv = [
       ['email', 'topics', 'reading_as', 'subscribed_at', 'unsubscribe_url', 'preferences_url'].join(','),

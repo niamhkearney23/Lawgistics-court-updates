@@ -85,7 +85,7 @@ export function registerPublic(router) {
 
   router.get('/court-edit', () => page(view.courtEditPage({ edit: courtEdit(40), stats: libraryStats() }), { track: true }));
 
-  router.get('/for-lawyers', () => page(view.forLawyersPage({ edit: courtEdit(5), stats: libraryStats(), values: { audience: 'lawyer' } }), { track: true }));
+  router.get('/for-lawyers', () => page(view.forLawyersPage({ edit: courtEdit(5), stats: libraryStats(), values: {} }), { track: true }));
 
   const listing = (kind, path, title, intro, eyebrow) => (ctx) => {
     const n = Math.max(1, Number(ctx.query.get('page')) || 1);
@@ -143,9 +143,14 @@ export function registerPublic(router) {
     const problems = [];
     if (!repo.normaliseEmail(form.email)) problems.push('Enter a valid email address.');
     if (form.consent !== '1') problems.push('Tick the box to agree to receive the newsletter.');
-    if (problems.length) return { status: 422, body: view.newsletterPage({ topics: topics(), values, problems }) };
+    // A problem with the form on the For lawyers page is shown on that page, not on the general newsletter page.
+    const again = (list, status = 422) => ({
+      status,
+      body: src === '/for-lawyers' ? view.forLawyersPage({ edit: courtEdit(5), stats: libraryStats(), values, problems: list }) : view.newsletterPage({ topics: topics(), values, problems: list }),
+    });
+    if (problems.length) return again(problems);
     const res = await subscribe({ email: form.email, topics: form.topics, audience: form.audience, src });
-    if (!res.ok) return { status: res.status || 422, body: view.newsletterPage({ topics: topics(), values, problems: res.problems }) };
+    if (!res.ok) return again(res.problems, res.status || 422);
     return page(
       view.messagePage({
         path: '/newsletter',
@@ -277,7 +282,7 @@ export function registerPublic(router) {
     const share = settings.introductions_enabled === '1' && form.consent_share === '1';
     const res = repo.saveEnquiry({
       name: form.name, email: form.email, phone: form.phone, topic: form.topic, message: form.message,
-      consentContact: form.consent_contact === '1', consentShare: share, recipient: settings.help_recipient,
+      consentContact: form.consent_contact === '1', consentShare: share, recipient: settings.help_recipient, connection: settings.help_connection,
     });
     if (!res.ok) {
       return { status: 422, body: view.legalHelpPage({ topics: topics(), settings, values: { ...form, consent_contact: form.consent_contact === '1', consent_share: form.consent_share === '1' }, problems: res.problems }) };

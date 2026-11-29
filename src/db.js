@@ -179,6 +179,7 @@ CREATE TABLE IF NOT EXISTS enquiries (
   consent_contact_at TEXT NOT NULL,
   consent_share_at TEXT,
   recipient_snapshot TEXT NOT NULL,
+  connection_snapshot TEXT NOT NULL DEFAULT '',
   status TEXT NOT NULL DEFAULT 'new',
   created_at TEXT NOT NULL
 );
@@ -232,6 +233,7 @@ const ADDED_COLUMNS = [
   ['articles', 'art', "TEXT NOT NULL DEFAULT ''"], // no longer used; kept so older databases match
   ['articles', 'image_source', "TEXT NOT NULL DEFAULT ''"],
   ['subscribers', 'audience', "TEXT NOT NULL DEFAULT ''"],
+  ['enquiries', 'connection_snapshot', "TEXT NOT NULL DEFAULT ''"],
 ];
 function migrate() {
   for (const [table, column, type] of ADDED_COLUMNS) {

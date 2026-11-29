@@ -401,6 +401,7 @@ test('legal help: closed until the recipient and their connection to Lawgistics 
   const e = q.get('SELECT * FROM enquiries');
   assert.equal(e.consent_share_at, null, 'sharing consent is ignored while introductions are disabled');
   assert.equal(e.recipient_snapshot, 'The editor of Lawgistics Malaysia. Not a law firm.');
+  assert.equal(e.connection_snapshot, connection, 'the enquiry records the connection the reader was shown');
 });
 
 test('analytics: real visits are counted without any personal data', async () => {
@@ -497,7 +498,13 @@ test('lawyers: a page of their own, reader type on signup, the practitioner edit
   assert.match(page.text, /href="https:\/\/library\.test\/court-updates\/2026-11-23\/gamma-v-delta\/"/, 'shows The Court Edit');
   assert.match(page.text, /A separate business/);
   assert.match(page.text, /no bearing on what we report/);
-  assert.match(page.text, /name="audience" value="lawyer" checked/, 'lawyer is preselected');
+  assert.match(page.text, /<option value="lawyer">A lawyer or legal professional<\/option>/);
+  assert.doesNotMatch(page.text, /value="lawyer" (checked|selected)/, 'nothing is chosen for the reader');
+  // A mistake on this page's form is shown on this page.
+  const bad = await post('/newsletter/subscribe', { email: 'nope', consent: '1', audience: 'lawyer', src: '/for-lawyers' });
+  assert.equal(bad.status, 422);
+  assert.match(bad.text, /The practitioner edition/);
+  assert.match(bad.text, /<option value="lawyer" selected>/, 'the choice is kept');
   assert.match((await get('/')).text, /href="\/for-lawyers"/);
   assert.match((await get('/about')).text, /refers matters to lawyers in its network/);
   assert.match((await get('/sitemap.xml')).text, /\/for-lawyers/);
@@ -508,6 +515,12 @@ test('lawyers: a page of their own, reader type on signup, the practitioner edit
   assert.equal(s.audience, 'lawyer');
   res = await post('/newsletter/subscribe', { email: 'odd@mail.test', consent: '1', audience: '<script>' });
   assert.equal(q.get('SELECT audience FROM subscribers WHERE email = ?', 'odd@mail.test').audience, '', 'unknown reader types are not stored');
+  await post('/newsletter/subscribe', { email: 'proto@mail.test', consent: '1', audience: 'constructor', topics: ['toString', 'work'] });
+  const proto = q.get('SELECT audience, topics FROM subscribers WHERE email = ?', 'proto@mail.test');
+  assert.equal(proto.audience, '', 'built-in property names are not reader types');
+  assert.equal(proto.topics, 'work');
+  assert.equal((await get('/topics/constructor')).status, 404);
+  assert.equal((await get('/topics/__proto__')).status, 404);
 
   // A subscriber can change or clear it; a topics-only save keeps it.
   await post(`/newsletter/preferences?token=${s.token}`, { topics: ['work'], audience: 'student' });
@@ -522,6 +535,7 @@ test('lawyers: a page of their own, reader type on signup, the practitioner edit
   assert.match(lawyers.text, /counsel@firm\.test/);
   assert.doesNotMatch(lawyers.text, /odd@mail\.test/);
   assert.match((await get('/admin/subscribers.csv?audience=none')).text, /odd@mail\.test/);
+  assert.equal((await get('/admin/subscribers.csv?audience=bogus')).status, 400, 'an unknown filter is refused, not silently empty');
 
   const nl = await get('/admin/newsletter?edit=1');
   assert.match(nl.text, /THE COURT EDIT/);

@@ -567,7 +567,7 @@ export function updateBooking(id, { status, amountMyr, paymentRef, notes }) {
 
 /* ---------- legal help enquiries ---------- */
 
-export function saveEnquiry({ name, email, phone, topic, message, consentContact, consentShare, recipient }) {
+export function saveEnquiry({ name, email, phone, topic, message, consentContact, consentShare, recipient, connection = '' }) {
   const problems = [];
   const addr = normaliseEmail(email);
   const nm = String(name || '').trim().slice(0, 120);
@@ -580,8 +580,8 @@ export function saveEnquiry({ name, email, phone, topic, message, consentContact
   if (problems.length) return { ok: false, problems };
   const t = now();
   q.run(
-    `INSERT INTO enquiries(name, email, phone, topic, message, consent_contact_at, consent_share_at, recipient_snapshot, created_at) VALUES(?,?,?,?,?,?,?,?,?)`,
-    nm, addr, String(phone || '').trim().slice(0, 40), TOPIC_BY_SLUG[topic] ? topic : '', msg, t, consentShare ? t : null, recipient, t,
+    `INSERT INTO enquiries(name, email, phone, topic, message, consent_contact_at, consent_share_at, recipient_snapshot, connection_snapshot, created_at) VALUES(?,?,?,?,?,?,?,?,?,?)`,
+    nm, addr, String(phone || '').trim().slice(0, 40), TOPIC_BY_SLUG[topic] ? topic : '', msg, t, consentShare ? t : null, recipient, connection, t,
   );
   return { ok: true };
 }

@@ -1,13 +1,13 @@
-import { STAGES, SOURCE_TYPES, DECISION_SOURCE_TYPES, RECORD_TYPES } from './constants.js';
+import { STAGES, SOURCE_TYPES, DECISION_SOURCE_TYPES, RECORD_TYPES, lookup } from './constants.js';
 
 /** Allowed moves. Every forward move is a single step; nothing skips a check. */
-const FORWARD = {
+const FORWARD = lookup({
   draft: ['source_checked'],
   source_checked: ['reviewed', 'draft'],
   reviewed: ['scheduled', 'published', 'draft'],
   scheduled: ['published', 'reviewed', 'draft'],
   published: ['reviewed'],
-};
+});
 
 export function allowedTargets(status) {
   return FORWARD[status] || [];
@@ -66,7 +66,7 @@ export function parseRecord(text) {
     .forEach((line, i) => {
       const m = line.match(/^([A-Za-z ]+?):\s*(.+)$/);
       const key = m ? m[1].toLowerCase().trim().replace(/\s+/g, '_') : '';
-      const alias = { alleged: 'allegation', argued: 'argument', found: 'finding', ordered: 'order', not_yet_known: 'unknown', the_law_says: 'law' };
+      const alias = lookup({ alleged: 'allegation', argued: 'argument', found: 'finding', ordered: 'order', not_yet_known: 'unknown', the_law_says: 'law' });
       const type = RECORD_TYPES[key] ? key : alias[key];
       if (!m || !type) {
         problems.push(`Line ${i + 1} of "The record" needs a label (Allegation, Argument, Finding, Order, Appeal, Law or Unknown) followed by a colon.`);
