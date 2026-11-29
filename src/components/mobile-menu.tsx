@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type MouseEvent } from "react";
 import styles from "./site-header.module.css";
 
 /**
@@ -21,7 +21,12 @@ export function MobileMenu({
   const pathname = usePathname();
   const details = useRef<HTMLDetailsElement>(null);
 
+  // Close when the page changes. Not on the first run: the menu opens without JavaScript, so someone who opens it
+  // just before the page has hydrated must not have it shut again by the script arriving.
+  const lastPath = useRef(pathname);
   useEffect(() => {
+    if (lastPath.current === pathname) return;
+    lastPath.current = pathname;
     if (details.current) details.current.open = false;
   }, [pathname]);
 
@@ -54,8 +59,14 @@ export function MobileMenu({
   }, []);
 
   // The route does not change when the link points at the page already open, so the effect above would not fire.
-  const close = () => {
-    if (details.current) details.current.open = false;
+  // A link followed from the keyboard (a click with no pointer, detail 0) leaves focus on a link that has just been
+  // hidden, which drops it to the top of the page: put it back on Menu, where the person was. A tap or a mouse click
+  // is left alone.
+  const close = (event: MouseEvent<HTMLAnchorElement>) => {
+    const element = details.current;
+    if (!element) return;
+    element.open = false;
+    if (event.detail === 0) element.querySelector("summary")?.focus();
   };
 
   return (

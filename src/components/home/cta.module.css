@@ -3,7 +3,8 @@
 .cta {
   --door: 190px;
   --wall-h: 28px;
-  --wall-a: 74cqi;
+  /* At the narrowest desktop widths the wall must still leave room for the door, or the door runs 1 to 3px past the edge. */
+  --wall-a: min(74cqi, calc(100cqi - var(--door) - var(--s-6)));
   --button: 380px;
   --pad-b: var(--s-10);
   position: relative;
@@ -119,7 +120,7 @@
   transform: rotate(45deg);
 }
 
-@media (max-width: 719px) {
+@media (max-width: 44.9375rem) {
   .cta {
     --door: 96px;
     --wall-h: 20px;

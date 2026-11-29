@@ -1,4 +1,4 @@
-import { StatusTag } from "@/components/status-tag";
+import { StatusTag, statusLabel } from "@/components/status-tag";
 import type { Capability } from "@/content/os";
 import { os, securityCaveat, sequence } from "@/content/os";
 import { pilot } from "@/content/pilot";
@@ -9,14 +9,32 @@ import styles from "./os.module.css";
  * planned, and the two separate routes that stand for the pilot and the software.
  */
 
+/**
+ * A capability's status, said once. The section's key already says what a dashed outline and a dotted outline mean,
+ * so a chip on every item would only repeat it eight times. A chip is drawn only where the item carries its own
+ * `label`, because that is where its status differs from the section's. Everywhere else the status is still spoken:
+ * screen readers get it as hidden text, since the visible chip is not there to carry it.
+ */
+function SaidStatus({ item }: { item: Capability }) {
+  return item.label ? null : <span className="lg-vh">{statusLabel(item.status)}. </span>;
+}
+
+function OwnStatus({ item }: { item: Capability }) {
+  if (!item.label) return null;
+  return (
+    <div className={styles.blockStatus}>
+      <StatusTag status={item.status} label={item.label} />
+    </div>
+  );
+}
+
 function Block({ item, className = "" }: { item: Capability; className?: string }) {
   return (
     <article className={`${styles.block} ${className}`}>
+      <SaidStatus item={item} />
       <h3 className={styles.blockTitle}>{item.title}</h3>
       <p className={styles.blockDetail}>{item.detail}</p>
-      <div className={styles.blockStatus}>
-        <StatusTag status={item.status} label={item.label} />
-      </div>
+      <OwnStatus item={item} />
     </article>
   );
 }
@@ -52,12 +70,11 @@ export function CapabilityMap({ items }: { items: readonly Capability[] }) {
       <p className={styles.mapNote}>Before a matter opens</p>
 
       <article className={styles.room}>
+        <SaidStatus item={matter} />
         <div className={styles.roomHead}>
           <h3 className={styles.roomTitle}>{matter.title}</h3>
           <p className={styles.blockDetail}>{matter.detail}</p>
-          <div className={styles.blockStatus}>
-            <StatusTag status={matter.status} label={matter.label} />
-          </div>
+          <OwnStatus item={matter} />
         </div>
         <div className={styles.roomInside}>
           <Block item={documents} />
@@ -67,15 +84,14 @@ export function CapabilityMap({ items }: { items: readonly Capability[] }) {
       </article>
 
       <article className={styles.slab}>
+        <SaidStatus item={access} />
         <p className={styles.slabNote}>Under everything</p>
         <h3 className={styles.slabTitle}>{access.title}</h3>
         <div className={styles.slabText}>
           <p className={styles.blockDetail}>{access.detail}</p>
           <p className={styles.slabCaveat}>{securityCaveat}</p>
         </div>
-        <div className={styles.blockStatus}>
-          <StatusTag status={access.status} label={access.label} />
-        </div>
+        <OwnStatus item={access} />
       </article>
     </div>
   );
@@ -93,11 +109,10 @@ export function PlannedWing({ items }: { items: readonly Capability[] }) {
     <ul className={styles.wing}>
       {items.map((item, i) => (
         <li key={item.title} className={`${styles.room2} ${styles[SPANS[i % SPANS.length] ?? "span4"]}`}>
+          <SaidStatus item={item} />
           <h3 className={styles.plannedTitle}>{item.title}</h3>
           <p className={styles.plannedDetail}>{item.detail}</p>
-          <div className={styles.blockStatus}>
-            <StatusTag status={item.status} label={item.label} />
-          </div>
+          <OwnStatus item={item} />
         </li>
       ))}
     </ul>

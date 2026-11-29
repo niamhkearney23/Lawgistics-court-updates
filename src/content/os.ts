@@ -87,7 +87,7 @@ export const built: readonly Capability[] = [
 ];
 
 export const planned: readonly Capability[] = [
-  { title: "Filing emails to a matter from Outlook", detail: "In development. Not switched on.", status: "planned", label: "In development" },
+  { title: "Filing emails to a matter from Outlook", detail: "Not switched on.", status: "planned", label: "In development" },
   { title: "Importing from existing folders and drives", detail: "So a firm does not start from an empty system.", status: "planned" },
   { title: "Court bundles and chronologies", detail: "Ordering, paginating, indexing and exporting a bundle from the matter.", status: "planned" },
   { title: "Calendar and hearing dates", detail: "Hearing records and calendar access, including from a phone.", status: "planned" },
@@ -100,11 +100,17 @@ export const planned: readonly Capability[] = [
   },
 ];
 
+/**
+ * The security fact, in one phrasing. It closes the hero's list of where the software stands, and opens the first of
+ * the limits ("What we cannot tell you yet"). The same sentence is the start of `osDemo.plainly` on the home page.
+ */
+export const securityFact = "It has not had an independent security review.";
+
 /** Said plainly, because a lawyer will ask and the honest answer builds more trust than a vague one. */
 export const notYetTrue = [
-  "It has not had an independent security review. No real client data goes into it until it has passed one.",
+  `${securityFact} No real client data goes into it until it has passed one.`,
   "It holds no certification of any kind.",
-  "It has not been used by a firm on live work. When it has, this page will say so.",
+  "It has not been used by a firm on live work. If it is used by a firm on live work, this page will say so.",
 ] as const;
 
 /**
@@ -113,7 +119,10 @@ export const notYetTrue = [
  */
 export const sequence = ["Enquiry", "Conflict check", "Client", "Matter"] as const;
 
-/** Said once beside the security features and once in the hero, so no feature list reads as an assurance. */
+/**
+ * Said beside the security features, under "Access and audit", so that list never reads as an assurance. "None of this"
+ * has a referent only there, so it is not used anywhere else.
+ */
 export const securityCaveat = "None of this has had an independent security review.";
 
 export interface Screenshot {

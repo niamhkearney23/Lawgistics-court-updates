@@ -1,3 +1,5 @@
+import { feeStatement } from "@/content/pilot";
+import { enquiryReader } from "@/content/proof";
 import { site } from "@/content/site";
 import styles from "./discuss.module.css";
 
@@ -6,14 +8,17 @@ import styles from "./discuss.module.css";
  * confirmation page.
  *
  * Every step restates a promise the site already makes: the reply time and the length of the first call
- * (src/content/site.ts), no mailing list (src/content/privacy.ts), and a fixed fee quoted in writing before
- * any work starts (src/content/pilot.ts). If one of those changes, change the wording here with it.
+ * (src/content/site.ts), no mailing list (src/content/privacy.ts), and the fee timing, which is read from
+ * src/content/pilot.ts so it cannot drift from the offer page. If one of those changes, change the wording here with it.
+ *
+ * The first step names who reads an enquiry once the owner has supplied `people` (src/content/proof.ts). Until then
+ * it says "the people at Lawgistics who handle enquiries", as it always has.
  */
 const STEPS = [
   {
     lead: "We read it",
     short: "We read it",
-    body: "Your enquiry goes to the people at Lawgistics who handle enquiries. It is not added to a mailing list.",
+    body: `${enquiryReader() ?? "Your enquiry goes to the people at Lawgistics who handle enquiries."} It is not added to a mailing list.`,
   },
   {
     lead: `We reply ${site.replyPromise}`,
@@ -28,7 +33,7 @@ const STEPS = [
   {
     lead: "A written proposal, if it fits",
     short: "A written proposal, if it fits",
-    body: "You receive a proposal with a fixed fee, quoted in writing before any work starts. If the pilot is not right for you, we say so.",
+    body: `${feeStatement.basis} If the pilot is not right for you, we say so.`,
   },
 ] as const;
 

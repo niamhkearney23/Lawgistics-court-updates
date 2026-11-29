@@ -14,12 +14,23 @@ const STAGGER = 0.045;
 /** On a pinned stage: the share of the run spent on the scattered start, and on the finished drawing. */
 const HOLD_START = 0.05;
 const HOLD_END = 0.1;
-/** Clear paper kept between any two scraps, at rest and on the way. */
+/** Clear paper the search aims to keep between any two scraps, at rest and on the way. */
 const GAP = 8;
+/** The least it will settle for: a start where any two scraps come closer than this is not used. */
+const LEAST_GAP = 3;
 /** How finely a scrap's journey is checked against the others. */
 const SAMPLES = 80;
 /** How long the placement search works before it lets the page do something else. */
 const SLICE_MS = 8;
+/**
+ * How much work the placement search may do in all, counted as the time it has spent working (the waits between its
+ * slices are not counted, so a throttled background tab cannot make it stop early by the clock). The tries and the steps
+ * in a try are capped too. When all of it is spent and the best start found still has pieces touching, the scraps are not
+ * scattered: they stay organised.
+ */
+const SEARCH_BUDGET_MS = 3000;
+const ATTEMPTS = 14;
+const STEPS = 3000;
 
 interface Rect {
   x: number;
@@ -88,13 +99,13 @@ function journey(s: Scrap, sx: number, sy: number): Rect[] {
 }
 
 /** How far two journeys run into each other: the deepest overlap (clear paper included) at each step, added up. Zero is clear. */
-function collision(a: Rect[], b: Rect[]): number {
+function collision(a: Rect[], b: Rect[], gap = GAP): number {
   let sum = 0;
   for (let i = 0; i < SAMPLES; i++) {
     const p = a[i] as Rect;
     const q = b[i] as Rect;
-    const ox = Math.min(p.x + p.w, q.x + q.w) - Math.max(p.x, q.x) + GAP;
-    const oy = Math.min(p.y + p.h, q.y + q.h) - Math.max(p.y, q.y) + GAP;
+    const ox = Math.min(p.x + p.w, q.x + q.w) - Math.max(p.x, q.x) + gap;
+    const oy = Math.min(p.y + p.h, q.y + q.h) - Math.max(p.y, q.y) + gap;
     if (ox > 0 && oy > 0) sum += Math.min(ox, oy);
   }
   return sum;
@@ -117,8 +128,12 @@ function seeded(seed: number) {
  * when they do not make things worse, until none is left (and, if a try gets stuck, from a fresh start). Seeded, so it
  * is the same on every visit at the same width. The field is the empty space above the route, so a start can never be
  * on the headline or the body.
+ *
+ * Returns true when every scrap has a start that touches no other, and false when the attempts or the work budget ran out
+ * without one (a narrow tablet, a very large text size, a very slow device): the caller then leaves the scraps organised
+ * instead of scattering them over each other.
  */
-function* scatter(scraps: Scrap[], field: Rect): Generator<void, void, void> {
+function* scatter(scraps: Scrap[], field: Rect): Generator<void, boolean, void> {
   const n = scraps.length;
   const rests = scraps.map((s) => boxAt(s, s.rx, s.ry, 1));
   // pieces that already touch each other at rest (a tight column on a narrow screen) cannot be kept apart by a start
@@ -139,11 +154,12 @@ function* scatter(scraps: Scrap[], field: Rect): Generator<void, void, void> {
 
   let best: Array<{ x: number; y: number }> = [];
   let bestTotal = Infinity;
-  // The search is the same however long it takes, but it hands the thread back every few milliseconds (the caller resumes it
-  // on the next turn), so the page stays responsive while it works. A late safety stop uses the best start found so far.
+  // The search hands the thread back every few milliseconds (the caller resumes it on the next turn), so the page stays
+  // responsive while it works. Its budget is the time it has spent working, never the clock on the wall.
   let slice = performance.now();
-  const deadline = slice + 3000;
-  for (let attempt = 0; attempt < 14 && bestTotal > 0 && (attempt === 0 || performance.now() < deadline); attempt++) {
+  let spent = 0;
+  const used = () => spent + performance.now() - slice;
+  for (let attempt = 0; attempt < ATTEMPTS && bestTotal > 0 && (attempt === 0 || used() < SEARCH_BUDGET_MS); attempt++) {
     const spots = scraps.map((s, i) => (attempt === 0 ? put(i, s.fx, s.fy) : put(i, next(), next())));
     const tracks = scraps.map((s, i) => journey(s, (spots[i] as { x: number }).x, (spots[i] as { y: number }).y));
     // The cost between every pair is kept, so a move recomputes one row instead of the whole table.
@@ -160,8 +176,9 @@ function* scatter(scraps: Scrap[], field: Rect): Generator<void, void, void> {
     const cost = scraps.map((_, i) => rowSum(i));
     const row = new Array<number>(n).fill(0);
     let total = cost.reduce((a, b) => a + b, 0);
-    for (let step = 0; step < 3000 && total > 0 && performance.now() < deadline; step++) {
+    for (let step = 0; step < STEPS && total > 0 && used() < SEARCH_BUDGET_MS; step++) {
       if (performance.now() - slice > SLICE_MS) {
+        spent += performance.now() - slice;
         yield;
         slice = performance.now();
       }
@@ -169,7 +186,7 @@ function* scatter(scraps: Scrap[], field: Rect): Generator<void, void, void> {
       if (cost[i] === 0) i = Math.max(0, cost.findIndex((c) => c > 0));
       const s = scraps[i] as Scrap;
       const sp = span[i] as { w: number; h: number };
-      const reach = 260 * (1 - step / 3000) + 24;
+      const reach = 260 * (1 - step / STEPS) + 24;
       const here = spots[i] as { x: number; y: number };
       const lo = { x: field.x + (sp.w - s.w) / 2, y: field.y + (sp.h - s.h) / 2 };
       const to =
@@ -201,10 +218,17 @@ function* scatter(scraps: Scrap[], field: Rect): Generator<void, void, void> {
       best = spots;
     }
   }
+  // The search aims for GAP of clear paper everywhere. A start that falls a little short of that is still used when no two
+  // scraps come within LEAST_GAP of each other at any moment; one that does not is never used.
+  const tracks = scraps.map((s, i) => journey(s, (best[i] as { x: number }).x, (best[i] as { y: number }).y));
+  let clear = true;
+  for (let i = 0; i < n && clear; i++) for (let j = i + 1; j < n && clear; j++) if (apart[i]?.[j] && collision(tracks[i] as Rect[], tracks[j] as Rect[], LEAST_GAP) > 0) clear = false;
+  if (!clear) return false;
   scraps.forEach((s, i) => {
     s.sx = (best[i] as { x: number }).x;
     s.sy = (best[i] as { y: number }).y;
   });
+  return true;
 }
 
 /**
@@ -213,9 +237,16 @@ function* scatter(scraps: Scrap[], field: Rect): Generator<void, void, void> {
  * out to a scattered start and drawn back onto the route as the visitor scrolls.
  *
  * On a screen at least 720px wide where the whole stage fits under the header, the stage is pinned (data-pin) for a
- * stretch of scrolling and the route is drawn from how far through that stretch the visitor is. On a shorter screen
- * nothing is pinned and the route is drawn as the whole drawing comes into view. On a phone the route runs down the page
- * and each step arrives as it scrolls up the window.
+ * stretch of scrolling and the route is drawn from how far through that stretch the visitor is. The stage has a roomy
+ * and a compact size, chosen by the stylesheet from the height of the window; on the windows where this will certainly
+ * pin, the stylesheet has already reserved the stretch, so this only confirms it (data-pin="true") or lifts it
+ * (data-pin="false") when the stage turns out not to fit. On a shorter screen nothing is pinned and the route is drawn as
+ * the whole drawing comes into view. On a phone the route runs down the page, and each step goes from loose to squared up
+ * as it scrolls up the window.
+ *
+ * data-scatter says what became of the scattered start: "placed" once the scraps carry a start that touches no other, and
+ * "off" when they stay organised (a phone, reduced motion, or a search that found no start keeping every piece clear). It
+ * is absent while the search is still working. A screen too short to pin still scatters, and says "placed".
  *
  * Work is done only while the section is on screen (an IntersectionObserver switches the scroll listener on and off) and
  * at most once a frame.
@@ -227,7 +258,11 @@ export function SurveyMotion({ rootId }: { rootId: string }) {
     const track = root?.closest<HTMLElement>("[data-track]");
     const stage = root?.closest<HTMLElement>("[data-stage]");
     if (!root || !section || !track || !stage) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    // Under reduced motion nothing moves: the scraps stay where the page served them.
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      section.setAttribute("data-scatter", "off");
+      return () => section.removeAttribute("data-scatter");
+    }
 
     const routeEl = root.querySelector<HTMLElement>("[data-route]");
     const stations = Array.from(root.querySelectorAll<HTMLElement>("[data-station]"));
@@ -273,7 +308,10 @@ export function SurveyMotion({ rootId }: { rootId: string }) {
     let measureFrame = 0;
     let cancelled = false;
     let scatterSignature = "";
+    let scatterFound = false;
     let idleHandle = 0;
+    let idleIsCallback = false;
+    let started = false;
     let searchTimer = 0;
     let searchToken = 0;
     /** False while the starting places are being worked out: the scraps stay where the page served them. */
@@ -287,10 +325,17 @@ export function SurveyMotion({ rootId }: { rootId: string }) {
       if (!on) track.style.removeProperty("--stage-h");
     };
 
+    /** "placed": the scraps carry a start that touches no other. "off": they stay organised. Absent while it is being worked out. */
+    const markScatter = (state: "placed" | "off" | null) => {
+      if (state) section.setAttribute("data-scatter", state);
+      else section.removeAttribute("data-scatter");
+    };
+
     /** Where each scrap rests, and from where it starts. Measured at rest, so it is right at any width. */
     const measure = (done: () => void) => {
       searchToken += 1;
       window.clearTimeout(searchTimer);
+      markScatter(null);
       vertical = phone.matches;
       header = Number.parseFloat(getComputedStyle(section).getPropertyValue("--header-h")) || 64;
       // Pinned only on a screen where the whole stage fits under the header, with its own compact spacing.
@@ -312,11 +357,13 @@ export function SurveyMotion({ rootId }: { rootId: string }) {
       const route = routeEl.getBoundingClientRect();
       surveyH = survey.height;
       if (vertical) {
+        // A phone does not scatter: each scrap starts a little loose and squares up as its own step reaches the middle of the window.
         for (const s of scraps) {
           s.el.style.setProperty("--dx", `${s.mx}px`);
           s.el.style.setProperty("--dy", "0px");
           s.el.style.setProperty("--rot", `${s.mr}deg`);
         }
+        markScatter("off");
         last = -1;
         ready = true;
         done();
@@ -334,12 +381,14 @@ export function SurveyMotion({ rootId }: { rootId: string }) {
         // The search is the costly part. When a later measure finds the same sizes (fonts arriving after the first one, a
         // resize that changed nothing), the starts it chose are still right.
         const signature = [field.x, field.y, field.w, field.h, ...scraps.flatMap((s) => [s.w, s.h, s.rx, s.ry])].map((v) => Math.round(v * 2)).join(",");
-        const place = () => {
+        const place = (found: boolean) => {
           for (const s of scraps) {
-            s.el.style.setProperty("--dx", `${(s.sx - s.rx).toFixed(1)}px`);
-            s.el.style.setProperty("--dy", `${(s.sy - s.ry).toFixed(1)}px`);
-            s.el.style.setProperty("--rot", `${s.r}deg`);
+            // No start that keeps every piece clear: the scraps stay where the page served them.
+            s.el.style.setProperty("--dx", found ? `${(s.sx - s.rx).toFixed(1)}px` : "0px");
+            s.el.style.setProperty("--dy", found ? `${(s.sy - s.ry).toFixed(1)}px` : "0px");
+            s.el.style.setProperty("--rot", found ? `${s.r}deg` : "0deg");
           }
+          markScatter(found ? "placed" : "off");
           stations.forEach((st, i) => {
             const dot = st.querySelector<HTMLElement>("[data-dot]")?.getBoundingClientRect();
             if (dot && route.width > 0) frac[i] = clamp((dot.left + dot.width / 2 - route.left) / route.width);
@@ -349,7 +398,7 @@ export function SurveyMotion({ rootId }: { rootId: string }) {
           done();
         };
         if (signature === scatterSignature) {
-          place();
+          place(scatterFound);
         } else {
           // Worked out in slices of a few milliseconds, so nothing is blocked while it runs. Until it ends the scraps stay
           // where the page served them, organised.
@@ -358,9 +407,11 @@ export function SurveyMotion({ rootId }: { rootId: string }) {
           const job = scatter(scraps, field);
           const work = () => {
             if (cancelled || token !== searchToken) return;
-            if (job.next().done) {
+            const step = job.next();
+            if (step.done) {
               scatterSignature = signature;
-              place();
+              scatterFound = step.value;
+              place(step.value);
             } else {
               searchTimer = window.setTimeout(work, 0);
             }
@@ -415,10 +466,14 @@ export function SurveyMotion({ rootId }: { rootId: string }) {
       return clamp((from - top) / (from - to));
     };
 
-    /** Phone layout: each step and its scraps arrive as that part of the list scrolls up the window. */
+    /**
+     * Phone layout: each step goes from loose to squared up as it travels up the window, and its stop on the route fills in
+     * as it passes the line. The scraps are at their loosest while their step is still low on the screen, and square once it
+     * is in the middle: where a visitor is reading, so the movement is seen.
+     */
     const applyTall = () => {
       const vh = window.innerHeight;
-      const line = vh * 0.72;
+      const line = vh * 0.7;
       const route = routeEl.getBoundingClientRect();
       root.style.setProperty("--route", clamp((line - route.top) / Math.max(1, route.height)).toFixed(4));
       let all = true;
@@ -427,7 +482,7 @@ export function SurveyMotion({ rootId }: { rootId: string }) {
         const on = top < line;
         setStation(i, on);
         if (!on) all = false;
-        const t = ease(clamp((vh * 0.98 - top) / (vh * 0.3)));
+        const t = ease(clamp((vh * 0.85 - top) / (vh * 0.3)));
         for (const s of scraps) if (s.station === i) s.el.style.setProperty("--t", t.toFixed(4));
       });
       const lastStation = stations[stations.length - 1]?.getBoundingClientRect();
@@ -505,23 +560,28 @@ export function SurveyMotion({ rootId }: { rootId: string }) {
     // usable before this runs. Safari has no idle callback, so it falls back to a short timer.
     const start = () => {
       if (cancelled) return;
+      started = true;
       measure(settle);
       io.observe(section);
     };
     const idle = window.requestIdleCallback as undefined | ((cb: () => void, options?: { timeout: number }) => number);
+    idleIsCallback = Boolean(idle);
     idleHandle = idle ? idle.call(window, start, { timeout: 1500 }) : window.setTimeout(start, 200);
     window.addEventListener("resize", onResize);
     phone.addEventListener("change", remeasure);
+    // Fonts arriving after the first measure change the sizes, so it is measured again then. Before the first measure has
+    // run there is nothing to correct: that measure will see the fonts as they are.
     void document.fonts?.ready.then(() => {
-      if (!cancelled) remeasure();
+      if (!cancelled && started) remeasure();
     });
 
     return () => {
       cancelled = true;
       searchToken += 1;
       window.clearTimeout(searchTimer);
-      if (window.cancelIdleCallback) window.cancelIdleCallback(idleHandle);
-      window.clearTimeout(idleHandle);
+      // The two kinds of handle are separate numbering: cancel with the call that made it.
+      if (idleIsCallback) window.cancelIdleCallback(idleHandle);
+      else window.clearTimeout(idleHandle);
       cancelAnimationFrame(scrollFrame);
       cancelAnimationFrame(measureFrame);
       io.disconnect();
@@ -535,6 +595,7 @@ export function SurveyMotion({ rootId }: { rootId: string }) {
       for (const st of stations) st.removeAttribute("data-off");
       section.removeAttribute("data-done");
       section.removeAttribute("data-pin");
+      section.removeAttribute("data-scatter");
     };
   }, [rootId]);
 

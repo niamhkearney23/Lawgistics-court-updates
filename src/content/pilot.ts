@@ -10,13 +10,20 @@
  * No price appears here on purpose: no approved commercial terms exist yet.
  */
 
+/**
+ * When the fee reaches the customer, in one string. The hero, the fee section, the FAQ, the "what happens next" route on
+ * the enquiry form and the proposal all say it this way, so the timing cannot drift between them. The sequence it
+ * describes is the one the site already shows: a reply, a first call, then a written proposal.
+ */
+const feeTiming = "in writing after the first conversation";
+
 export const pilot = {
   name: "Practice Operations Pilot",
   fullName: "Lawgistics Practice Operations Pilot",
 
   /** The operational problem the pilot addresses, in one sentence. */
   problem:
-    "Enquiries reach a small practice by WhatsApp, email, phone and referral, and whether each one is recorded, conflict-checked, engaged and opened as a file depends on who remembers.",
+    "Enquiries reach a small practice by WhatsApp, email, phone and referral, and whether each one is recorded, conflict-checked, engaged and opened as a file can depend on who remembers.",
 
   /**
    * What the pilot aims for, in one sentence. It is an intent, never a promise: the four weeks in use are there to
@@ -27,7 +34,7 @@ export const pilot = {
 
   duration: "About six weeks",
   durationDetail: "Two weeks to review and set up, four weeks in use",
-  feeBasis: "A fixed fee, quoted in writing before any work starts",
+  feeBasis: `A fixed fee, quoted ${feeTiming}`,
   tools: "The Microsoft 365 or Google Workspace account you already use",
   defaultWorkflow: "first enquiry to open matter",
 } as const;
@@ -193,7 +200,7 @@ export const goodFit = [
   "You are opening your own practice within six months, or you own a firm of up to about 15 people.",
   "You can name a recent enquiry that was lost, answered late or opened without a step you would normally take.",
   "The practice runs on email, WhatsApp, Word and shared folders, with or without a practice system on top.",
-  "You already have a Microsoft 365 or Google Workspace account.",
+  "You already use a Microsoft 365 or Google Workspace account.",
   "The principal or a partner can give this about an hour a week for six weeks.",
 ] as const;
 
@@ -204,6 +211,14 @@ export const notYet = [
   "You are looking for legal, tax or accounting advice. We do not give it.",
 ] as const;
 
+/**
+ * For a lawyer who has not opened yet, or whose firm does not run on Microsoft 365 or Google Workspace. It promises
+ * only an answer. What such a practice should have in place, and when, is a question for the owner (launch item
+ * "new-practice-accounts" in src/content/launch.ts); until it is answered this sentence is all the pages say.
+ * Used under "Not the right time" and in the FAQ "We are not open yet".
+ */
+export const whereYouAre = "Tell us on the form where you are, and we will say whether the pilot fits at this stage.";
+
 /** What happens when the six weeks end. Two clear next steps, chosen by the customer. */
 export const afterwards = [
   {
@@ -212,16 +227,15 @@ export const afterwards = [
   },
   {
     title: "Add monthly support",
-    detail: "An optional fixed monthly fee for check-ins, adjustments, inducting new staff and taking on a second workflow. Quoted separately, and you can stop it.",
+    detail: "Optional monthly support for check-ins, adjustments, inducting new staff and taking on a second workflow. Quoted separately.",
   },
 ] as const;
 
 export const feeStatement = {
-  basis:
-    "The fee is fixed and quoted in writing after the first conversation.",
+  basis: `The fee is fixed and quoted ${feeTiming}.`,
   /** Already Lawgistics' published position at lawgistics.my/for-lawyers and /terms. */
   noShare: "Lawgistics does not share in, or take a commission on, any lawyer's professional fees.",
-  whyNoPrice: "We do not publish a price yet. The pilot is new, and we would rather quote for your practice than guess at it.",
+  whyNoPrice: "We do not publish a price yet.",
 } as const;
 
 export interface Faq {
@@ -230,6 +244,10 @@ export interface Faq {
 }
 
 export const faqs: readonly Faq[] = [
+  {
+    question: "What does it cost?",
+    answer: [feeStatement.basis, feeStatement.whyNoPrice, feeStatement.noShare],
+  },
   {
     question: "Do we need to buy new software?",
     answer: [
@@ -259,6 +277,7 @@ export const faqs: readonly Faq[] = [
     question: "We are not open yet. Can we still do this?",
     answer: [
       "Yes. We design the workflow with you in place of reviewing an existing one, and set it up before your first client. The four weeks in use begin when you open. Set-up takes two weeks, so the total is longer than six weeks if you open later.",
+      whereYouAre,
     ],
   },
   {
@@ -266,10 +285,6 @@ export const faqs: readonly Faq[] = [
     answer: [
       "A 90-minute session at the start, about an hour a week from the principal or a partner, and one training session of up to 90 minutes for the team.",
     ],
-  },
-  {
-    question: "What does it cost?",
-    answer: [feeStatement.basis, feeStatement.whyNoPrice, feeStatement.noShare],
   },
   {
     question: "Can the pilot cover a different workflow?",

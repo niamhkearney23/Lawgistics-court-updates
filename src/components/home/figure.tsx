@@ -25,6 +25,7 @@ export function Figure({
   w,
   h,
   crop = 0,
+  padX = 0,
   padY = 0,
   alt,
   labels = [],
@@ -35,6 +36,8 @@ export function Figure({
   h: number;
   /** Drawing units trimmed off the left edge, so the leftmost line of the drawing sits exactly on the column's edge. */
   crop?: number;
+  /** Drawing units of empty sheet added to the left and the right, so a drawing can sit inside a frame of its own. */
+  padX?: number;
   /** Drawing units of empty sheet added above and below, so a drawing can share the proportions of its neighbour. */
   padY?: number;
   alt: string;
@@ -42,7 +45,7 @@ export function Figure({
   className?: string;
   children: ReactNode;
 }) {
-  const shown = w - crop;
+  const shown = w - crop + 2 * padX;
   const sheetH = h + 2 * padY;
   return (
     <div
@@ -50,12 +53,12 @@ export function Figure({
       style={{ aspectRatio: `${shown} / ${sheetH}` }}
       {...(alt ? { role: "img", "aria-label": alt } : { "aria-hidden": true })}
     >
-      <svg viewBox={`${crop} ${-padY} ${shown} ${sheetH}`} aria-hidden="true" focusable="false">
+      <svg viewBox={`${crop - padX} ${-padY} ${shown} ${sheetH}`} aria-hidden="true" focusable="false">
         {children}
       </svg>
       {labels.map((label) => {
         const style: CSSProperties = {
-          left: `${((label.x - crop) / shown) * 100}%`,
+          left: `${((label.x - crop + padX) / shown) * 100}%`,
           top: `${((label.y + padY) / sheetH) * 100}%`,
           width: label.w ? `${(label.w / shown) * 100}%` : undefined,
         };

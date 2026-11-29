@@ -78,15 +78,43 @@
   white-space: normal;
 }
 
+.root .caveat {
+  flex-basis: 100%;
+  margin: 2px 0 0;
+  color: var(--ink-3);
+  font-family: var(--f-mono);
+  font-size: var(--t-mono);
+  letter-spacing: 0.02em;
+  line-height: 1.4;
+}
+
+/* Wide enough for one line: the note rides at the end of the heading line and the key takes the line below. */
+@media (min-width: 80rem) {
+  .root .caveat {
+    flex-basis: auto;
+    order: 1;
+    margin-left: auto;
+  }
+
+  .root .legend {
+    flex-basis: 100%;
+    order: 2;
+    justify-content: flex-end;
+    margin-left: 0;
+  }
+}
+
 /* ------------------------------------------------------------ the drawing */
 
 .root .plan {
   --walk-ms: 900ms;
   --walk-w: 0.0776;
   --walk-t: 0.1324;
+  /* the two status lines under each room: 62px at the default text size, taller as the text grows */
+  --strip: max(62px, calc(2 * (1.2 * var(--t-mono) + 12px)));
   position: relative;
   container-type: inline-size;
-  padding-bottom: 70px;
+  padding-bottom: calc(var(--strip) + 8px);
 }
 
 .root .draw {
@@ -326,7 +354,7 @@
   left: 0;
   display: grid;
   grid-template-rows: 1fr 1fr;
-  height: 62px;
+  height: var(--strip);
   color: var(--ink-2);
   font-family: var(--f-mono);
   font-size: var(--t-mono);
@@ -393,13 +421,23 @@
   display: none;
 }
 
+/*
+ * The server renders only the chosen room's readout, so the page is the same height before and after it is taken over.
+ * Without JavaScript nothing can choose a room, so every readout is listed in full.
+ */
+@media (scripting: none) {
+  .root .note[hidden] {
+    display: block;
+  }
+}
+
 .root[data-live="false"] .note + .note {
   margin-top: var(--s-7);
   padding-top: var(--s-5);
   border-top: 1px solid var(--line);
 }
 
-.root[data-live="true"] .note {
+.root[data-moved="true"] .note {
   animation: note-in 420ms var(--ease) both;
 }
 
@@ -439,8 +477,9 @@
 
 .root .noteRow dt {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: 6px 8px;
   color: var(--ink-2);
   font-family: var(--f-mono);
   font-size: var(--t-mono);
@@ -458,7 +497,7 @@
 }
 
 .root .noteRow dd {
-  margin-top: 8px;
+  margin-top: 6px;
   color: var(--ink-2);
   font-size: var(--t-small);
   line-height: 1.45;
@@ -468,9 +507,11 @@
   color: var(--ink);
 }
 
+/* The status chip sits on the line of the label it belongs to, and drops under it only when the column is too narrow. */
 .root .chip {
-  display: block;
-  margin-bottom: 8px;
+  display: inline-flex;
+  max-width: 100%;
+  margin-left: 4px;
 }
 
 .root .chip > span {
@@ -488,9 +529,33 @@
   width: fit-content;
 }
 
-/* ------------------------------------------------------------ between desktop and phone: the tall plan, with the readout beside it */
+/*
+ * When the page column is wide enough that eight columns still leave the drawing room for its labels, the plan takes
+ * eight columns and its readout four, the same split as the headline and the promise above them, so the readout lines
+ * up under the hero's action and key. The test is on the page column, in rem: at the default 16px it is 1184px and
+ * over (a 1280px window), where the drawing is 781px wide, the least its labels need (778px). At larger text the
+ * column is never wide enough, and the plan keeps nine columns.
+ */
+@container (min-width: 74rem) {
+  .root .planCol {
+    grid-column: 1 / 9;
+  }
 
-@media (max-width: 1099px) {
+  .root .readout {
+    grid-column: 9 / 13;
+  }
+}
+
+/*
+ * ------------------------------------------------------------ between desktop and phone: the tall plan, with the readout beside it
+ *
+ * The breakpoints are in rem, so a visitor who has raised the browser's text size reaches the stacked layouts sooner,
+ * and the labels inside the rooms keep room to breathe (WCAG 1.4.4). At the default 16px they are 1152px, 859px and
+ * 719px. The first was 1099px: the wide drawing needs 778px, which nine columns give from 1152px (786px) and not
+ * before.
+ */
+
+@media (max-width: 71.9375rem) {
   .root .planCol {
     grid-column: 1 / 7;
   }
@@ -499,8 +564,9 @@
     grid-column: 7 / 13;
   }
 
+  /* each size is capped by the column it sits in, so "Correspondence" fits it at any text size */
   .root .readout .noteRoom {
-    font-size: 1.75rem;
+    font-size: min(1.75rem, 4.2cqi);
   }
 
   .root .plan {
@@ -523,7 +589,15 @@
     width: calc(334 / 350 * 100%);
     height: calc(var(--th) / 470 * 100%);
   }
+}
 
+/*
+ * The labels, set as three short lines: the room, what is available today, what Lawgistics OS does there. This is
+ * how they read in the tall drawing, and in the wide one when the drawing is narrower, in rem, than its strips need:
+ * the longest strip ("OS: in testing", 14 characters of mono at 13px) has to fit the narrowest room (15% of the
+ * width), which is 45.5rem and 47px, and 50px is allowed here. A visitor with large text on a very wide screen.
+ */
+@container (max-width: calc(45.5rem + 50px)) {
   .root .room {
     display: flex;
     flex-direction: column;
@@ -548,7 +622,7 @@
   }
 
   .root .today,
-.root .os {
+  .root .os {
     display: flex;
     align-items: center;
     gap: 6px;
@@ -559,7 +633,7 @@
   }
 
   .root .today::before,
-.root .os::before {
+  .root .os::before {
     position: static;
     width: 20px;
     height: 0;
@@ -576,7 +650,7 @@
   }
 
   .root .growth .today::after,
-.root .growth .os::after {
+  .root .growth .os::after {
     content: none;
   }
 
@@ -593,7 +667,53 @@
   }
 }
 
-@media (max-width: 859px) {
+/*
+ * When the drawing is too narrow, in rem, for three lines per room, the labels leave the drawing and stack under it as
+ * a list, each room a ruled row with its radio inside. The drawing keeps the lit room, the marker and the route. That
+ * is the tall drawing at 14rem and under (at 16px never: the plan is 280px on a 320px phone and the limit is 264px;
+ * at 24px a 390px phone; at 32px every phone), and the wide drawing when it is under the width the strips need. Nothing
+ * here styles .plan itself: a container cannot.
+ */
+@container ((max-width: calc(14rem + 40px)) or ((min-width: 441px) and (max-width: calc(45.5rem + 50px)))) {
+  .root .roomWrap {
+    position: relative;
+    inset: auto;
+    display: block;
+    width: auto;
+    height: auto;
+    margin: 0;
+  }
+
+  .root .room {
+    position: relative;
+    inset: auto;
+    padding: 12px 14px;
+    border-top: 2px solid var(--ink);
+    background: var(--paper);
+  }
+}
+
+/* The wide drawing keeps room under it for its strips; as a list the strips are gone, so the space goes too. */
+@container ((min-width: 441px) and (max-width: calc(45.5rem + 50px))) {
+  .root .roomWrap:last-of-type {
+    margin-bottom: calc(-1 * (var(--strip) + 8px));
+  }
+}
+
+/*
+ * With the readout beside the tall plan, a room chosen low in the plan answers high up the page, out of sight. Where
+ * there is room for it (the screen is tall enough, in rem, for the readout and the header) it follows the visitor.
+ * Without JavaScript all five are listed, and the list is too long to hold in place.
+ */
+@media (min-width: 45rem) and (max-width: 71.9375rem) and (min-height: 36rem) and (scripting: enabled) {
+  .root .readout {
+    position: sticky;
+    top: calc(var(--header-h) + 16px);
+    align-self: start;
+  }
+}
+
+@media (max-width: 53.6875rem) {
   .root .planCol {
     grid-column: 1 / 8;
   }
@@ -603,11 +723,11 @@
   }
 
   .root .readout .noteRoom {
-    font-size: 1.5rem;
+    font-size: min(1.5rem, 3.6cqi);
   }
 }
 
-@media (max-width: 719px) {
+@media (max-width: 44.9375rem) {
   .root .planCol,
   .root .readout {
     grid-column: 1 / -1;
@@ -619,7 +739,7 @@
   }
 
   .root .readout .noteRoom {
-    font-size: 1.625rem;
+    font-size: min(1.625rem, 8.2cqi);
   }
 
   .root .head {
@@ -631,5 +751,35 @@
     width: 100%;
     margin: 6px 0 0;
     gap: 4px 18px;
+  }
+}
+
+/*
+ * Without JavaScript every readout is listed. Wherever the plan is the wide drawing they are laid out as a strip
+ * under it, five columns across the page, so that the plan is not left with a column of paper beside it. Below that
+ * the plan is the tall drawing and the readouts stack beside it, which fills the page better than a strip would.
+ * (This comes last so that it outranks the two-column splits above.)
+ */
+@media (scripting: none) and (min-width: 72rem) {
+  .root .planCol,
+  .root .readout {
+    grid-column: 1 / -1;
+  }
+
+  .root .readout {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    column-gap: var(--gutter);
+  }
+
+  .root[data-live="false"] .note + .note {
+    margin-top: 0;
+    padding-top: 0;
+    border-top: 0;
+  }
+
+  /* five columns are narrower than one, so the room's name is set smaller than beside the plan */
+  .root .readout .noteRoom {
+    font-size: clamp(min(1rem, 4cqi), 1.45cqi, 1.375rem);
   }
 }

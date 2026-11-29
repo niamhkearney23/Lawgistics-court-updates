@@ -15,7 +15,7 @@ import { You } from "./you";
 export const metadata: Metadata = {
   title: `The ${pilot.name}`,
   description:
-    "What the Lawgistics Practice Operations Pilot covers: who it suits, the six deliverables, the six-week timeline, what you need to provide, what is excluded and what happens afterwards.",
+    "What the Lawgistics Practice Operations Pilot covers: who it suits, the six deliverables, the timeline of about six weeks, what you need to provide, what is excluded and what happens afterwards.",
   alternates: { canonical: "/pilot" },
 };
 

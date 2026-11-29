@@ -10,8 +10,8 @@ import styles from "./about.module.css";
 
 export const metadata: Metadata = {
   title: "About",
-  description:
-    "About Lawgistics: a business in Malaysia that helps lawyers establish, operate and grow their practices. It is not a law firm and does not give legal advice.",
+  // Built from the same sentence as the H1, so the search snippet and the link preview never claim more than the page does.
+  description: `About Lawgistics: a business in Malaysia that ${about.purpose.replace(/^Lawgistics /, "")} It is not a law firm and does not give legal advice.`,
   alternates: { canonical: "/about" },
 };
 
@@ -28,7 +28,7 @@ function splitPurpose(text: string): [string, string] {
   return at === -1 ? [text, ""] : [text.slice(0, at), text.slice(at + 1)];
 }
 
-/** The state of an outline: solid is available now, dashed is not yet, dotted is planned. */
+/** The state of an outline: solid is available today, dashed is not yet, dotted is planned. */
 const RULE = { now: "ruleSolid", testing: "ruleDashed", planned: "ruleDotted" } as const;
 
 export default function AboutPage() {
@@ -148,7 +148,7 @@ export default function AboutPage() {
               </h2>
             </div>
             <div className={styles.servicesNote}>
-              <p>Other things Lawgistics runs for the legal community. Each has its limits, and they are stated here.</p>
+              <p>Other things Lawgistics runs for lawyers. Each has its limits, and they are stated here.</p>
               {allOnMainSite ? <p>The links go to our main site, {mainSiteHost}.</p> : null}
             </div>
           </div>
@@ -203,7 +203,7 @@ export default function AboutPage() {
               </Link>
             </div>
           </div>
-          <dl className={styles.contact}>
+          <dl className={`${styles.contact} ${site.phone ? styles.contactFour : ""}`}>
             <div>
               <dt className="lg-label">Write to us</dt>
               <dd>
@@ -212,6 +212,16 @@ export default function AboutPage() {
                 </a>
               </dd>
             </div>
+            {site.phone ? (
+              <div>
+                <dt className="lg-label">Call us</dt>
+                <dd>
+                  <a href={`tel:${site.phone.replace(/[^\d+]/g, "")}`} className="lg-link">
+                    {site.phone}
+                  </a>
+                </dd>
+              </div>
+            ) : null}
             <div>
               <dt className="lg-label">Main site</dt>
               <dd>

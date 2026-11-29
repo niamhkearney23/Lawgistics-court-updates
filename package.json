@@ -15,6 +15,7 @@
     "db:migrate": "tsx scripts/migrate.mts",
     "admin:user": "tsx scripts/admin-user.mts",
     "launch:check": "tsx scripts/launch-check.mts",
+    "launch:doc": "tsx scripts/launch-doc.mts",
     "verify": "npm run typecheck && npm run lint && npm run test && npm run build && npm run test:e2e"
   },
   "engines": {

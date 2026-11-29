@@ -64,6 +64,8 @@ export function buildDraft(kind: DraftKind, enquiry: DraftSource, senderName: st
     ...common,
     mainProblem: excerpt(enquiry.mainProblem, 700),
     legalEntity: site.legalEntity ?? "[REGISTERED BUSINESS NAME]",
+    registrationNumber: site.registrationNumber ?? "[REGISTRATION NUMBER]",
+    registeredAddress: site.registeredAddress ?? "[REGISTERED ADDRESS]",
     today: formatCalendarDay(today),
     outcome: `${pilot.outcome.charAt(0).toLowerCase()}${pilot.outcome.slice(1)}`,
     deliverables: deliverables.map((item, index) => `${index + 1}. ${item.title}. ${item.work}\n   You keep: ${item.keep}`).join("\n"),

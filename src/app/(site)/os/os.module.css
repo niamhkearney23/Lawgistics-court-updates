@@ -116,19 +116,21 @@
   gap: var(--s-3) var(--s-5);
 }
 
-/* The name, drawn in outline: it is not filled in yet. */
+/*
+ * The name, drawn in outline: it is not filled in yet. Outlined type shows every near-collision, so it is set looser
+ * than the other display type (the ear of the g and the dot of the i would touch at the shared tracking), and it stays
+ * on one line at every width: the size follows the column, and the whole name always fits it.
+ */
 .os .name {
   margin-top: var(--s-6);
   margin-left: -0.02em;
   color: var(--night);
   padding-bottom: 0.14em;
-  font-size: clamp(min(2.1rem, 9.7cqi), 14.2cqi, 5rem);
+  font-size: clamp(min(1.75rem, 10.6cqi), 11.4cqi, 11.8rem);
+  letter-spacing: -0.01em;
   paint-order: stroke fill;
-  -webkit-text-stroke: 2.4px var(--on-night);
-}
-
-.os .name span {
-  display: block;
+  white-space: nowrap;
+  -webkit-text-stroke: 2px var(--on-night);
 }
 
 /* A dimension line under the name, with its ticks. */
@@ -410,6 +412,18 @@
   margin-top: var(--s-6);
 }
 
+/* Not yet hydrated: the row keeps its height, so nothing below it moves when the control arrives. */
+.os .replayRow[data-ready="false"] {
+  visibility: hidden;
+}
+
+/* No scripting: there is no control to wait for, and the drawing is already complete. */
+@media (scripting: none) {
+  .os .replayRow {
+    display: none;
+  }
+}
+
 .os .replay {
   display: inline-flex;
   align-items: center;
@@ -458,6 +472,18 @@
   padding: var(--s-5);
   border: 1.5px dashed var(--on-night-2);
   background: var(--night-2);
+}
+
+/*
+ * Inside the matter's room the three parts are ledger rows on the room's own ground, the same way the home page's
+ * services are set: a dashed rule, a title and the words. They are not three cards. The trio before the room and the
+ * access slab under it stay drawn as boxes, because they are parts of a route and a layer, not a list.
+ */
+.os .roomInside .block {
+  padding: var(--s-4) 0 0;
+  border: 0;
+  border-top: 2px dashed var(--on-night);
+  background: none;
 }
 
 .os .blockTitle,
@@ -933,10 +959,6 @@
     padding: var(--s-3);
   }
 
-  .os .roomInside .block {
-    padding: var(--s-4);
-  }
-
   .os .tracksGrid {
     grid-template-columns: minmax(0, 1fr);
     gap: var(--s-7);
@@ -947,12 +969,7 @@
 
 @media (min-width: 40rem) {
   .os .name {
-    font-size: clamp(min(3.4rem, 15.6cqi), 12.1cqi, 11.8rem);
     -webkit-text-stroke-width: 3px;
-  }
-
-  .os .name span {
-    display: inline;
   }
 
   .os .h2 {
@@ -1311,10 +1328,28 @@
     padding: var(--s-6);
   }
 
+  /* Three ledger rows, split like the room's head and the slab below: the title on the left, the words on the right. */
   .os .roomInside {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--s-5);
     margin-top: var(--s-6);
+  }
+
+  .os .roomInside .block {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: var(--gutter);
+    align-items: start;
+  }
+
+  .os .roomInside .blockTitle {
+    grid-column: 1;
+  }
+
+  .os .roomInside .blockDetail {
+    grid-column: 2;
+    margin-top: 0;
+    font-size: var(--t-body);
   }
 
   .os .roomHead {
@@ -1541,5 +1576,17 @@
 
   .os .shotList {
     gap: var(--s-9);
+  }
+}
+
+/*
+ * Forced colours (Windows high contrast): the last step's marker is a filled disc with a numeral on it, and the
+ * browser would plate the numeral out of its own fill. Draw it as a thicker ring with the numeral inside instead.
+ */
+@media (forced-colors: active) {
+  .os .last .node {
+    border-width: 5px;
+    background: Canvas;
+    color: CanvasText;
   }
 }

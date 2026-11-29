@@ -3,21 +3,24 @@ import Link from "next/link";
 import { PublicShell } from "@/components/public-shell";
 import { pilot } from "@/content/pilot";
 import { primaryAction } from "@/content/site";
+import { archivoLazy, plexMonoLazy } from "./not-found-fonts";
 import styles from "./not-found.module.css";
 
 export const metadata: Metadata = {
   title: "Page not found",
   description: "There is no page at this address. Start again from the home page, the pilot or the enquiry form.",
-  robots: { index: false, follow: false },
+  // No robots entry: Next.js adds its own `noindex` to every 404, and a second tag would only repeat it.
 };
 
 /**
  * Shown for any address the site does not have, with a 404 status. This file sits outside the (site) route
- * group, so it wraps itself in the same shell: fonts, skip link, header, main landmark and footer.
+ * group, so it wraps itself in the same shell: fonts, skip link, header, main landmark and footer. Its fonts are
+ * the copies that are not preloaded (see not-found-fonts.ts), because this file is part of the root tree that the
+ * staff pipeline shares.
  */
 export default function NotFound() {
   return (
-    <PublicShell>
+    <PublicShell fontClasses={`${archivoLazy.variable} ${plexMonoLazy.variable}`}>
       <section className={styles.hero} data-section="hero" aria-labelledby="not-found-title">
         <div className="lg-wrap">
           <p className={`lg-label ${styles.kicker}`}>Page not found</p>

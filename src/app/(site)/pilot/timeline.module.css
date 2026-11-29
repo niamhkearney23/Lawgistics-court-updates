@@ -14,10 +14,11 @@
   padding-bottom: 0.5em;
 }
 
+/* The key: what a bar, a diamond and a ring mean on this drawing. */
 .timeline .key {
   display: flex;
-  align-items: center;
-  gap: var(--s-3);
+  flex-wrap: wrap;
+  gap: var(--s-2) var(--s-6);
   margin-top: var(--s-8);
   color: var(--ink-2);
   font-family: var(--f-mono);
@@ -27,12 +28,36 @@
   text-transform: uppercase;
 }
 
-.timeline .keyTag {
+.timeline .key li {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+}
+
+.timeline .swatch {
   flex: none;
+  display: block;
+}
+
+.timeline .swatchBar {
   width: 26px;
-  height: 14px;
-  border: 1px solid var(--ink);
-  border-left-width: 4px;
+  height: 8px;
+  background: var(--ink);
+}
+
+.timeline .swatchMoment {
+  width: 12px;
+  height: 12px;
+  margin-inline: 3px;
+  background: var(--ink);
+  transform: rotate(45deg);
+}
+
+.timeline .swatchCheck {
+  width: 16px;
+  height: 16px;
+  border: 3px solid var(--accent);
+  border-radius: 50%;
   background: var(--white);
 }
 
@@ -86,11 +111,9 @@
 }
 
 .timeline .phase {
-  --tag-h: 58px;
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
-  grid-template-rows: auto auto auto;
-  padding-block: var(--s-4) var(--s-3);
+  align-items: center;
   border-top: 1px solid var(--ink);
 }
 
@@ -100,20 +123,25 @@
 
 /* The mark on the line: a bar for a stretch of weeks, a diamond for a moment. */
 .timeline .shape {
+  position: relative;
+  z-index: 2;
+  display: block;
   grid-row: 1;
-  align-self: start;
+  align-self: center;
   height: 12px;
-  margin-top: calc(var(--tag-h) / 2 - 6px);
   background: var(--ink);
 }
 
+/* The words fill the height of their row and carry the paper colour, so a gridline stops cleanly where they stand. */
 .timeline .text {
   position: relative;
   z-index: 1;
-  grid-row: 2;
-  align-self: start;
-  margin-top: var(--s-2);
-  padding: var(--s-2) var(--s-4) var(--s-1) 0;
+  grid-row: 1;
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: var(--s-5) var(--s-4) var(--s-5) 0;
   background: var(--white);
 }
 
@@ -144,44 +172,6 @@
   line-height: 1.5;
 }
 
-/* What the practice keeps, as small tags standing at the week they arrive. */
-.timeline .keeps {
-  position: relative;
-  z-index: 1;
-  grid-row: 1 / span 2;
-  align-self: start;
-  display: flex;
-  flex-direction: column;
-  gap: var(--s-2);
-  max-width: 17rem;
-}
-
-.timeline .keep {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-height: var(--tag-h);
-  padding: 8px 12px 8px 12px;
-  border: 1px solid var(--ink);
-  border-left-width: 4px;
-  background: var(--white);
-}
-
-.timeline .keepName {
-  font-size: var(--t-small);
-  font-weight: 600;
-  line-height: 1.25;
-}
-
-.timeline .keepForm {
-  color: var(--ink-3);
-  font-family: var(--f-mono);
-  font-size: var(--t-mono);
-  letter-spacing: var(--track-mono);
-  line-height: 1.3;
-  text-transform: uppercase;
-}
-
 .timeline .checks {
   display: grid;
 }
@@ -203,36 +193,27 @@
   line-height: 1.5;
 }
 
-/* ------------------------------------------------------------ wide: the phases at their real weeks */
+/* ------------------------------------------------------------ wide: each phase at its real weeks, its words in the free weeks beside it */
 
 @media (min-width: 62rem) {
-  /* Review: week 1. The map arrives at the end of it. */
+  /* Review: week 1. The words stand in week 2, to the right of the bar. */
   .timeline .p0 .shape {
     grid-column: 1 / 2;
   }
 
   .timeline .p0 .text {
-    grid-column: 1 / 3;
+    grid-column: 2 / 5;
+    padding-left: var(--s-4);
   }
 
-  .timeline .p0 .keeps {
-    grid-row: 1;
-    grid-column: 2 / 4;
-    margin-left: var(--s-2);
-  }
-
-  /* Design and set up: weeks 1 to 2. Three things arrive when it ends. */
+  /* Design and set up: weeks 1 to 2. */
   .timeline .p1 .shape {
     grid-column: 1 / 3;
   }
 
   .timeline .p1 .text {
-    grid-column: 1 / 3;
-  }
-
-  .timeline .p1 .keeps {
-    grid-column: 3 / 5;
-    margin-left: var(--s-2);
+    grid-column: 3 / 6;
+    padding-left: var(--s-4);
   }
 
   /* Train and go live: the end of week 2, a moment, so a diamond on the line between weeks 2 and 3. */
@@ -241,51 +222,45 @@
     justify-self: start;
     width: 16px;
     height: 16px;
-    margin-top: calc(var(--tag-h) / 2 - 8px);
     margin-left: -8px;
     transform: rotate(45deg);
   }
 
   .timeline .p2 .text {
-    grid-column: 3 / 5;
-    padding-left: var(--s-4);
+    grid-column: 3 / 6;
+    padding-left: var(--s-6);
   }
 
-  .timeline .p2 .keeps {
+  /* In use: weeks 3 to 6, the live route, with a check-in in each week. Its words stand in the empty weeks 1 and 2. */
+  .timeline .p3 .route {
+    position: relative;
+    z-index: 2;
+    display: grid;
     grid-row: 1;
-    grid-column: 3 / 5;
-    margin-left: var(--s-5);
-  }
-
-  /* In use: weeks 3 to 6, the live route, with a check-in in each week. */
-  .timeline .p3 {
-    grid-template-rows: 46px auto auto;
+    grid-column: 3 / 7;
+    align-self: center;
   }
 
   .timeline .p3 .shape {
-    grid-column: 3 / 7;
     height: 6px;
-    margin-top: 20px;
+    margin-top: 12px;
     background: var(--accent);
   }
 
   .timeline .p3 .checks {
-    grid-row: 2;
-    grid-column: 3 / 7;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    align-self: start;
+    margin-top: 10px;
   }
 
   .timeline .p3 .checks li {
     position: relative;
-    padding-top: 2px;
     text-align: center;
   }
 
   .timeline .p3 .checks li::before {
     content: "";
     position: absolute;
-    top: -32px;
+    top: -22px;
     left: 50%;
     width: 18px;
     height: 18px;
@@ -296,38 +271,28 @@
   }
 
   .timeline .p3 .text {
-    grid-row: 3;
-    grid-column: 3 / 6;
-    padding-left: var(--s-4);
-    margin-top: var(--s-4);
+    grid-column: 1 / 3;
+    padding-right: var(--s-6);
   }
 
-  /* Review and next step: the end of week 6, a diamond on the right-hand edge. */
+  /* Review and next step: the end of week 6, a diamond on the right-hand edge, its words in the weeks before it. */
   .timeline .p4 .shape {
     grid-column: 6 / 7;
     justify-self: end;
     width: 16px;
     height: 16px;
-    margin-top: calc(var(--tag-h) / 2 - 8px);
     margin-right: -8px;
     transform: rotate(45deg);
   }
 
   .timeline .p4 .text {
-    grid-column: 4 / 7;
-    padding: var(--s-2) 0 var(--s-1) var(--s-4);
+    grid-column: 3 / 6;
+    padding: var(--s-5) var(--s-6) var(--s-5) 0;
     text-align: right;
   }
 
   .timeline .p4 .detail {
     margin-left: auto;
-  }
-
-  .timeline .p4 .keeps {
-    grid-row: 1;
-    grid-column: 4 / 7;
-    justify-self: end;
-    margin-right: var(--s-5);
   }
 }
 
@@ -335,7 +300,7 @@
 
 @media (max-width: 61.99rem) {
   .timeline .head h2,
-.timeline .head p {
+  .timeline .head p {
     grid-column: 1 / -1;
   }
 
@@ -348,7 +313,7 @@
   }
 
   .timeline .weeks,
-.timeline .gridlines {
+  .timeline .gridlines {
     display: none;
   }
 
@@ -365,6 +330,10 @@
     display: block;
     position: relative;
     padding: 0 0 var(--s-6) var(--s-6);
+    border-top: 0;
+  }
+
+  .timeline .phase:first-child {
     border-top: 0;
   }
 
@@ -385,7 +354,7 @@
   }
 
   .timeline .p2 .shape,
-.timeline .p4 .shape {
+  .timeline .p4 .shape {
     background: var(--ink);
     transform: rotate(45deg);
   }
@@ -396,6 +365,10 @@
     border-left: 6px solid var(--accent);
   }
 
+  .timeline .p3 .route {
+    display: contents;
+  }
+
   .timeline .p3 .shape {
     left: -11px;
     border-color: var(--accent);
@@ -403,6 +376,7 @@
   }
 
   .timeline .text {
+    display: block;
     margin: 0;
     padding: 0;
     background: none;
@@ -434,15 +408,6 @@
     height: 12px;
     border: 2.5px solid var(--accent);
     border-radius: 50%;
-  }
-
-  .timeline .keeps {
-    max-width: 26rem;
-    margin-top: var(--s-4);
-  }
-
-  .timeline .keep {
-    min-height: 0;
   }
 }
 

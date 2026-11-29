@@ -17,8 +17,13 @@
   align-items: start;
 }
 
+/* the chip stays whole, and the words beside it drop under it where they do not fit */
 .pilot .kicker {
+  display: flex;
+  flex-wrap: wrap;
   grid-column: 1 / -1;
+  align-items: center;
+  gap: 8px 10px;
   margin-bottom: 22px;
   color: var(--ink);
 }
@@ -492,7 +497,8 @@
 
 /* ------------------------------------------------------------ between desktop and phone */
 
-@media (max-width: 1099px) {
+/* The breakpoints are in rem so that a larger text size folds the drawing earlier, as a narrower window does. */
+@media (max-width: 68.6875rem) {
   .pilot .title {
     grid-column: 1 / -1;
   }
@@ -531,34 +537,24 @@
   }
 }
 
-/* ------------------------------------------------------------ phone: the six weeks run down the page */
-
-@media (max-width: 719px) {
-  .pilot .head {
-    display: block;
+/*
+ * Where the weeks are still drawn across (900px and up), a week is 125 to 150px wide at the narrow end, and the four things
+ * from week 2 would be squeezed into one of them. Weeks 3 to 5 above the axis are empty, so week 2's things hang out into week 3.
+ */
+@media (min-width: 56.25rem) and (max-width: 68.6875rem) {
+  .pilot .week2 {
+    grid-column: 2 / 4;
   }
+}
 
-  .pilot .title {
-    font-size: clamp(min(1.9rem, 8.7cqi), 10.6cqi, 4rem);
-  }
+/* ------------------------------------------------------------ tablet and phone: the six weeks run down the page */
 
-  .pilot .lede {
-    margin-top: 20px;
-  }
-
-  .pilot .facts {
-    display: block;
-    margin-top: var(--s-6);
-  }
-
-  .pilot .fact {
-    font-size: 1.25rem;
-  }
-
-  .pilot .build {
-    margin-top: var(--s-8);
-  }
-
+/*
+ * From 899px down the drawing runs down the page, as it does on /pilot. A week column here is under 130px wide, and the
+ * six things you keep are set in one of them: they cannot read at that width, so the route turns and each phase carries
+ * its own things beside or beneath it.
+ */
+@media (max-width: 56.1875rem) {
   .pilot .key {
     align-items: flex-start;
   }
@@ -573,7 +569,7 @@
   }
 
   .pilot .gridlines,
-.pilot .weeks {
+  .pilot .weeks {
     display: none;
   }
 
@@ -617,11 +613,11 @@
   }
 
   .pilot .text,
-.pilot .live .text,
-.pilot .use .text,
-.pilot .next .text,
-.pilot .review .text,
-.pilot .design .text {
+  .pilot .live .text,
+  .pilot .use .text,
+  .pilot .next .text,
+  .pilot .review .text,
+  .pilot .design .text {
     order: 1;
     padding: 0;
     background: none;
@@ -637,7 +633,9 @@
   }
 
   .pilot .keeps,
-.pilot .week6 {
+  .pilot .week1,
+  .pilot .week2,
+  .pilot .week6 {
     align-self: stretch;
     order: 2;
     gap: 6px;
@@ -676,19 +674,20 @@
     display: none;
   }
 
+  /* the four weekly check-ins, two by two, as they are on /pilot */
   .pilot .barUse {
     position: static;
     order: 3;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px 16px;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px var(--s-4);
     height: auto;
     margin: 12px 0 0;
     border: 0;
   }
 
   .pilot .barUse::before,
-.pilot .barUse::after {
+  .pilot .barUse::after {
     content: none;
   }
 
@@ -707,6 +706,7 @@
 
   .pilot .checkin::before {
     content: "";
+    flex: none;
     width: 12px;
     height: 12px;
     border: 3px solid var(--accent);
@@ -716,6 +716,79 @@
   .pilot .checkin span {
     position: static;
     transform: none;
+  }
+}
+
+/*
+ * Tablet portrait: each phase is a row of two. Its words on the left, the things you keep from that week on the right, so
+ * the page is not one long thin column. The use phase has no things of its own and runs the full width.
+ */
+@media (min-width: 42rem) and (max-width: 56.1875rem) {
+  .pilot .phase {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, min(19rem, 46%));
+    column-gap: var(--s-6);
+    align-items: start;
+  }
+
+  .pilot .phase > .text {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .pilot .phase > .keeps {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    align-self: start;
+    justify-content: flex-start;
+    margin-top: 0;
+  }
+
+  .pilot .use > .text,
+  .pilot .use > .barUse {
+    grid-column: 1 / -1;
+  }
+
+  .pilot .phase > .barUse {
+    grid-row: 2;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .pilot .use > .text {
+    grid-row: 1;
+  }
+
+  .pilot .text > * {
+    max-width: 34rem;
+  }
+}
+
+/* ------------------------------------------------------------ phone: one column throughout */
+
+@media (max-width: 44.9375rem) {
+  .pilot .head {
+    display: block;
+  }
+
+  .pilot .title {
+    font-size: clamp(min(1.9rem, 8.7cqi), 10.6cqi, 4rem);
+  }
+
+  .pilot .lede {
+    margin-top: 20px;
+  }
+
+  .pilot .facts {
+    display: block;
+    margin-top: var(--s-6);
+  }
+
+  .pilot .fact {
+    font-size: 1.25rem;
+  }
+
+  .pilot .build {
+    margin-top: var(--s-8);
   }
 
   .pilot .close {

@@ -232,7 +232,7 @@ export function OsIllustration() {
           {osDemo.label}
         </span>
         <span className={styles.sample}>{osDemo.sampleNote}</span>
-        <button className={styles.replay} type="button" onClick={play} hidden={!hydrated}>
+        <button className={styles.replay} type="button" onClick={play} data-ready={hydrated ? "true" : "false"}>
           <span className={styles.playMark} aria-hidden="true" />
           {osDemo.replay}
         </button>

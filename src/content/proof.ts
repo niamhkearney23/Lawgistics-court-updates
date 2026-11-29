@@ -20,6 +20,15 @@ export interface Person {
 /** Who a customer will actually work with on the pilot. Not yet supplied. */
 export const people: readonly Person[] = [];
 
+/**
+ * Who reads an enquiry, once the owner has said. Built from the first person in `people`, so no name is ever typed
+ * here. It is `null` while `people` is empty, and every page that would use it keeps its present wording instead.
+ */
+export function enquiryReader(): string | null {
+  const first = people[0];
+  return first ? `Your enquiry is read by ${first.name}, ${first.role}.` : null;
+}
+
 export interface Testimonial {
   quote: string;
   name: string;
@@ -62,13 +71,16 @@ export const cloakCaveat = "It will miss things, and it does not discharge any p
 export const courtUpdatesCaveat = "AI-drafted and pending lawyer verification, so read the judgment before relying on one.";
 
 /**
- * Other things Lawgistics runs for the legal community, as described on lawgistics.my when this was written.
- * Each line repeats that site's own caveats. Confirm they are still accurate before launch.
+ * Other things Lawgistics runs for lawyers, as described on lawgistics.my when this was written. Each line repeats
+ * that site's own caveats. Confirm they are still accurate before launch (launch item "other-services").
+ * The Cloak line ends with the owner's own words from lawgistics.my/for-lawyers, "Runs locally, nothing is uploaded".
+ * It is an absolute statement about a tool used on confidential documents, so it is kept word for word and the launch
+ * item asks for it to be re-confirmed against the current release.
  */
 export const otherServices: readonly Service[] = [
   {
     name: "Cloak",
-    detail: `A desktop tool that takes client-identifying details out of a document on your own machine, with nothing uploaded. ${cloakCaveat}`,
+    detail: `A desktop tool that takes client-identifying details out of a document, entirely on your own machine. Runs locally, nothing is uploaded. ${cloakCaveat}`,
     status: "now",
     label: "Available, in beta",
     href: "https://lawgistics.my/cloak",
@@ -89,6 +101,9 @@ export const otherServices: readonly Service[] = [
   },
 ];
 
+/** Without its full stop, so the same words can start a sentence and a clause (see `about` below). */
+const noFirmYet = "No firm has completed the Practice Operations Pilot yet";
+
 export const about = {
   /**
    * The owner's own description of the business, less two parts that cannot yet be supported. "Grow" is left out
@@ -99,14 +114,18 @@ export const about = {
   purpose: "Lawgistics helps lawyers establish and operate their practices through technology, operational support and training.",
   /** Lawgistics' published position at lawgistics.my/terms. */
   notALawFirm:
-    "Lawgistics is not a law firm. We do not practise law, give legal advice or hold client money. What we provide to lawyers are business and support services.",
+    "Lawgistics is not a law firm. We do not practise law, give legal advice or hold client money. What we provide to lawyers is business and support services.",
   /**
    * Lawgistics' published position at lawgistics.my/for-lawyers and /terms (the same sentence as feeStatement.noShare
    * in pilot.ts). An earlier draft began "We are paid a fee for the support we provide". Nothing in these files
    * verifies that anyone has paid, and no firm has completed the pilot, so it was removed.
    */
   noShare: "We do not share in, or take a commission on, any lawyer's professional fees.",
-  /** True on the day it was written: no firm has completed the pilot. Change it the day that stops being so. */
-  noTestimonialsYet:
-    "No firm has completed the pilot yet, so there are no client stories to show. We will publish one when a client has said it and agreed to its being shown.",
+  /**
+   * True on the day it was written: no firm has completed the pilot. Change it the day that stops being so. The full
+   * name is used because About does not otherwise say what "the pilot" is, and a visitor could take it for a pilot of
+   * the software. /pilot shows `firstClient` beside the fee.
+   */
+  firstClient: `${noFirmYet}.`,
+  noTestimonialsYet: `${noFirmYet}, so there are no client stories to show. We will publish one only when a client has agreed to its being shown.`,
 } as const;

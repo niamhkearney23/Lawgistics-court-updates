@@ -3,7 +3,7 @@ import styles from "./status-tag.module.css";
 export type Status = "now" | "testing" | "planned";
 
 const LABEL: Record<Status, string> = {
-  now: "Available now",
+  now: "Available today",
   testing: "Built, in testing",
   planned: "Planned",
 };

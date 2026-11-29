@@ -168,6 +168,17 @@
   border-bottom: 0;
 }
 
+/* The way to find out whether it fits, set apart from the list of reasons above it. */
+.fit .no .noNote {
+  margin-top: var(--s-5);
+  padding-top: var(--s-4);
+  border-top: 1px solid var(--ink);
+  color: var(--ink);
+  font-size: var(--t-small);
+  font-weight: 600;
+  line-height: 1.5;
+}
+
 .fit .mark {
   width: 20px;
   height: 20px;

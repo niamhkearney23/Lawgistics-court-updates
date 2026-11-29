@@ -172,6 +172,29 @@ describe("keyboard and small screens", () => {
     await context.close();
   });
 
+  it("keeps the phone menu open when it is opened before the page's script has arrived", async () => {
+    // The menu is a native <details>, so it opens without JavaScript. The script must not shut it again when it loads.
+    const { context, page } = await openPage({ mobile: true });
+    let release: () => void = () => undefined;
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await page.route(/\/_next\/static\/.*\.js/, async (route) => {
+      await held;
+      await route.continue();
+    });
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    await page.locator("summary", { hasText: "Menu" }).click();
+    const panelLink = page.getByRole("navigation", { name: "Main, small screens" }).getByRole("link", { name: "The pilot" });
+    await expect.poll(() => panelLink.isVisible()).toBe(true);
+    release();
+    await page.waitForLoadState("networkidle");
+    // Hydration has run: give its effects a moment, then the menu must still be open.
+    await page.waitForTimeout(500);
+    expect(await panelLink.isVisible(), "the menu was closed when the script loaded").toBe(true);
+    await context.close();
+  });
+
   it("opens FAQ answers from the keyboard", async () => {
     const { context, page } = await openPage();
     await page.goto("/pilot");

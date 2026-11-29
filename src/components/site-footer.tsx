@@ -39,7 +39,11 @@ export function SiteFooter() {
               <li>
                 <a href={`mailto:${site.contactEmail}`}>{site.contactEmail}</a>
               </li>
-              {site.phone ? <li>{site.phone}</li> : null}
+              {site.phone ? (
+                <li>
+                  <a href={`tel:${site.phone.replace(/[^\d+]/g, "")}`}>{site.phone}</a>
+                </li>
+              ) : null}
               <li>
                 <a href={site.mainSiteUrl} rel="noopener">
                   lawgistics.my

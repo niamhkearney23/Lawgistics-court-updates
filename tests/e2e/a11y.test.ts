@@ -67,10 +67,17 @@ describe("keyboard focus under the sticky header (WCAG 2.4.11)", () => {
           const header = document.querySelector("header");
           if (!element || !header || element === document.body || header.contains(element) || element.classList.contains("lg-vh")) return null;
           // A radio or checkbox is drawn by its label, which carries the ring: judge the visible box.
-          const box = (element.matches('input[type="radio"], input[type="checkbox"]') ? (element.closest("label") ?? element) : element).getBoundingClientRect();
-          return { top: box.top, bottom: box.bottom, header: header.getBoundingClientRect().bottom, name: (element.textContent ?? element.getAttribute("name") ?? element.tagName).trim().slice(0, 40) };
+          const target = element.matches('input[type="radio"], input[type="checkbox"]') ? (element.closest("label") ?? element) : element;
+          const box = target.getBoundingClientRect();
+          // Being near the header is not being hidden by it: the skip link is drawn above the header on purpose. What
+          // matters is what is on top at the control's own centre (WCAG 2.4.11: not entirely hidden by author content).
+          const x = Math.min(Math.max(box.left + box.width / 2, 0), window.innerWidth - 1);
+          const y = Math.min(Math.max(box.top + box.height / 2, 0), window.innerHeight - 1);
+          const topmost = document.elementFromPoint(x, y);
+          const coveredByHeader = Boolean(topmost && header.contains(topmost));
+          return { top: box.top, bottom: box.bottom, header: header.getBoundingClientRect().bottom, coveredByHeader, name: (element.textContent ?? element.getAttribute("name") ?? element.tagName).trim().slice(0, 40) };
         });
-        if (state && state.top < state.header - 1 && state.bottom > 0) hidden.push(`${state.name}: top ${Math.round(state.top)} under header ${Math.round(state.header)}`);
+        if (state && state.coveredByHeader && state.top < state.header - 1 && state.bottom > 0) hidden.push(`${state.name}: top ${Math.round(state.top)} under header ${Math.round(state.header)}`);
       }
       await context.close();
       expect(hidden, `${walk.path} hides focused controls under the header`).toEqual([]);

@@ -2,6 +2,7 @@
 
 .lawyer {
   padding: var(--s-10) 0;
+  scroll-margin-top: var(--header-h);
 }
 
 .lawyer .title {
@@ -97,7 +98,7 @@
   border-top: 1px solid var(--ink);
 }
 
-@media (max-width: 1099px) {
+@media (max-width: 68.6875rem) {
   .lawyer .lead {
     grid-column: 3 / 13;
   }
@@ -111,7 +112,7 @@
   }
 }
 
-@media (max-width: 719px) {
+@media (max-width: 44.9375rem) {
   .lawyer {
     padding: var(--s-10) 0 var(--s-10);
   }

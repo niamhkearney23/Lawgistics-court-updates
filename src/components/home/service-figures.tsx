@@ -19,6 +19,26 @@ function seatsOn(cx: number, cy: number, r: number, count: number, span: number,
   });
 }
 
+/**
+ * The drawing sheet's own marks, the same on both Tier A panels so they read as a pair: a dotted site boundary that fills
+ * the sheet, and a registration cross set the same distance in from each corner.
+ */
+function SheetMarks({ x, y, w, h, inset = 30 }: { x: number; y: number; w: number; h: number; inset?: number }) {
+  const arm = 6;
+  const crosses = [
+    [x + inset, y + inset],
+    [x + w - inset, y + inset],
+    [x + inset, y + h - inset],
+    [x + w - inset, y + h - inset],
+  ] as const;
+  return (
+    <>
+      <rect className={styles.site} x={x} y={y} width={w} height={h} />
+      <path className={styles.thin} d={crosses.map(([cx, cy]) => `M${cx - arm},${cy}h${2 * arm}M${cx},${cy - arm}v${2 * arm}`).join("")} />
+    </>
+  );
+}
+
 /** 1. Starting: one empty room, the route set out through its door before the first client has arrived. */
 export function StartingFigure() {
   const d = copy.starting;
@@ -29,19 +49,18 @@ export function StartingFigure() {
       crop={6}
       alt={d.alt}
       labels={[
-        { x: 40, y: 108, text: d.client, anchor: "middle", w: 70 },
+        { x: 56, y: 108, text: d.client, anchor: "middle", w: 70 },
         { x: 198, y: 122, text: d.enquiry, anchor: "middle" },
         { x: 314, y: 122, text: d.matter, anchor: "middle" },
         { x: 240, y: 290, text: d.dimension, anchor: "middle", w: 250, muted: true },
       ]}
     >
-      <rect className={styles.site} x="6" y="6" width="408" height="318" />
-      <path className={styles.thin} d="M30,36h12M36,30v12M378,36h12M384,30v12M30,300h12M36,294v12M378,300h12M384,294v12" />
+      <SheetMarks x={6} y={0} w={414} h={330} />
       <path className={styles.thin} d="M110,128h36M146,128a36,36 0 0 1 -36,36" />
       <path className={styles.wall} d="M110,128V56H370V236H110V168" />
       <path className={styles.dim} d="M110,262H370M110,254v16M370,254v16" />
-      <path className={styles.live} d="M49,148H190H310" />
-      <circle className={styles.yet} cx="40" cy="148" r="9" />
+      <path className={styles.live} d="M65,148H190H310" />
+      <circle className={styles.yet} cx="56" cy="148" r="9" />
       <circle className={styles.stop} cx="190" cy="148" r="7" />
       <circle className={styles.arrive} cx="310" cy="148" r="7" />
     </Figure>
@@ -58,7 +77,8 @@ export function ImprovingFigure() {
     <Figure
       w={460}
       h={300}
-      padY={33}
+      padX={26}
+      padY={54}
       alt={d.alt}
       labels={d.stops.map((text, i) => ({ x: stops[i] as number, y: i % 2 === 0 ? 90 : 134, text, anchor: "middle" as const }))}
     >
@@ -78,11 +98,11 @@ export function ImprovingFigure() {
       </g>
       <path className={styles.thin} d="M36,150h36M72,150a36,36 0 0 1 -36,36" />
       <path className={styles.wall} d="M36,150V30H446V274H36V190" />
-      <path className={styles.live} d="M0,170H92V112H440" />
+      <path className={styles.live} d="M-26,170H92V112H440" />
       {stops.map((x) => (
         <circle key={x} className={styles.stop} cx={x} cy="112" r="6" />
       ))}
-      <path className={styles.thin} d="M12,-21h12M18,-27v12M436,-21h12M442,-27v12M12,321h12M18,315v12M436,321h12M442,315v12" />
+      <SheetMarks x={-26} y={-54} w={512} h={408} />
     </Figure>
   );
 }

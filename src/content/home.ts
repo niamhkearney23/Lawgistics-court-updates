@@ -1,5 +1,5 @@
 import type { Status } from "@/components/status-tag";
-import { cloakCaveat, courtUpdatesCaveat } from "@/content/proof";
+import { cloakCaveat, courtUpdatesCaveat, otherServices } from "@/content/proof";
 
 /**
  * The words on the home page.
@@ -18,7 +18,8 @@ import { cloakCaveat, courtUpdatesCaveat } from "@/content/proof";
  */
 
 export const hero = {
-  kicker: "Infrastructure for independent lawyers in Malaysia",
+  /** Matches the page title and the share image, so a firm of nine reads itself into the first screen. */
+  kicker: "Infrastructure for independent lawyers and small firms in Malaysia",
   headline: "The future of independent legal practice.",
   /** The same sentence, broken where the display type breaks it. Joined with spaces it must equal `headline`. */
   headlineLines: ["The future of", "independent", "legal practice."],
@@ -45,6 +46,11 @@ export const planCopy = {
   hint: "Choose a room",
   today: "Today",
   os: "Lawgistics OS",
+  /**
+   * One line under the key. Cloak sits on the solid "available today" line, so the caveat travels with it before anyone
+   * has chosen the Correspondence room. It repeats the first half of cloakCaveat and no more.
+   */
+  betaNote: "Cloak is in beta and will miss things.",
 } as const;
 
 /** How a practice runs, end to end, and where Lawgistics sits at each point. */
@@ -129,17 +135,18 @@ export const practiceStages: readonly PracticeStage[] = [
     id: "growth",
     name: "Growth",
     happens: "The practice takes on more without losing its grip.",
-    // Only the pilot can be bought today, so this room is drawn and labelled "by conversation", not "available today".
-    // The detail names Court Updates, so it carries the Court Updates caveat.
+    // Only the pilot is bought today, so this room is drawn and labelled "by conversation", not "available today".
+    // Court Updates and the Litigation Academy are not here: each keeps one status, in the services section and on About.
     today: {
-      offer: "Support and training",
+      offer: "Monthly support",
       short: "On request",
-      detail: `Optional monthly support after the pilot, by conversation. Court Updates are ${courtUpdatesCaveat} The Litigation Academy is in preview.`,
+      detail: "Optional, after the pilot: check-ins, new staff, a second workflow. It is not a packaged service yet.",
       status: "planned",
       label: "By conversation",
-      link: { label: "What else we run", href: "/about" },
+      link: { label: "What happens after the pilot", href: "/pilot" },
     },
-    os: { short: "OS: planned", detail: "Reporting across the practice.", status: "planned", label: "Planned" },
+    // Nothing in src/content/os.ts is planned for this point in a practice, so the room says so rather than invent a roadmap.
+    os: { short: "OS: not yet", detail: "Nothing is built or planned here yet.", status: "planned", label: "Not started" },
   },
 ];
 
@@ -183,14 +190,33 @@ export const problem = {
   smallPrint: "An illustration of what we expect to find. The pilot starts by checking what is true of your practice.",
 } as const;
 
+/** One status chip: a status and the words on it. */
+export interface ServiceChip {
+  status: Status;
+  label: string;
+}
+
 export interface ServiceArea {
   id: "starting" | "improving" | "technology" | "training" | "growth";
   name: string;
+  /** The area's own status. It decides the tier (only "now" sits with what can be bought) and the rule above the row. */
   status: Status;
   label: string;
+  /**
+   * More chips, for an area whose parts stand at different stages. Each names the product it is about, so Court Updates,
+   * the Litigation Academy, Cloak and Lawgistics OS each carry their own true status next to the others.
+   */
+  also?: readonly ServiceChip[];
   line: string;
   detail: string;
   link?: { label: string; href: string };
+}
+
+/** A chip for one of the products Lawgistics runs, in the words and status its About entry already carries (src/content/proof.ts). */
+function productChip(name: string): ServiceChip {
+  const product = otherServices.find((service) => service.name === name);
+  if (!product) throw new Error(`proof.ts has no product called ${name}`);
+  return { status: product.status, label: `${product.name}: ${product.label}` };
 }
 
 /** What Lawgistics does, and how far along each part is. Five areas at five different stages of readiness. */
@@ -199,16 +225,16 @@ export const serviceAreas: readonly ServiceArea[] = [
     id: "starting",
     name: "Starting an independent practice",
     status: "now",
-    label: "Available now",
-    line: "Open with the system already in place.",
-    detail: "We design your enquiry-to-matter workflow and set it up before your first client.",
+    label: "Available today",
+    line: "Open with your first workflow already in place.",
+    detail: "We design your enquiry-to-matter workflow and set it up before your first client. It covers that workflow and nothing else about opening a firm.",
     link: { label: "The pilot, for a new practice", href: "/pilot" },
   },
   {
     id: "improving",
     name: "Improving an existing practice",
     status: "now",
-    label: "Available now",
+    label: "Available today",
     line: "One workflow, set up properly.",
     detail: "For a firm of up to about 15 people. We review how work comes in, set up one workflow, train the team, and check how it went.",
     link: { label: "The pilot, for a firm", href: "/pilot" },
@@ -217,7 +243,8 @@ export const serviceAreas: readonly ServiceArea[] = [
     id: "technology",
     name: "Technology and automation",
     status: "testing",
-    label: "In development",
+    label: "Lawgistics OS: In development",
+    also: [productChip("Cloak")],
     line: "Lawgistics OS, and Cloak.",
     detail:
       `Lawgistics OS puts enquiries, matters, documents, time and billing in one place. It is built and in testing, and not yet available to firms. Cloak, a desktop redaction tool, is in beta now. ${cloakCaveat}`,
@@ -227,7 +254,8 @@ export const serviceAreas: readonly ServiceArea[] = [
     id: "training",
     name: "Training and professional development",
     status: "testing",
-    label: "Preview",
+    label: productChip("Litigation Academy").label,
+    also: [productChip("Court Updates")],
     line: "For you, and for your team.",
     detail: `Court Updates are published now. They are ${courtUpdatesCaveat} The Litigation Academy is in preview. Every pilot includes training for your own team.`,
     link: { label: "What else we run", href: "/about" },
@@ -297,7 +325,7 @@ export const pilotHome = {
   kicker: "What you can buy today",
   title: "The Practice Operations Pilot",
   titleLines: ["The Practice", "Operations Pilot"],
-  statusLabel: "Available now",
+  statusLabel: "Available today",
   /** The four facts share one treatment. The first is the pilot's own duration (pilot.duration), hedged the same way. */
   facts: ["About six weeks.", "One workflow.", "A fixed fee, quoted in writing.", "Runs in the Microsoft 365 or Google Workspace account you already use."],
   journeyKey: "What you keep, placed at the week it arrives",
@@ -383,5 +411,5 @@ export const essay = {
 export const closing = {
   headline: "Tell us how your practice runs today.",
   headlineLines: ["Tell us how", "your practice", "runs today."],
-  body: "A short form, about three minutes. We reply within one business day. If the pilot is not right for you, we will say so.",
+  body: "A short form, about three minutes. If you have not opened yet, tell us how you plan to run it. We reply within one business day. If the pilot is not right for you, we will say so.",
 } as const;

@@ -75,7 +75,10 @@ export default async function ReceivedPage(props: PageProps<"/discuss/received">
           <h1 id="received-title" className={`lg-display ${styles.receivedTitle}`}>
             We have your enquiry
           </h1>
-          <p className={`${styles.lede} ${styles.receivedLede}`}>Your enquiry is saved. There is nothing more you need to do for now.</p>
+          <p className={`${styles.lede} ${styles.receivedLede}`}>
+            Your enquiry is saved. There is nothing more you need to do for now. We do not send an automatic confirmation email, so keep the
+            reference below.
+          </p>
         </div>
       </section>
 
@@ -86,7 +89,9 @@ export default async function ReceivedPage(props: PageProps<"/discuss/received">
               Your reference
             </h2>
             <p className={styles.refValue}>{reference}</p>
-            <p className={styles.plateNote}>Keep this. Quote it if you write to us about this enquiry.</p>
+            <p className={styles.plateNote}>
+              Keep this reference. You can quote it to <a href={`mailto:${site.contactEmail}`}>{site.contactEmail}</a> at any time.
+            </p>
           </div>
         </div>
       </section>

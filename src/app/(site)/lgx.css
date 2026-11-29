@@ -111,9 +111,9 @@ body:has(.lgx) {
 }
 
 /*
- * Nothing outside .lgx shows text, but the browser still fetches the document's own font (Instrument Sans, which
- * globals.css sets for the staff pipeline) for the line metrics of <body>. A plain stack here keeps that file off
- * every public page. The public families are set on .lgx itself.
+ * Nothing outside .lgx shows text, but <body> still has a font for its own line metrics. globals.css would give it
+ * the staff pipeline's face (Instrument Sans, now loaded only under /admin), so a plain stack is set here and no
+ * public page can ask for that file. The public families are set on .lgx itself.
  */
 body:has(.lgx) {
   font-family: "Helvetica Neue", Helvetica, sans-serif;
@@ -126,6 +126,16 @@ body:has(.lgx) {
  */
 html:has(.lgx) {
   scroll-padding-top: 0;
+}
+
+/*
+ * Keep keyboard focus clear of the sticky header when the browser scrolls a control into view (WCAG 2.4.11).
+ * scroll-padding-top stays 0 above because anchors set their own margin, so focus needs one too. :where() gives
+ * the rule no specificity: every component that sets its own scroll-margin-top (the form, the privacy parts,
+ * #pilot and #os) still wins, whatever the source order.
+ */
+:where(.lgx) :where(a[href], button, input, select, textarea, summary, [tabindex]) {
+  scroll-margin-top: calc(var(--header-h) + 8px);
 }
 
 /* The older global tokens, remapped, so unconverted markup inherits the new palette and type. */
@@ -200,6 +210,15 @@ html:has(.lgx) {
   color: inherit;
 }
 
+/*
+ * An email address inside a sentence is a small target. Padding above and below it adds to the area that answers a
+ * tap without moving the lines around it. :where() keeps the rule at zero specificity, so any link that sets its own
+ * padding or size (the footer's, the buttons) is left as it is.
+ */
+:where(.lgx a[href^="mailto:"]) {
+  padding-block: 0.3em;
+}
+
 .lgx svg {
   display: block;
 }
@@ -265,12 +284,6 @@ html:has(.lgx) {
   container-type: inline-size;
 }
 
-.lgx .lg-grid {
-  display: grid;
-  grid-template-columns: repeat(12, minmax(0, 1fr));
-  column-gap: var(--gutter);
-}
-
 /* The big headline: wide, heavy, tight. Size it with cqi inside .lg-wrap. */
 .lgx .lg-display {
   font-family: var(--f-display);
@@ -314,7 +327,7 @@ html:has(.lgx) {
   color: var(--paper);
   font-family: var(--f-display);
   font-stretch: 112%;
-  font-size: 0.9375rem;
+  font-size: var(--t-small);
   font-weight: 600;
   letter-spacing: 0;
   line-height: 1.2;
@@ -456,89 +469,75 @@ html:has(.lgx) {
   border-top-width: 3px;
 }
 
-/* Form fields and notices on the public pages, in the drawing's language. */
-.lgx .input,
-.lgx .select,
-.lgx .textarea {
-  border: 1.5px solid var(--ink);
-  border-radius: var(--r-1);
-  background: var(--white);
-  color: var(--ink);
-  font-family: var(--f-text);
-}
-
-.lgx .input:hover,
-.lgx .select:hover,
-.lgx .textarea:hover {
-  border-color: var(--ink);
-  background: var(--white);
-}
-
-.lgx .input:focus-visible,
-.lgx .select:focus-visible,
-.lgx .textarea:focus-visible {
-  outline: 2px solid var(--ink);
-  outline-offset: 2px;
-  border-color: var(--ink);
-}
-
-.lgx .input[aria-invalid="true"],
-.lgx .select[aria-invalid="true"],
-.lgx .textarea[aria-invalid="true"] {
-  border-color: var(--accent);
-  box-shadow: none;
-  border-left-width: 6px;
-}
-
-.lgx .field > label,
-.lgx .field > legend,
-.lgx .label {
-  color: var(--ink);
-  font-weight: 600;
-}
-
-.lgx .hint {
-  color: var(--ink-2);
-}
-
-.lgx .error {
-  color: var(--accent-ink);
-}
-
-.lgx .choice input {
-  accent-color: var(--ink);
-}
-
-.lgx .notice {
-  border-left: 4px solid var(--ink);
-  border-radius: 0;
-  background: var(--paper-3);
-  color: var(--ink);
-}
-
-.lgx .notice--error {
-  border-left-color: var(--accent);
-  background: var(--white);
-  color: var(--ink);
-}
-
-.lgx .notice--ok {
-  border-left-color: var(--ink);
-  background: var(--white);
-  color: var(--ink);
-}
-
-.lgx .notice--warn {
-  border-left-color: var(--accent);
-  background: var(--white);
-  color: var(--ink);
-}
-
+/* The dev-only marker for a fact that has not been supplied (src/components/placeholder.tsx). */
 .lgx .placeholder {
+  overflow-wrap: anywhere;
   border: 1.5px dashed var(--accent);
   border-radius: 0;
   background: var(--white);
   color: var(--ink);
+}
+
+/*
+ * Forced colours (Windows high contrast). The browser repaints text, borders and backgrounds in the reader's own
+ * palette, but not the colours an SVG drawing takes from the tokens above: on a dark palette the navy linework
+ * of every drawing would be left navy on black. Remap the tokens to system colours here, once, so the plan,
+ * the figures, the ledger and the illustration follow the reader's palette. Dashes are not colours: solid,
+ * dashed and dotted linework keep their patterns, which is how the drawing tells what is available today
+ * from what is in development.
+ */
+@media (forced-colors: active) {
+  .lgx {
+    --paper: Canvas;
+    --paper-3: Canvas;
+    --white: Canvas;
+    --ink: CanvasText;
+    --ink-2: CanvasText;
+    --ink-3: CanvasText;
+    --line: GrayText;
+    --accent: Highlight;
+    --accent-text: CanvasText;
+    --accent-ink: CanvasText;
+    --night: Canvas;
+    --night-2: Canvas;
+    --night-line: GrayText;
+    --on-night: CanvasText;
+    --on-night-2: CanvasText;
+  }
+
+  /*
+   * A filled button or the skip link is ink with paper text. Mapped to system colours that is Canvas text on a
+   * CanvasText fill, and the browser paints a Canvas-coloured plate behind text it did not choose the colour of,
+   * so the words vanish into their own plate. These keep the box and the words in the system pair instead: Canvas
+   * with CanvasText, drawn by their border. The one live action has a thicker border in Highlight, and a hovered
+   * button is underlined, so neither state depends on a fill.
+   */
+  .lgx .lg-btn,
+  .lgx .lg-btn:hover,
+  .lgx .lg-night .lg-btn,
+  .lgx .lg-night .lg-btn:hover,
+  .lgx [data-night] .lg-btn,
+  .lgx [data-night] .lg-btn:hover,
+  .lgx .lg-skip {
+    background: Canvas;
+    border-color: CanvasText;
+    color: CanvasText;
+  }
+
+  .lgx .lg-btn:hover {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+
+  .lgx .lg-btn--live,
+  .lgx .lg-btn--live:hover,
+  .lgx .lg-night .lg-btn--live,
+  .lgx .lg-night .lg-btn--live:hover,
+  .lgx [data-night] .lg-btn--live,
+  .lgx [data-night] .lg-btn--live:hover {
+    border-color: Highlight;
+    border-width: 3px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

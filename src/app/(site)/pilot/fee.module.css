@@ -14,7 +14,7 @@
   line-height: 1.04;
 }
 
-/* Two short notes and the one action, hung from a single rule under the statement. */
+/* Three short notes and the one action, hung from a single rule under the statement. A fourth note, once there is someone to name, wraps under the first. */
 .fee .notes {
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
@@ -26,11 +26,12 @@
 }
 
 .fee .note {
-  grid-column: span 4;
+  grid-column: span 3;
+  min-width: 0;
 }
 
 .fee .noteText {
-  max-width: 24rem;
+  max-width: 22rem;
   margin-top: var(--s-3);
   color: var(--ink-2);
   font-size: var(--t-body);
@@ -39,6 +40,7 @@
 
 .fee .action {
   grid-column: 10 / 13;
+  grid-row: 1;
   align-self: end;
 }
 
@@ -49,11 +51,12 @@
 
 @media (max-width: 62rem) {
   .fee .note {
-    grid-column: span 6;
+    grid-column: span 4;
   }
 
   .fee .action {
     grid-column: 1 / -1;
+    grid-row: auto;
     margin-top: var(--s-6);
   }
 

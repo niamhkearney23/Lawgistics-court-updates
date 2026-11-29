@@ -10,6 +10,11 @@ import { site } from "@/content/site";
  *
  * To confirm an item, change its entry in `confirmed` to true and deploy. That is deliberately a code
  * change: each one is a decision someone should be able to point to.
+ *
+ * Each item is written as a question to the owner, with what to do with the answer. An item is blocking and open when
+ * `blocking && !done`; while any is, the public pages ask search engines not to index them (src/app/release.ts).
+ * Nothing here is ever published: the questions are for the owner, and an answer is added to the public copy only
+ * by the owner's decision.
  */
 
 export const confirmed = {
@@ -26,6 +31,11 @@ export const confirmed = {
   domainDecided: false,
   notificationsDecided: false,
   analyticsDecided: false,
+  accessAndRiskAnswered: false,
+  intakeChannelsStated: false,
+  deliverableExampleShown: false,
+  cloakAccessStated: false,
+  newPracticeAccountsStated: false,
 } as const;
 
 export interface LaunchItem {
@@ -44,7 +54,7 @@ export function launchItems(): LaunchItem[] {
       id: "legal-entity",
       title: "Registered business details",
       detail:
-        "The registered name of the business that contracts with customers and controls their data, its SSM number and its address. None appears on lawgistics.my or in any repository. Set legalEntity, registrationNumber and registeredAddress in src/content/site.ts. They appear in the footer, the privacy notice and the proposal.",
+        "The registered name of the business that contracts with customers and controls their data, its SSM number and its address. None appears on lawgistics.my or in any repository. Set legalEntity, registrationNumber and registeredAddress in src/content/site.ts. The name, number and address then appear in the footer, in the privacy notice (\"Who we are\") and in the proposal draft, and the working-copy reminder that they are missing goes away. Until all three are set the footer and the notice show the name Lawgistics only.",
       blocking: true,
       done: Boolean(site.legalEntity && site.registrationNumber && site.registeredAddress),
     },
@@ -73,10 +83,50 @@ export function launchItems(): LaunchItem[] {
       done: confirmed.toolStacksConfirmed,
     },
     {
+      id: "access-and-risk",
+      title: "Administrator access, AI tools and liability: your answers",
+      detail:
+        "A buyer's first questions are about risk, and the site answers none of them yet. Answer each in a sentence or two, then add them as questions in the FAQ in src/content/pilot.ts. (1) Administrator access: when does it start and end, who at Lawgistics holds it, and is it removed at the end? (2) Is any AI tool used on a firm's sample enquiries or other material: yes or no? (3) If something goes wrong, what is your position on liability and insurance, or is it not yet decided? If an answer is not known yet, the page should say that rather than leave the question out.",
+      blocking: true,
+      done: confirmed.accessAndRiskAnswered,
+    },
+    {
+      id: "new-practice-accounts",
+      title: "What should a lawyer who has not opened yet have in place?",
+      detail:
+        "The pilot sets everything up in the customer's own Microsoft 365 or Google Workspace account. A lawyer who has not opened may have none, and a firm on Dropbox or a local server has none either. Decide: should they subscribe first, to which plan, will a personal account do, or is the pilot not for a firm with neither? Then replace the one line the FAQ \"We are not open yet\" and the \"Not the right time\" list give today (\"Tell us on the form where you are, and we will say whether the pilot fits at this stage\") in src/content/pilot.ts.",
+      blocking: false,
+      done: confirmed.newPracticeAccountsStated,
+    },
+    {
+      id: "intake-channels",
+      title: "What does the pilot do for WhatsApp, phone and referral enquiries?",
+      detail:
+        "/pilot describes enquiries arriving by WhatsApp, phone and referral, and what is delivered is a form, a register and a folder structure, so nothing says how a WhatsApp message or a missed call gets into the register. State what the written procedure says (for example, who records them and where), or say that the pilot does not connect WhatsApp to anything. Then add one sentence under \"One agreed workflow\" or \"Templates and a written procedure\" in src/content/pilot.ts.",
+      blocking: false,
+      done: confirmed.intakeChannelsStated,
+    },
+    {
+      id: "deliverable-example",
+      title: "One real deliverable, shown as a worked example",
+      detail:
+        "A process service is judged on its documents, and /pilot shows none. Choose one real deliverable, for example the column headings of the enquiry register or the items on the file-opening checklist, taken from your own template and filled with sample names only (\"Sample client\", \"SAMPLE-0001\"). It would be drawn on /pilot under \"What you receive\", marked as an example. No invented client, outcome or number.",
+      blocking: false,
+      done: confirmed.deliverableExampleShown,
+    },
+    {
+      id: "cloak-access",
+      title: "How is Cloak obtained, and is it separate from the pilot?",
+      detail:
+        "The home page and About describe Cloak beside the pilot, and nothing says how it is obtained or that it is not part of the pilot. lawgistics.my/cloak currently offers Windows and Mac downloads, free during beta, with an installer that is not code signed yet. Say whether this site may repeat that, and state that Cloak is separate from the pilot if it is. Add the clause to the Cloak line in src/content/proof.ts.",
+      blocking: false,
+      done: confirmed.cloakAccessStated,
+    },
+    {
       id: "people",
       title: "Who delivers the pilot",
       detail:
-        "Names, roles, verified experience and photographs of the people a customer will work with, each with that person's consent. Add them to `people` in src/content/proof.ts. Until then the People section is not shown.",
+        "Names, roles, verified experience and photographs of the people a customer will work with, each with that person's consent. Add them to `people` in src/content/proof.ts. Until then the People section is not shown. Once there is one, the first person is also named on the enquiry form (\"Your enquiry is read by NAME, ROLE.\") and beside the fee on /pilot.",
       blocking: true,
       done: people.length > 0,
     },
@@ -84,7 +134,7 @@ export function launchItems(): LaunchItem[] {
       id: "privacy-review",
       title: "Privacy notice reviewed by a Malaysian lawyer",
       detail:
-        "src/content/privacy.ts and the /privacy page are a draft describing what the site does. They need review against the PDPA 2010 as amended: the data controller's identity, the data protection officer position, retention, and the statement that data may be held outside Malaysia. The consent line on the enquiry form refers to the notice but does not itself name storage outside Malaysia, so the lawyer should decide whether it must.",
+        "src/content/privacy.ts and the /privacy page are a draft describing what the site does. They need review against the PDPA 2010 as amended: the data controller's identity, the data protection officer position, retention, and the statement that data may be held outside Malaysia. The notice does not yet name the Personal Data Protection Act 2010, and the consent line on the enquiry form refers to the notice but does not itself name storage outside Malaysia, so the lawyer should decide whether either must. When the review is done, take \"draft\" out of `version` in src/content/privacy.ts: a buyer reads that word as a sign the notice has not been checked.",
       blocking: true,
       done: confirmed.privacyNoticeReviewed,
     },
@@ -160,14 +210,16 @@ export function launchItems(): LaunchItem[] {
     {
       id: "other-services",
       title: "Check the other Lawgistics services listed on About",
-      detail: "Cloak, Court Updates and the Litigation Academy are described as lawgistics.my described them in September 2026. Confirm each is still accurate.",
+      detail:
+        "Cloak, Court Updates and the Litigation Academy are described as lawgistics.my described them in September 2026. Confirm each is still accurate. In particular: Cloak's \"Runs locally, nothing is uploaded\" is your own wording on lawgistics.my/for-lawyers, kept word for word, and it is an absolute statement about a tool used on confidential documents, so re-confirm it for the release people download now, or take it out. The Academy line (\"not yet checked by a Malaysian-admitted lawyer\") and the Court Updates caveat should change the day they stop being true.",
       blocking: false,
       done: confirmed.otherServicesStillAccurate,
     },
     {
       id: "phone",
       title: "A phone or WhatsApp number, if you want one shown",
-      detail: "Optional. Set `phone` in src/content/site.ts.",
+      detail:
+        "Optional. Set `phone` in src/content/site.ts and it appears as a call link in the footer and on About. Only set it if somebody will answer it. If you would rather not publish a number, leave it empty: nothing else is needed.",
       blocking: false,
       done: Boolean(site.phone),
     },
@@ -175,8 +227,8 @@ export function launchItems(): LaunchItem[] {
       id: "notifications",
       title: "Decide how you hear about a new enquiry",
       detail:
-        "Not connected. Set ENQUIRY_WEBHOOK_URL to a Teams, Slack or automation webhook to get a ping for each new enquiry (it carries the reference only, never the person's details), or decide to check the pipeline daily.",
-      blocking: false,
+        "Not connected. The form promises a reply within one business day, which needs someone to be told an enquiry has arrived. Set ENQUIRY_WEBHOOK_URL to a Teams, Slack or automation webhook to get a ping for each new enquiry (it carries the reference only, never the person's details), or decide to check the pipeline daily and say who does. The enquiry confirmation page tells the visitor that no confirmation email is sent, so the reply is their only follow-up.",
+      blocking: true,
       done: confirmed.notificationsDecided,
     },
     {

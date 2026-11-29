@@ -12,6 +12,9 @@ import { useHydrated } from "./use-hydrated";
 
 const ids = practiceStages.map((stage) => stage.id as RoomId);
 
+/** Where the readout drops under the plan. The same width as the phone breakpoint in plan.module.css (719px at 16px text). */
+const STACKED = "(max-width: 44.9375rem)";
+
 /** What is printed under a room says "OS: in testing"; spoken, after "Lawgistics OS," it must not say "OS" twice. */
 const withoutOs = (short: string) => short.replace(/^OS:\s*/, "");
 
@@ -29,11 +32,11 @@ function Readout({ stage, hidden }: { stage: PracticeStage; hidden: boolean }) {
           <dt>
             <span className={cx("lg-swatch", today.status === "now" ? "lg-swatch--live" : "lg-swatch--dotted")} aria-hidden="true" />
             {planCopy.today}
-          </dt>
-          <dd>
             <span className={styles.chip}>
               <StatusTag status={today.status} label={today.label} />
             </span>
+          </dt>
+          <dd>
             <span className={styles.noteOffer}>{today.offer}.</span> {today.detail}
             {today.link ? (
               <>
@@ -55,13 +58,11 @@ function Readout({ stage, hidden }: { stage: PracticeStage; hidden: boolean }) {
           <dt>
             <span className="lg-swatch lg-swatch--dashed" aria-hidden="true" />
             {planCopy.os}
-          </dt>
-          <dd>
             <span className={styles.chip}>
               <StatusTag status={os.status} label={os.label} />
             </span>
-            {os.detail}
-          </dd>
+          </dt>
+          <dd>{os.detail}</dd>
         </div>
       </dl>
     </article>
@@ -71,15 +72,22 @@ function Readout({ stage, hidden }: { stage: PracticeStage; hidden: boolean }) {
 /**
  * The interactive plan of a practice. Five rooms, one route. Choosing a room (click, tap, or the arrow keys, Home and End
  * while focus is in the group) walks the marker along the route to it, lights the room, and swaps the readout beside it.
- * Until the page has hydrated, and without JavaScript at all, all five readouts are listed in full.
+ * The served HTML and the hydrated page are the same height, so nothing below the hero moves when the page is taken
+ * over: only the chosen room's readout is rendered visible, on the server too. Without JavaScript the stylesheet lists
+ * all five in full (`@media (scripting: none)`, and the noscript rule for browsers that predate that feature).
  */
 export function Plan() {
   const [selected, setSelected] = useState<RoomId>("enquiry");
+  // A readout only animates in once the visitor has chosen a room, never when the page is taken over on load.
+  const [moved, setMoved] = useState(false);
   const live = useHydrated();
   const group = useRef<HTMLDivElement>(null);
   const readout = useRef<HTMLDivElement>(null);
 
-  const choose = (id: RoomId) => setSelected(id);
+  const choose = (id: RoomId) => {
+    setSelected(id);
+    setMoved(true);
+  };
 
   /**
    * On a phone the readout sits under the plan, out of sight of the room that was just chosen. A deliberate tap or click
@@ -87,7 +95,7 @@ export function Plan() {
    * the visitor's motion setting: smooth only when they have not asked for less.
    */
   const reveal = () => {
-    if (!window.matchMedia("(max-width: 719px)").matches) return;
+    if (!window.matchMedia(STACKED).matches) return;
     const behavior: ScrollBehavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
     // after React has swapped the readout in
     requestAnimationFrame(() => readout.current?.scrollIntoView({ block: "nearest", behavior }));
@@ -106,8 +114,12 @@ export function Plan() {
   const routes = { "--route-wide": `path("${WIDE_ROUTE}")`, "--route-tall": `path("${TALL_ROUTE}")` } as CSSProperties;
 
   return (
-    <div className={styles.root} data-live={live}>
+    <div className={styles.root} data-live={live} data-moved={moved}>
       <div className={styles.planCol}>
+        <noscript>
+          {/* browsers that predate `@media (scripting: none)` still list every readout when script is off */}
+          <style>{`.${styles.root} .${styles.note}[hidden]{display:block}`}</style>
+        </noscript>
         <div className={styles.head}>
           <h2 className={styles.title} id="plan-title">
             {planCopy.title}
@@ -127,6 +139,7 @@ export function Plan() {
               {practiceLegend.byConversation}
             </li>
           </ul>
+          <p className={styles.caveat}>{planCopy.betaNote}</p>
         </div>
 
         <div
@@ -175,7 +188,7 @@ export function Plan() {
 
       <div className={styles.readout} aria-live="polite" ref={readout}>
         {practiceStages.map((stage) => (
-          <Readout key={stage.id} stage={stage} hidden={live && stage.id !== selected} />
+          <Readout key={stage.id} stage={stage} hidden={stage.id !== selected} />
         ))}
       </div>
     </div>

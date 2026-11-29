@@ -76,7 +76,7 @@
 
   :global(.lgx) .lede {
     margin-top: var(--s-6);
-    font-size: 1.3125rem;
+    font-size: var(--t-lead);
   }
 }
 

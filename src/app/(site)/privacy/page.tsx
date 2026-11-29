@@ -17,7 +17,7 @@ export default function PrivacyPage() {
   const sections = noticeSections();
   // Both come from the content files, so the reminder below disappears on its own once each is settled.
   const reviewed: boolean = confirmed.privacyNoticeReviewed;
-  const entityKnown = Boolean(site.legalEntity);
+  const entityKnown = Boolean(site.legalEntity && site.registrationNumber && site.registeredAddress);
   const showReminder = process.env.NODE_ENV !== "production" && !(reviewed && entityKnown);
 
   return (
@@ -33,8 +33,8 @@ export default function PrivacyPage() {
             )}
             {entityKnown ? null : (
               <>
-                The registered business name is not yet set, so the notice describes the operator instead of naming it. Add the name in
-                src/content/site.ts.
+                The registered business details are not all set (name, registration number and registered address), so the notice describes
+                the operator instead of naming it in full. Add them in src/content/site.ts.
               </>
             )}
           </Placeholder>

@@ -2,6 +2,70 @@
 
 .problem {
   padding: var(--s-10) 0 var(--s-9);
+  /* a link to #problem puts the section's top under the header, not behind it */
+  scroll-margin-top: var(--header-h);
+
+  /*
+   * What the pinned stage uses. The values here are the roomy stage, for a window tall enough to hold it. Below that the
+   * compact values further down take over: a shorter field of scraps, a smaller headline and the text set beside it. The
+   * scraps' field is in rem, so it grows with the reader's text size as the scraps do.
+   */
+  --pin-finds-h: clamp(17.25rem, 34vh, 18.75rem);
+  --pin-title: clamp(min(2.2rem, 10.1cqi), min(8.2cqi, 12.5vh), 8rem);
+  --pin-gap: var(--s-5);
+  --pin-title-cols: 1 / 10;
+  --pin-body-cols: 10 / 13;
+  --pin-body-mt: 0px;
+  --pin-resolve-cols: 1 / 10;
+  --pin-print-cols: 10 / 13;
+  --pin-print-mt: 0px;
+}
+
+@media (max-width: 1099px) {
+  .problem {
+    --pin-title-cols: 1 / -1;
+    --pin-body-cols: 1 / 9;
+    --pin-body-mt: var(--s-5);
+    --pin-resolve-cols: 1 / -1;
+    --pin-print-cols: 1 / 9;
+    --pin-print-mt: var(--s-4);
+  }
+}
+
+/* Narrow columns (a tablet held upright) make the scraps wrap onto more lines, so the field is allowed to be taller. */
+@media (min-width: 720px) and (max-width: 899px) {
+  .problem {
+    --pin-finds-h: clamp(17.25rem, 34vh, 22rem);
+  }
+}
+
+/*
+ * Compact stage, for a window too short for the roomy one (a 1366 x 768 laptop with its browser bars, an iPad held wide).
+ * The heights are in rem, so a larger text size asks for them sooner. From 1100px: the headline is smaller and the
+ * paragraph sits beside it, wider. From 900 to 1099px: the paragraph and the small print take the full width, so each is
+ * fewer lines. Under 900px the columns are too narrow for a shorter field (the scraps wrap onto more lines), so a window
+ * there pins only if the roomy stage fits.
+ */
+@media (min-width: 1100px) and (max-height: 47.5rem) {
+  .problem {
+    --pin-finds-h: 16.5rem;
+    --pin-title: clamp(min(2.2rem, 10.1cqi), min(7.2cqi, 9.5vh), 8rem);
+    --pin-gap: var(--s-4);
+    --pin-title-cols: 1 / 9;
+    --pin-body-cols: 9 / 13;
+  }
+}
+
+@media (min-width: 900px) and (max-width: 1099px) and (max-height: 54rem) {
+  .problem {
+    --pin-finds-h: clamp(17.25rem, 35vh, 19rem);
+    --pin-title: clamp(min(2.2rem, 10.1cqi), min(8.2cqi, 9.5vh), 8rem);
+    --pin-gap: var(--s-4);
+    --pin-body-cols: 1 / -1;
+    --pin-body-mt: var(--s-3);
+    --pin-print-cols: 1 / -1;
+    --pin-print-mt: var(--s-2);
+  }
 }
 
 /*
@@ -14,6 +78,16 @@
   position: relative;
 }
 
+/*
+ * The pinned rules are written twice, and the two copies must stay the same. The first is what the script switches on
+ * once it has measured. The second is the same stage, asked for by the stylesheet alone, for the windows in which the
+ * script will certainly pin (a wider and taller window than the pin test needs, with scripting on and no request for
+ * reduced motion). Without it the page is served short and grows by a whole screen once the script has run, and every
+ * section below jumps: a visitor who reloads, or follows a link to #pilot, is thrown a screen and a half off. The second
+ * copy is keyed on "not decided against", so where the script finds the stage does not fit after all (a larger text
+ * size, say) it sets data-pin="false" and the reservation lifts. The windows are in rem, like the stage, and sit inside
+ * the set the pin test passes: stage height + header + 8 must not exceed the window height.
+ */
 .problem[data-pin="true"] .track::after {
   content: "";
   display: block;
@@ -28,22 +102,94 @@
   padding-top: var(--s-4);
 }
 
-/* Compact, so the headline, the scattered scraps and the route are on one screen from about 740px high. */
 .problem[data-pin="true"] .kicker {
   margin-bottom: 14px;
 }
 
 .problem[data-pin="true"] .title {
-  font-size: clamp(min(2.2rem, 10.1cqi), min(8.2cqi, 12.5vh), 8rem);
+  grid-column: var(--pin-title-cols);
+  font-size: var(--pin-title);
+}
+
+.problem[data-pin="true"] .body {
+  grid-column: var(--pin-body-cols);
+  margin-top: var(--pin-body-mt);
 }
 
 .problem[data-pin="true"] .survey {
-  --finds-h: clamp(276px, 34vh, 300px);
-  margin-top: var(--s-5);
+  --finds-h: var(--pin-finds-h);
+  margin-top: var(--pin-gap);
 }
 
 .problem[data-pin="true"] .outro {
-  margin-top: var(--s-5);
+  margin-top: var(--pin-gap);
+}
+
+.problem[data-pin="true"] .resolve {
+  grid-column: var(--pin-resolve-cols);
+}
+
+.problem[data-pin="true"] .smallPrint {
+  grid-column: var(--pin-print-cols);
+  margin-top: var(--pin-print-mt);
+}
+
+/*
+ * The windows that reserve the stretch. Each pairs a width with the least height at which the script pins at every width
+ * from there up, with a margin of at least 10px: the stage (compact, or roomy once the window is tall) plus the 72px of
+ * header and breathing room has to fit. Wider windows lay the text out in fewer lines, so they need less height.
+ * Measured at 16, 20, 24 and 32px text; every window listed pins, and a few that pin are left out (1100 to 1199px between
+ * 660 and 700px high, for one), which costs nothing but the reservation. If the stage changes size, measure these again.
+ */
+@media (min-width: 85.375rem) and (min-height: 40rem) and (prefers-reduced-motion: no-preference) and (scripting: enabled),
+  (min-width: 75rem) and (min-height: 42rem) and (prefers-reduced-motion: no-preference) and (scripting: enabled),
+  (min-width: 68.75rem) and (min-height: 44rem) and (prefers-reduced-motion: no-preference) and (scripting: enabled),
+  (min-width: 56.25rem) and (min-height: 48rem) and (prefers-reduced-motion: no-preference) and (scripting: enabled),
+  (min-width: 45rem) and (min-height: 54rem) and (prefers-reduced-motion: no-preference) and (scripting: enabled) {
+  .problem:not([data-pin="false"]) .track::after {
+    content: "";
+    display: block;
+    height: 120vh;
+  }
+
+  .problem:not([data-pin="false"]) .stage {
+    position: sticky;
+    top: var(--header-h);
+    top: calc(var(--header-h) + max(0px, (100svh - var(--header-h) - var(--stage-h, 100svh)) / 2));
+    padding-top: var(--s-4);
+  }
+
+  .problem:not([data-pin="false"]) .kicker {
+    margin-bottom: 14px;
+  }
+
+  .problem:not([data-pin="false"]) .title {
+    grid-column: var(--pin-title-cols);
+    font-size: var(--pin-title);
+  }
+
+  .problem:not([data-pin="false"]) .body {
+    grid-column: var(--pin-body-cols);
+    margin-top: var(--pin-body-mt);
+  }
+
+  .problem:not([data-pin="false"]) .survey {
+    --finds-h: var(--pin-finds-h);
+    margin-top: var(--pin-gap);
+  }
+
+  .problem:not([data-pin="false"]) .outro {
+    margin-top: var(--pin-gap);
+  }
+
+  .problem:not([data-pin="false"]) .resolve {
+    grid-column: var(--pin-resolve-cols);
+  }
+
+  .problem:not([data-pin="false"]) .smallPrint {
+    grid-column: var(--pin-print-cols);
+    margin-top: var(--pin-print-mt);
+  }
 }
 
 .problem .intro {
@@ -85,7 +231,7 @@
 /* ------------------------------------------------------------ the drawing: scraps above, the route, the five steps below */
 
 .problem .survey {
-  --finds-h: 340px;
+  --finds-h: 21.25rem;
   --route: 1;
   position: relative;
   margin-top: var(--s-7);
@@ -125,6 +271,17 @@
   display: flex;
   flex-direction: column-reverse;
   min-width: 0;
+}
+
+/*
+ * The columns are as tall as the tallest, and one station name can wrap to two lines where another takes one. With the
+ * column reversed, flex-end is its top: every column starts at the same height, so every stop sits on the route and the
+ * names hang below it.
+ */
+@media (min-width: 720px) {
+  .problem .station {
+    justify-content: flex-end;
+  }
 }
 
 .problem .stationName {
@@ -507,21 +664,26 @@
     left: -32px;
   }
 
-  /* 12px between two scraps of one step: wider than the corners of two scraps tilted as they arrive */
+  /* Room for the corners of a scrap tilted up to 6 degrees: between two scraps of one step, and under the step's name */
   .problem .finds {
-    gap: 12px;
+    gap: 14px;
     height: auto;
-    padding: 10px 0 0;
+    padding: 16px 0 0;
   }
 
   .problem .finds::after {
     content: none;
   }
 
+  /*
+   * Loose until its own step is in the middle of the window: set to one side by --dx and tilted by --rot, both set by the
+   * script. To the right it moves only as far as the window allows (100% is the scrap's own width, 32px the step's
+   * indent, 8px the overhang of a tilted corner), so on a 320px screen it tilts more than it slides and never leaves.
+   */
   .problem .find {
     max-width: 250px;
     font-size: 0.875rem;
-    translate: calc(var(--dx, 0px) * (1 - var(--t, 1))) 0;
+    translate: calc(min(var(--dx, 0px), max(0px, 100cqi - 40px - 100%)) * (1 - var(--t, 1))) 0;
   }
 
   .problem .message {

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Placeholder } from "@/components/placeholder";
 import { StatusTag } from "@/components/status-tag";
-import { built, notYetTrue, os, planned, screenshots, securityCaveat } from "@/content/os";
+import { built, notYetTrue, os, planned, screenshots, securityFact } from "@/content/os";
 import { primaryAction } from "@/content/site";
 import { CapabilityMap, PlannedWing, Tracks } from "./parts";
 import { Screenshots } from "./screenshots";
@@ -34,7 +34,7 @@ export default function OsPage() {
           </div>
 
           <h1 id="os-title" className={`lg-display ${styles.name}`}>
-            <span>Lawgistics</span> <span>OS</span>
+            {os.name}
           </h1>
           <span className={styles.dim} aria-hidden="true" />
 
@@ -45,7 +45,7 @@ export default function OsPage() {
             <div className={styles.standing}>
               <h2 className="lg-vh">Where it stands</h2>
               <ul>
-                {[...os.standing, securityCaveat].map((line) => (
+                {[...os.standing, securityFact].map((line) => (
                   <li key={line}>{line}</li>
                 ))}
               </ul>
@@ -58,7 +58,7 @@ export default function OsPage() {
       <section className={`lg-night ${styles.night} ${styles.sec} ${styles.workflow}`} data-night data-section="workflow" aria-labelledby="os-workflow-title">
         <div className="lg-wrap">
           <div className={styles.head}>
-            <p className="lg-label">The software, at work</p>
+            <p className="lg-label">The software, illustrated</p>
             <h2 id="os-workflow-title" className={styles.h2}>
               How it handles an enquiry
             </h2>
@@ -72,7 +72,7 @@ export default function OsPage() {
         <div className="lg-wrap">
           <div className={`${styles.head} ${styles.headSplit}`}>
             <div>
-              <p className="lg-label">Today</p>
+              <p className="lg-label">What exists</p>
               <h2 id="os-built-title" className={styles.h2}>
                 What is built
               </h2>
@@ -117,7 +117,7 @@ export default function OsPage() {
                 What is planned
               </h2>
             </div>
-            <p className={`${styles.headAside} ${styles.lede}`}>Planned, or still in development. Each item says which.</p>
+            <p className={`${styles.headAside} ${styles.lede}`}>None of this is finished. The one item already in development is marked.</p>
           </div>
           <PlannedWing items={planned} />
         </div>
@@ -178,7 +178,7 @@ export default function OsPage() {
             The pilot is what is available today.
           </h2>
           <div className={styles.enquiryBody}>
-            <p>The Practice Operations Pilot stands on its own. You do not need the software to benefit from it.</p>
+            <p>The Practice Operations Pilot stands on its own. It does not need the software.</p>
             <Link href={primaryAction.href} data-cta="enquiry" className="lg-btn lg-btn--live lg-btn--large">
               {primaryAction.label}
             </Link>

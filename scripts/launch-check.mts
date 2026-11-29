@@ -22,7 +22,7 @@ const line = (item: (typeof items)[number]) => `  [${item.done ? "done" : "OPEN"
 
 /** What is wrong with the configured address, or null when it is fit for a live site. */
 function addressProblem(): string | null {
-  const address = (process.env.SITE_URL ?? process.env.URL ?? "").trim();
+  const address = (process.env.SITE_URL?.trim() || process.env.URL?.trim() || "");
   if (!address) {
     return "Neither SITE_URL nor URL is set, so canonical links, the sitemap, robots.txt and the share image will point at http://localhost:3000. Set SITE_URL to the address the site is served from, for example https://example.my.";
   }

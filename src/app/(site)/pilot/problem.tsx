@@ -4,7 +4,7 @@ import styles from "./problem.module.css";
 
 /** Sets the last clause of the problem sentence in full ink, so the eye lands on what it turns on. */
 function splitProblem(text: string): [string, string] {
-  const at = text.lastIndexOf(" depends on ");
+  const at = Math.max(text.lastIndexOf(" can depend on "), text.lastIndexOf(" depends on "));
   return at === -1 ? [text, ""] : [text.slice(0, at + 1), text.slice(at + 1)];
 }
 

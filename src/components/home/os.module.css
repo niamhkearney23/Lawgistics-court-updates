@@ -24,20 +24,30 @@
   white-space: normal;
 }
 
-/* An outline, to match the Lawgistics OS page: the software is not filled in yet. The 2.4px stroke keeps it legible. */
+/*
+ * An outline, to match the Lawgistics OS page: the software is not filled in yet. Outlined type shows every
+ * near-collision, so it is set looser than the other display type, and it stays on one line at every width.
+ * The size follows the column, so the whole name always fits it.
+ */
 .os .title {
   grid-column: 1 / -1;
   margin-left: -0.02em;
   color: transparent;
   paint-order: stroke fill;
-  -webkit-text-stroke: 2.4px var(--on-night);
+  -webkit-text-stroke: 2px var(--on-night);
   font-family: var(--f-display);
   font-stretch: var(--wide);
-  font-size: clamp(min(2.6rem, 12cqi), 12cqi, 11.6rem);
+  font-size: clamp(min(1.75rem, 10.6cqi), 11.4cqi, 11.6rem);
   font-weight: 700;
-  letter-spacing: var(--track-display);
+  letter-spacing: -0.01em;
   line-height: 0.9;
-  text-wrap: auto;
+  white-space: nowrap;
+}
+
+@media (min-width: 40rem) {
+  .os .title {
+    -webkit-text-stroke-width: 3px;
+  }
 }
 
 .os .lede {
@@ -106,8 +116,16 @@
   color: var(--night);
 }
 
-.os .replay[hidden] {
-  display: none;
+/* Not yet hydrated: the button keeps its room in the caption, invisible and out of the tab order, so nothing shifts when it arrives. */
+.os .replay[data-ready="false"] {
+  visibility: hidden;
+}
+
+/* No scripting: there is nothing to replay and no button to wait for. */
+@media (scripting: none) {
+  .os .replay {
+    display: none;
+  }
 }
 
 .os .playMark {
@@ -189,8 +207,9 @@
   left: 7px;
 }
 
+/* The route ends at the last node: nothing runs on past it into empty paper. */
 .os .step:last-child .seg {
-  right: 55%;
+  display: none;
 }
 
 .os .node {
@@ -623,11 +642,6 @@
     left: 10px;
   }
 
-  .os .step:last-child .seg {
-    right: auto;
-    bottom: 55%;
-  }
-
   .os .hop {
     position: absolute;
     top: 0;
@@ -718,10 +732,6 @@
 
   .os .kicker {
     margin-bottom: 18px;
-  }
-
-  .os .title {
-    font-size: clamp(min(2.4rem, 11cqi), 14.4cqi, 5rem);
   }
 
   .os .lede {

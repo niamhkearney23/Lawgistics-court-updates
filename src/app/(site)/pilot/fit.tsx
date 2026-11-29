@@ -1,4 +1,4 @@
-import { customers, goodFit, notYet } from "@/content/pilot";
+import { customers, goodFit, notYet, whereYouAre } from "@/content/pilot";
 import shared from "./shared.module.css";
 import styles from "./fit.module.css";
 
@@ -86,6 +86,8 @@ export function Fit() {
                 </li>
               ))}
             </ul>
+            {/* Not a reason to wait: the way to find out. A practice that has not opened, or runs on neither account, is told whether it fits. */}
+            <p className={styles.noNote}>{whereYouAre}</p>
           </div>
         </div>
       </div>

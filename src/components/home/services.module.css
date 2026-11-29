@@ -8,18 +8,20 @@
 
 .services {
   padding: var(--s-9) 0;
+  scroll-margin-top: var(--header-h);
 }
 
+/* The map of what can be bought is as large as the pilot band's heading, and held to two lines on a wide screen. */
 .services .title {
   max-width: 15em;
   margin-left: -0.04em;
   font-family: var(--f-display);
   font-stretch: var(--wide);
-  font-size: clamp(min(2.125rem, 9.8cqi), 5cqi, 5rem);
+  font-size: clamp(min(2.125rem, 9.8cqi), 6.8cqi, 6rem);
   font-weight: 700;
   letter-spacing: var(--track-display);
   line-height: 0.95;
-  text-wrap: auto;
+  text-wrap: balance;
 }
 
 .services .item {
@@ -30,8 +32,17 @@
   min-width: 0;
 }
 
+/* One chip, or several where a row holds parts at different stages: each names its own product and keeps its own line style. */
 .services .status {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
   margin-bottom: var(--s-3);
+}
+
+.services .status li {
+  min-width: 0;
+  max-width: 100%;
 }
 
 .services .name {
@@ -167,7 +178,7 @@
 
 /* ------------------------------------------------------------ tablet */
 
-@media (max-width: 1099px) {
+@media (max-width: 68.6875rem) {
   .services .ledger .drawing {
     grid-column: 1 / 7;
   }
@@ -175,7 +186,7 @@
 
 /* ------------------------------------------------------------ phone: one column, the same order */
 
-@media (max-width: 719px) {
+@media (max-width: 44.9375rem) {
   .services {
     padding: var(--s-8) 0;
   }

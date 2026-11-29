@@ -19,10 +19,16 @@ import { site } from "@/content/site";
  *   2026-11-draft-2: removed the Bahasa Malaysia sentence; described the campaign details kept with an enquiry,
  *   the real life of rate-limit counts, what is required on the form, and storage outside Malaysia without
  *   saying the visitor "agrees" to it.
+ *   2026-11-draft-3: says that a record of the consent is kept (when, the wording seen, this version), retitles
+ *   "Keeping it safe" as "Security" and says who can read enquiries in our own system without implying nobody else
+ *   holds them; names the registration number and registered address once they are set in site.ts.
+ *
+ * The word "draft" comes out of the version, and this paragraph of status goes, only when a Malaysian lawyer has
+ * reviewed the notice (launch item "privacy-review" in src/content/launch.ts).
  */
 
 export const privacy = {
-  version: "2026-11-draft-2",
+  version: "2026-11-draft-3",
   lastUpdated: "29 November 2026",
 
   /** Kept with each enquiry exactly as the person saw it. */
@@ -48,6 +54,17 @@ export const privacy = {
 
 export function controllerName(): string {
   return site.legalEntity ?? `${site.name}, the operator of this site and of lawgistics.my`;
+}
+
+/**
+ * The registration number and registered address, as sentences, for the "Who we are" section. Each appears only once
+ * the owner has set it in src/content/site.ts, so nothing is ever published as a blank or a placeholder.
+ */
+export function controllerDetails(): string[] {
+  return [
+    ...(site.registrationNumber ? [`Our registration number is ${site.registrationNumber}.`] : []),
+    ...(site.registeredAddress ? [`Our registered address is ${site.registeredAddress}.`] : []),
+  ];
 }
 
 export interface NoticeSection {
@@ -80,6 +97,7 @@ export function noticeSections(): NoticeSection[] {
       heading: "Who we are",
       paragraphs: [
         `${controllerName()} ("Lawgistics", "we") runs this website and decides how the personal data collected through it is used.`,
+        ...controllerDetails(),
         `For anything about your personal data, write to ${site.privacyEmail}.`,
       ],
     },
@@ -117,6 +135,7 @@ export function noticeSections(): NoticeSection[] {
       heading: "Your consent",
       paragraphs: [
         "You give us these details voluntarily, and we ask for your consent when you send the form. Every question is required unless it says optional. The form cannot be sent without the required answers, and without your email address we cannot reply.",
+        "We keep a record that you agreed: the date and time, the wording you saw and the version of this notice.",
         "You may withdraw your consent at any time by writing to us. We will then stop using your details and delete them, unless the law requires us to keep a record.",
       ],
     },
@@ -162,9 +181,9 @@ export function noticeSections(): NoticeSection[] {
     },
     {
       id: "security",
-      heading: "Keeping it safe",
+      heading: "Security",
       paragraphs: [
-        "The form is sent to us over an encrypted connection, and enquiries are held in a database that only signed-in Lawgistics staff can read.",
+        "The form is sent to us over an encrypted connection. In our own system, enquiries can be read only by signed-in Lawgistics staff. Our hosting provider holds the database, as described under Who sees it.",
         "No way of storing information is perfectly secure, and we do not promise that ours is.",
       ],
     },

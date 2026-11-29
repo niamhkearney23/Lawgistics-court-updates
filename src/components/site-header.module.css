@@ -50,10 +50,31 @@
 .links a {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
+  min-width: 44px;
   min-height: 44px;
-  font-size: 0.9375rem;
+  font-size: var(--t-small);
   font-weight: 500;
   text-decoration: none;
+}
+
+/*
+ * The enquiry action beside Menu, for phones (header-enquiry.tsx). Shown only where the bar is wide enough, in rem, to
+ * hold the wordmark, this and Menu on one line at the reader's text size: about 18.5rem, which is a 360px phone at the
+ * default size and nothing narrower than a 390px one at 150% text. Where it does not fit, the same action is the last
+ * item in Menu. The bar is the size container (it carries lg-wrap).
+ */
+.header .bar .compact {
+  display: none;
+  flex: none;
+  padding-inline: 14px;
+  white-space: nowrap;
+}
+
+@container (min-width: 18.5rem) {
+  .header .bar .compact {
+    display: inline-flex;
+  }
 }
 
 .links a:hover {
@@ -100,6 +121,16 @@
 .menu[open] .menuToggle {
   background: var(--ink);
   color: var(--paper);
+}
+
+/* Forced colours: an open Menu is a fill and a paper-coloured label, which the browser would plate over. Draw it as a heavier border. */
+@media (forced-colors: active) {
+  .menu[open] .menuToggle {
+    padding-inline: 12.5px;
+    background: Canvas;
+    border-width: 3px;
+    color: CanvasText;
+  }
 }
 
 .menuPanel {
@@ -161,7 +192,8 @@
     display: inline-flex;
   }
 
-  .header .bar .menu {
+  .header .bar .menu,
+  .header .bar .compact {
     display: none;
   }
 }

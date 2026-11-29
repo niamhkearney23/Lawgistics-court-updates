@@ -33,9 +33,16 @@ function Area({ area }: { area: ServiceArea }) {
   return (
     <article className={cx(styles.item, styles[area.status], styles[area.id])} aria-labelledby={`service-${area.id}`}>
       <header className={styles.head}>
-        <p className={styles.status}>
-          <StatusTag status={area.status} label={area.label} />
-        </p>
+        <ul className={styles.status} aria-label="Status">
+          <li>
+            <StatusTag status={area.status} label={area.label} />
+          </li>
+          {area.also?.map((chip) => (
+            <li key={chip.label}>
+              <StatusTag status={chip.status} label={chip.label} />
+            </li>
+          ))}
+        </ul>
         <h3 className={styles.name} id={`service-${area.id}`}>
           {area.name}
         </h3>

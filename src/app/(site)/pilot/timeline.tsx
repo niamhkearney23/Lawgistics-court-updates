@@ -1,18 +1,15 @@
-import { pilotArtifacts } from "@/content/home";
 import { pilot, timeline, timelineNote } from "@/content/pilot";
 import shared from "./shared.module.css";
 import styles from "./timeline.module.css";
 
-/**
- * Which of the six things the practice keeps arrive with each of the five phases, as indexes into
- * pilotArtifacts (src/content/home.ts): the map comes out of the review, the workflow, tools and templates out
- * of set-up, the quick reference out of the training session, and the written review closes week 6.
- */
-const KEEPS_BY_PHASE: readonly (readonly number[])[] = [[0], [1, 2, 3], [4], [], [5]];
-
 const WEEKS = [1, 2, 3, 4, 5, 6];
 const CHECK_INS = [1, 2, 3, 4];
 
+/**
+ * The place for time. What is handed over, and when, is the ledger under "What you receive": the six things are not
+ * repeated here. This drawing keeps only what the ledger cannot say: how long each stretch lasts, the two moments
+ * that matter (the team goes live, the review closes the six weeks) and the four weekly check-ins.
+ */
 export function Timeline() {
   return (
     <section className={`${shared.sec} ${shared.white} ${styles.timeline}`} data-section="timeline" aria-labelledby="timeline-title">
@@ -24,10 +21,17 @@ export function Timeline() {
           <p className={shared.sub}>{pilot.durationDetail}.</p>
         </div>
 
-        <p className={styles.key}>
-          <span className={styles.keyTag} aria-hidden="true" />
-          What you keep, placed at the week it arrives
-        </p>
+        <ul className={styles.key} aria-label="Key to the drawing">
+          <li>
+            <span className={`${styles.swatch} ${styles.swatchBar}`} aria-hidden="true" />A stretch of weeks
+          </li>
+          <li>
+            <span className={`${styles.swatch} ${styles.swatchMoment}`} aria-hidden="true" />A moment
+          </li>
+          <li>
+            <span className={`${styles.swatch} ${styles.swatchCheck}`} aria-hidden="true" />A weekly check-in
+          </li>
+        </ul>
 
         <div className={styles.drawing}>
           <ol className={styles.weeks} aria-hidden="true">
@@ -42,42 +46,28 @@ export function Timeline() {
           </div>
 
           <ol className={styles.phases}>
-            {timeline.map((phase, index) => {
-              const keeps = (KEEPS_BY_PHASE[index] ?? []).flatMap((at) => {
-                const keep = pilotArtifacts[at];
-                return keep ? [keep] : [];
-              });
-              return (
-                <li key={phase.title} className={`${styles.phase} ${styles[`p${index}`]}`}>
-                  <span className={styles.shape} aria-hidden="true" />
+            {timeline.map((phase, index) => (
+              <li key={phase.title} className={`${styles.phase} ${styles[`p${index}`]}`}>
+                <div className={styles.text}>
+                  <p className={styles.when}>{phase.when}</p>
+                  <h3 className={styles.title}>{phase.title}</h3>
+                  <p className={styles.detail}>{phase.detail}</p>
+                </div>
 
-                  <div className={styles.text}>
-                    <p className={styles.when}>{phase.when}</p>
-                    <h3 className={styles.title}>{phase.title}</h3>
-                    <p className={styles.detail}>{phase.detail}</p>
-                  </div>
-
-                  {index === 3 ? (
+                {index === 3 ? (
+                  <div className={styles.route}>
+                    <span className={styles.shape} aria-hidden="true" />
                     <ul className={styles.checks} aria-label="Check-ins, one each week">
                       {CHECK_INS.map((n) => (
                         <li key={n}>Check-in</li>
                       ))}
                     </ul>
-                  ) : null}
-
-                  {keeps.length > 0 ? (
-                    <ul className={styles.keeps} aria-label="What you keep">
-                      {keeps.map((keep) => (
-                        <li key={keep.name} className={styles.keep}>
-                          <span className={styles.keepName}>{keep.name}</span>
-                          <span className={styles.keepForm}>{keep.form}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  ) : null}
-                </li>
-              );
-            })}
+                  </div>
+                ) : (
+                  <span className={styles.shape} aria-hidden="true" />
+                )}
+              </li>
+            ))}
           </ol>
         </div>
 

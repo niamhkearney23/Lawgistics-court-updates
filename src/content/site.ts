@@ -47,7 +47,9 @@ export const site = {
  * SITE_URL wins; on Netlify the platform's own URL variable is used; locally it falls back to localhost.
  */
 export function siteUrl(): string {
-  return (process.env.SITE_URL ?? process.env.URL ?? "http://localhost:3000").replace(/\/+$/, "");
+  // An empty or blank value counts as not set: new URL("") would stop the build with a message that does not say why.
+  const address = process.env.SITE_URL?.trim() || process.env.URL?.trim() || "http://localhost:3000";
+  return address.replace(/\/+$/, "");
 }
 
 export const navigation = [
@@ -56,7 +58,11 @@ export const navigation = [
   { href: "/about", label: "About" },
 ] as const;
 
-export const primaryAction = { href: "/discuss", label: "Discuss your practice" } as const;
+/**
+ * The one action the site asks for. `short` is the visible word where the full label does not fit (the phone header);
+ * it is the first word of `label`, so the accessible name stays the whole label.
+ */
+export const primaryAction = { href: "/discuss", label: "Discuss your practice", short: "Discuss" } as const;
 
 /**
  * Carried on every page. The first sentence is Lawgistics' existing public position (lawgistics.my/terms:

@@ -129,7 +129,7 @@
   line-height: 1.22;
 }
 
-/* The line: solid, because what Lawgistics provides to lawyers is available now. */
+/* The line: solid, because what Lawgistics provides to lawyers is available today. */
 .about .link {
   position: relative;
   z-index: 2;
@@ -425,7 +425,7 @@
   margin-top: var(--s-8);
 }
 
-/* The rule above each entry is the site's own key: solid is available now, dashed is a preview, dotted is planned. */
+/* The rule above each entry is the site's own key: solid is available today, dashed is a preview, dotted is planned. */
 .about .entry {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -638,6 +638,17 @@
 
   .about .contact {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  /* With a phone number the row has four entries: two by two on a tablet, one row from the desktop up. */
+  .about .contact.contactFour {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 62rem) {
+  .about .contact.contactFour {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
 

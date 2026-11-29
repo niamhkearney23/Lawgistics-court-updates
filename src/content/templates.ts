@@ -46,6 +46,8 @@ export const proposalTemplate = {
 
 Prepared for: {{name}}, {{firmName}}
 Prepared by: {{senderName}}, {{legalEntity}}
+Registration number: {{registrationNumber}}
+Registered address: {{registeredAddress}}
 Date: {{today}}
 Our reference: {{reference}}
 This proposal is open for acceptance until: [DATE]

@@ -1,0 +1,15 @@
+/*
+ * Fonts for the staff pipeline. globals.css builds --font-display and --font-body from the two next/font variables
+ * at :root, where a class on the layout's wrapper cannot reach. Both tokens are built again here, on the wrapper,
+ * with the same stacks, and the wrapper sets the text face for everything inside it. It draws no box
+ * (display: contents), so nothing about the pipeline's layout changes.
+ *
+ * This is a stylesheet and not a style attribute on purpose: the staff pages send a nonce-based Content Security
+ * Policy, which refuses inline style attributes.
+ */
+.fonts {
+  display: contents;
+  font-family: var(--font-body);
+  --font-display: var(--font-lora), Georgia, "Times New Roman", serif;
+  --font-body: var(--font-instrument), "Segoe UI", "Helvetica Neue", sans-serif;
+}

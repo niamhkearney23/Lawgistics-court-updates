@@ -63,10 +63,18 @@ export function Deliverables() {
                   </div>
 
                   <div className={styles.workCell}>
-                    <p className={styles.work}>
+                    {/* From a tablet up the words are simply there. On a phone they fold under the thing you keep, which is what the row is for. Only one of the two is ever displayed. */}
+                    <p className={`${styles.work} ${styles.workOpen}`}>
                       <span className={styles.cellLabel}>What we do: </span>
                       {item.work}
                     </p>
+                    <details className={styles.fold}>
+                      <summary className={styles.foldSummary}>
+                        <span>What we do</span>
+                        <span className={styles.sign} aria-hidden="true" />
+                      </summary>
+                      <p className={styles.work}>{item.work}</p>
+                    </details>
                   </div>
                 </li>
               );

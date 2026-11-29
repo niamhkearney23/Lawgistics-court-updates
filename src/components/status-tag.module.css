@@ -54,3 +54,13 @@
 :global(.lg-night) .planned {
   color: var(--on-night-2);
 }
+
+/*
+ * Forced colours (Windows high contrast) turn a background that is "currentColor" into the page colour, which would
+ * hollow the solid mark. The border style (solid, dashed, dotted) still carries the status, and this keeps the fill.
+ */
+@media (forced-colors: active) {
+  .now .mark {
+    background: CanvasText;
+  }
+}

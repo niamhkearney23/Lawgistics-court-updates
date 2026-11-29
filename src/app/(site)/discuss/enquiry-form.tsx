@@ -303,6 +303,11 @@ function EnquiryFields({
           </div>
         ) : null}
 
+        {/* A plain link, as in part 5: a full page load lets Back bring the form back with everything that was typed. */}
+        <p className={styles.beforeYouStart}>
+          What we keep, for how long, and how to have it deleted is in the <a href="/privacy">privacy notice</a>.
+        </p>
+
         <p className={styles.required}>Every question is required unless it says optional.</p>
 
         <Part number={1} title="About you" note="So that we know who we are replying to.">
@@ -322,6 +327,7 @@ function EnquiryFields({
             id="enquiry-firmName"
             name="firmName"
             label="Firm, or the name you plan to practise under"
+            hint='If you have not chosen a name yet, write "not decided".'
             autoComplete="organization"
             required
             maxLength={limits.firmName}
@@ -376,7 +382,7 @@ function EnquiryFields({
               What do you use day to day?<span className={styles.optional}> (optional)</span>
             </legend>
             <p className={styles.hint} id="enquiry-tools-hint">
-              Tick any that apply.
+              In your practice, or the one you plan to run. Tick any that apply.
             </p>
             <div className={`${styles.choices} ${styles.choicesTwo} ${errors.tools ? styles.choicesInvalid : ""}`}>
               {TOOL_OPTIONS.map((option, index) => (
