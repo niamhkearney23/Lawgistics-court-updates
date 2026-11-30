@@ -10,7 +10,7 @@ It sells one thing: the **Practice Operations Pilot**, a six-week, fixed-fee ser
 
 | Part | Where | Notes |
 | --- | --- | --- |
-| Public pages | `src/app/(site)` | Home, the pilot, Lawgistics OS, About, Discuss your practice, Privacy notice |
+| Public pages | `src/app/(site)` | Home, Start a practice (for lawyers about to open their own), the pilot, Lawgistics OS, About, Discuss your practice, Privacy notice |
 | Every fact and every line of the offer | `src/content` | The only place facts live. Unknown facts are `null` or empty and are never shown to the public |
 | Enquiry form | `src/app/(site)/discuss`, `src/lib/intake.ts` | The visitor is told "received" only after the row is saved |
 | Internal pipeline | `src/app/admin` | Sign-in, stages, notes, next actions, proposed values, confirmed revenue, drafts, CSV export, launch checklist |

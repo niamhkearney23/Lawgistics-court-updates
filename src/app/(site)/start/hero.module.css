@@ -1,0 +1,135 @@
+.hero {
+  padding-block: var(--s-7) var(--s-9);
+  background: var(--paper);
+}
+
+.hero .grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s-7);
+  align-items: start;
+}
+
+.hero .tag > span {
+  font-size: var(--t-mono);
+}
+
+.hero .topline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-3) var(--s-5);
+}
+
+/* Three lines at the size of a title sheet: "Starting / your own / practice." */
+.hero .title {
+  margin: var(--s-6) 0 0 -0.025em;
+  font-family: var(--f-display);
+  font-size: clamp(min(2.75rem, 13.5cqi), 8.6cqi, 7.25rem);
+  font-stretch: var(--wide);
+  font-weight: 700;
+  letter-spacing: var(--track-display);
+  line-height: 0.9;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+.hero .lede {
+  max-width: 34rem;
+  margin-top: var(--s-6);
+  font-size: var(--t-lead);
+  line-height: 1.4;
+}
+
+.hero .forYou {
+  max-width: 34rem;
+  margin-top: var(--s-6);
+  color: var(--ink-2);
+}
+
+.hero .actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-4) var(--s-6);
+  margin-top: var(--s-6);
+}
+
+.hero .hint {
+  max-width: 34rem;
+  margin-top: var(--s-3);
+  color: var(--ink-2);
+  font-size: var(--t-small);
+}
+
+/* On a tablet the plan would fill the page: keep it the size of a drawing, left on the margin. */
+.hero .figure {
+  min-width: 0;
+  max-width: 32rem;
+}
+
+/* Three facts in a ruled strip, as on a drawing's title block. */
+.hero .glance {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  margin-top: var(--s-8);
+  border-top: 2px solid var(--ink);
+}
+
+.hero .cell {
+  padding-block: var(--s-4);
+  border-bottom: 1px solid var(--ink);
+}
+
+.hero .cell dd {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-1);
+  margin: var(--s-2) 0 0;
+}
+
+.hero .value {
+  font-family: var(--f-display);
+  font-size: 1.25rem;
+  font-stretch: 112%;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  line-height: 1.25;
+}
+
+.hero .detail {
+  color: var(--ink-2);
+  font-size: var(--t-small);
+}
+
+@media (min-width: 62rem) {
+  .hero {
+    padding-block: var(--s-8) var(--s-10);
+  }
+
+  .hero .grid {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    column-gap: var(--gutter);
+  }
+
+  .hero .text {
+    grid-column: 1 / 8;
+  }
+
+  /* The plan sits level with the headline, not with the label above it. */
+  .hero .figure {
+    grid-column: 8 / 13;
+    max-width: none;
+    margin-top: var(--s-9);
+  }
+
+  .hero .glance {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    column-gap: var(--gutter);
+    border-bottom: 1px solid var(--ink);
+  }
+
+  .hero .cell {
+    border-bottom: 0;
+  }
+}

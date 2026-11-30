@@ -1,0 +1,98 @@
+.along .groups {
+  display: grid;
+  gap: var(--s-8);
+  margin-top: var(--s-8);
+}
+
+/* The line above each group is its status, drawn: solid, dashed, dotted. */
+.along .group {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s-4);
+  padding-top: var(--s-4);
+  border-top: 3px solid var(--ink);
+}
+
+.along .testing {
+  border-top-style: dashed;
+}
+
+.along .planned {
+  border-top-style: dotted;
+}
+
+.along .groupLabel {
+  align-self: start;
+  margin: 0;
+  color: var(--ink);
+}
+
+.along .rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.along .row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s-3);
+  padding-block: var(--s-5);
+  border-top: 1px solid var(--line);
+}
+
+.along .row:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.along .name {
+  margin: 0;
+  font-family: var(--f-display);
+  font-size: 1.5rem;
+  font-stretch: 112%;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+
+.along .detail {
+  max-width: 40rem;
+  margin: 0;
+}
+
+.along .meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-3) var(--s-5);
+  margin-top: var(--s-3);
+}
+
+@media (min-width: 56.25rem) {
+  .along .group {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    column-gap: var(--gutter);
+  }
+
+  .along .groupLabel {
+    grid-column: 1 / 4;
+  }
+
+  .along .rows {
+    grid-column: 4 / 13;
+  }
+
+  .along .row {
+    grid-template-columns: repeat(9, minmax(0, 1fr));
+    column-gap: var(--gutter);
+  }
+
+  .along .name {
+    grid-column: 1 / 4;
+  }
+
+  .along .body {
+    grid-column: 4 / 10;
+  }
+}

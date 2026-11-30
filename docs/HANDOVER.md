@@ -106,6 +106,7 @@ These were left unconnected on purpose, because they need accounts or decisions 
 
 - The offer: `src/content/pilot.ts`. The offer page and the proposal draft both read it.
 - The home page's own words (the plan of a practice, the problem section, service areas, the illustration of the software's workflow): `src/content/home.ts`. A content test keeps its pilot facts aligned with `pilot.ts`.
+- The page for lawyers about to open their own practice (`/start`): `src/content/start.ts`. It is built from `pilot.ts` and `proof.ts`, and a content test fails if any "what you keep" line stops matching the offer, or if a product is shown with a status other than the one About gives it.
 - The launch checklist and what is still unconfirmed: `src/content/launch.ts`, shown at `/admin/launch`. After a change run `npm run launch:doc` to refresh `docs/LAUNCH.md`; a test fails if the two disagree.
 - The draft templates: `src/content/templates.ts`.
 - Contact details, the reply promise, registered business details: `src/content/site.ts`.

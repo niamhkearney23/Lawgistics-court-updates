@@ -1,0 +1,61 @@
+.stops .layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s-8);
+}
+
+.stops .yours {
+  max-width: 32rem;
+  margin-top: var(--s-6);
+  font-size: var(--t-lead);
+  line-height: 1.4;
+}
+
+.stops .note {
+  max-width: 32rem;
+  margin-top: var(--s-4);
+  color: var(--ink-2);
+}
+
+.stops .items {
+  margin: var(--s-4) 0 0;
+  padding: 0;
+  border-top: 2px solid var(--ink);
+  list-style: none;
+}
+
+.stops .items li {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s-4);
+  padding-block: var(--s-4);
+  border-bottom: 1px solid var(--ink);
+  font-size: 1.125rem;
+  line-height: 1.4;
+}
+
+/* A short length of wall, drawn thick: this is as far as the pilot goes. */
+.stops .wall {
+  flex: none;
+  width: 6px;
+  align-self: stretch;
+  min-height: 1.5em;
+  background: var(--ink);
+}
+
+@media (min-width: 56.25rem) {
+  .stops .layout {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    column-gap: var(--gutter);
+    align-items: start;
+  }
+
+  .stops .lead {
+    grid-column: 1 / 6;
+  }
+
+  .stops .list {
+    grid-column: 7 / 13;
+    padding-top: var(--s-4);
+  }
+}

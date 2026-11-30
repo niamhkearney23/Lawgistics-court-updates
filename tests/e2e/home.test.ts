@@ -185,7 +185,7 @@ describe("status chips", () => {
 
 describe("the page edges", () => {
   it("has no element wider than the screen on a phone, even where the page would clip it", async () => {
-    for (const path of ["/", "/pilot", "/os", "/about", "/discuss", "/privacy", "/discuss/received?ref=LG-ZZZZZZ", "/no-such-page"]) {
+    for (const path of ["/", "/start", "/pilot", "/os", "/about", "/discuss", "/privacy", "/discuss/received?ref=LG-ZZZZZZ", "/no-such-page"]) {
       const { context, page } = await openPage({ mobile: true });
       await page.goto(path, { waitUntil: "networkidle" });
       const wide = await page.evaluate(() => [...document.querySelectorAll("main *")].filter((el) => {
@@ -208,7 +208,7 @@ describe("metadata", () => {
     expect(await page.locator('meta[name="robots"]').evaluateAll((m) => m.map((x) => x.getAttribute("content")))).toEqual(["noindex"]);
     await page.goto("/discuss/received?ref=LG-ZZZZZZ");
     expect(await page.locator('meta[name="robots"]').getAttribute("content")).toBe("noindex, nofollow");
-    for (const p of ["/", "/pilot", "/os", "/about", "/discuss", "/privacy"]) {
+    for (const p of ["/", "/start", "/pilot", "/os", "/about", "/discuss", "/privacy"]) {
       await page.goto(p);
       expect(await page.locator('link[rel="canonical"]').count(), `${p} canonical`).toBe(1);
       expect(await page.locator('link[rel="canonical"]').getAttribute("href")).toMatch(new RegExp(`^https?://[^/]+${p === "/" ? "/?$" : p + "$"}`));
@@ -218,7 +218,7 @@ describe("metadata", () => {
 });
 
 describe("the release gate", () => {
-  const PAGES = ["/", "/pilot", "/os", "/about", "/discuss", "/privacy"];
+  const PAGES = ["/", "/start", "/pilot", "/os", "/about", "/discuss", "/privacy"];
   it("keeps robots.txt and every public page's robots tag in agreement, with one tag per page", async () => {
     // While a blocking launch item is open (src/content/launch.ts) the whole site disallows crawling and every page
     // asks not to be indexed. Once none is open both flip together. Either way the pipeline and the confirmation
@@ -240,7 +240,7 @@ describe("the release gate", () => {
 });
 
 describe("sharing and fonts", () => {
-  const PAGES = ["/", "/pilot", "/os", "/about", "/discuss", "/privacy"];
+  const PAGES = ["/", "/start", "/pilot", "/os", "/about", "/discuss", "/privacy"];
   it("gives every public page a 1200 by 630 share image with a description, and the image is served", async () => {
     const { context, page } = await openPage();
     for (const path of PAGES) {

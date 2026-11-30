@@ -6,7 +6,7 @@ import { BASE, closeBrowser, getBrowser } from "./helpers";
  * text, forced colours (Windows high contrast) and the phone menu. Added after the four-lens review.
  */
 
-const PAGES = ["/", "/pilot", "/os", "/about", "/discuss", "/privacy"];
+const PAGES = ["/", "/start", "/pilot", "/os", "/about", "/discuss", "/privacy"];
 
 afterAll(async () => {
   await closeBrowser();
@@ -48,6 +48,8 @@ describe("keyboard focus under the sticky header (WCAG 2.4.11)", () => {
   // margin on the control it lands underneath. Forward movement puts it at the bottom edge and never fails.
   const WALKS: Array<{ path: string; width: number; height: number }> = [
     { path: "/privacy", width: 390, height: 844 },
+    { path: "/start", width: 390, height: 844 },
+    { path: "/start", width: 1280, height: 720 },
     { path: "/pilot", width: 1280, height: 900 },
     { path: "/", width: 1280, height: 720 },
     { path: "/discuss", width: 390, height: 600 },

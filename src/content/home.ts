@@ -228,7 +228,7 @@ export const serviceAreas: readonly ServiceArea[] = [
     label: "Available today",
     line: "Open with your first workflow already in place.",
     detail: "We design your enquiry-to-matter workflow and set it up before your first client. It covers that workflow and nothing else about opening a firm.",
-    link: { label: "The pilot, for a new practice", href: "/pilot" },
+    link: { label: "For a new practice", href: "/start" },
   },
   {
     id: "improving",

@@ -1,0 +1,191 @@
+.opening {
+  --door: 88px;
+  --bar: 28px;
+  /* Desktop: the run of wall above the doorway. */
+  --run: 64px;
+}
+
+.opening .plan {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  margin-top: var(--s-8);
+}
+
+/* Each side of the wall. On a phone the route runs down the left edge; from 56rem it runs across. */
+.opening .leg {
+  position: relative;
+  padding: var(--s-5) 0 var(--s-6) var(--s-6);
+  border-left: 4px solid var(--ink);
+}
+
+/* The route starts at a ring and ends at a filled station. */
+.opening .before::before,
+.opening .after::after {
+  content: "";
+  position: absolute;
+  left: -11px;
+  width: 18px;
+  height: 18px;
+  border: 3px solid var(--ink);
+  border-radius: 50%;
+}
+
+.opening .before::before {
+  top: 0;
+  background: var(--paper-3);
+}
+
+.opening .after::after {
+  bottom: 0;
+  background: var(--ink);
+}
+
+.opening .label {
+  margin: 0;
+}
+
+.opening .length {
+  margin: var(--s-1) 0 0;
+  font-family: var(--f-display);
+  font-size: clamp(min(1.75rem, 9cqi), 4.2cqi, 3.5rem);
+  font-stretch: var(--wide);
+  font-weight: 700;
+  letter-spacing: var(--track-display);
+  line-height: 1;
+}
+
+.opening .lines {
+  display: grid;
+  gap: var(--s-4);
+  margin: var(--s-5) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.opening .lines li {
+  max-width: 34rem;
+  padding-top: var(--s-3);
+  border-top: 1px solid var(--ink);
+  line-height: 1.45;
+}
+
+/* The wall, laid across the page between the two sides, with a doorway at its left end. The route passes through it. */
+.opening .wall {
+  position: relative;
+  height: var(--bar);
+  border-left: 4px solid var(--ink);
+  background: linear-gradient(var(--ink), var(--ink)) no-repeat;
+  background-position: var(--door) 0;
+  background-size: calc(100% - var(--door)) 100%;
+}
+
+/* The door, swung into the room: its leaf, and the arc it sweeps. */
+.opening .wall::before {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: 0;
+  width: var(--door);
+  height: var(--door);
+  border-right: 2px solid var(--ink);
+  border-bottom: 1.5px solid var(--ink);
+  border-left: 1.5px solid var(--ink);
+  border-bottom-left-radius: 100%;
+  pointer-events: none;
+}
+
+.opening .door {
+  position: absolute;
+  top: 0;
+  left: calc(var(--door) + var(--s-4));
+  display: flex;
+  align-items: center;
+  height: 100%;
+  color: var(--paper-3);
+  font-family: var(--f-mono);
+  font-size: var(--t-mono);
+  letter-spacing: var(--track-mono);
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.opening .after {
+  padding-top: var(--door);
+}
+
+.opening .note {
+  max-width: 42rem;
+  margin-top: var(--s-7);
+  color: var(--ink-2);
+}
+
+@media (min-width: 56.25rem) {
+  .opening .plan {
+    grid-template-columns: minmax(0, 1fr) var(--bar) minmax(0, 1fr);
+    column-gap: 0;
+  }
+
+  /* The route, straight across the page and through the doorway at the top of the wall. */
+  .opening .plan::before {
+    content: "";
+    position: absolute;
+    top: calc(var(--run) + var(--door) / 2 - 2px);
+    right: 0;
+    left: 0;
+    border-top: 4px solid var(--ink);
+  }
+
+  .opening .leg {
+    padding: calc(var(--run) + var(--door) + var(--s-5)) var(--s-7) var(--s-4) 0;
+    border-left: 0;
+  }
+
+  .opening .after {
+    padding-right: 0;
+    padding-left: var(--s-7);
+  }
+
+  .opening .before::before {
+    top: calc(var(--run) + var(--door) / 2 - 7px);
+    left: 0;
+  }
+
+  .opening .after::after {
+    top: calc(var(--run) + var(--door) / 2 - 7px);
+    right: 0;
+    bottom: auto;
+    left: auto;
+  }
+
+  /* The wall stands upright: a run above the doorway, the doorway, and the rest below it. */
+  .opening .wall {
+    height: auto;
+    border-left: 0;
+    background:
+      linear-gradient(var(--ink), var(--ink)) 0 0 / 100% var(--run) no-repeat,
+      linear-gradient(var(--ink), var(--ink)) 0 calc(var(--run) + var(--door)) / 100% calc(100% - var(--run) - var(--door)) no-repeat;
+  }
+
+  /* Open into the left side: the leaf lies along the top of the doorway and the arc sweeps down to the wall. */
+  .opening .wall::before {
+    top: var(--run);
+    right: 100%;
+    left: auto;
+    border: 0;
+    border-top: 2px solid var(--ink);
+    border-bottom: 1.5px solid var(--ink);
+    border-left: 1.5px solid var(--ink);
+    border-bottom-left-radius: 100%;
+  }
+
+  .opening .door {
+    top: calc(var(--run) + var(--door) + var(--s-4));
+    left: 0;
+    width: 100%;
+    height: auto;
+    writing-mode: vertical-rl;
+    justify-content: flex-start;
+    text-align: left;
+  }
+}

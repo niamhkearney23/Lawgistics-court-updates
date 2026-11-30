@@ -24,6 +24,8 @@ import { controllerDetails, noticeSections, privacy } from "@/content/privacy";
 import * as proofContent from "@/content/proof";
 import { about, activities, enquiryReader, otherServices, people, testimonials, type Person } from "@/content/proof";
 import { site, standingDisclaimer } from "@/content/site";
+import * as startContent from "@/content/start";
+import { alongside, faqQuestions, opening, pathSteps, pilotWords, stops } from "@/content/start";
 import * as templatesContent from "@/content/templates";
 import { followUpTemplate, proposalTemplate } from "@/content/templates";
 import { buildDraft, openItems } from "@/lib/drafts";
@@ -63,6 +65,7 @@ const publicCopy: string[] = [
   ...Object.values(feeStatement),
   whereYouAre,
   ...Object.values(about),
+  ...stringsIn(startContent),
 ];
 
 /**
@@ -397,7 +400,7 @@ describe("home page copy", () => {
       home.pilotHome.more,
       home.osDemo.more,
     ];
-    for (const link of links) expect(link.href, link.label).toMatch(/^(\/(pilot|os|about|discuss|privacy)|https:\/\/lawgistics\.my\/[a-z-]+)$/);
+    for (const link of links) expect(link.href, link.label).toMatch(/^(\/(start|pilot|os|about|discuss|privacy)|https:\/\/lawgistics\.my\/[a-z-]+)$/);
   });
 });
 
@@ -410,6 +413,7 @@ describe("the pilot and Lawgistics OS stay separate, in every source of public c
     "os.ts": stringsIn(osContent),
     "proof.ts": stringsIn(proofContent),
     "templates.ts": stringsIn(templatesContent),
+    "start.ts": stringsIn(startContent),
   };
 
   it("never says the pilot prepares for, leads to or is the same ground as the software, or invites interest in it", () => {
@@ -440,6 +444,63 @@ describe("the pilot and Lawgistics OS stay separate, in every source of public c
     // The full name, so a visitor cannot take "the pilot" for a pilot of the software.
     if (testimonials.length === 0) expect(about.noTestimonialsYet).toMatch(/^No firm has completed the Practice Operations Pilot yet\b/);
     expect(about.noShare).not.toMatch(/we are paid/i);
+  });
+});
+
+describe("the page for a new practice (/start) says only what the offer says", () => {
+  it("quotes every 'what you keep' line from the offer's own deliverables and responsibilities", () => {
+    expect(pathSteps.length).toBe(5);
+    for (const step of pathSteps) {
+      expect(step.quotes.length, step.id).toBeGreaterThan(0);
+      for (const quote of step.quotes) expect(pilotWords, `${step.id}: "${quote}" is not in pilot.ts`).toContain(quote.toLowerCase());
+    }
+  });
+
+  it("describes who the page is for in the offer's own words, about them and not to them", () => {
+    expect(startContent.start.forYou).toMatch(/^This is for lawyers who are leaving a firm in the next six months and want intake and file opening settled/);
+    const customer = customers.find((item) => item.id === "setting-up");
+    expect(customer?.detail).toContain("leaving a firm in the next six months");
+  });
+
+  it("puts a question to the lawyer at every step, and never a claim", () => {
+    for (const step of pathSteps) expect(step.question, step.id).toMatch(/\?$/);
+  });
+
+  it("lists only exclusions the offer already lists, and the lawyer's own duties word for word", () => {
+    for (const item of stops.items) expect(outOfScope as readonly string[], item).toContain(item);
+    expect(responsibilities as readonly string[]).toContain(stops.yours);
+    expect(stops.items.join(" ")).toMatch(/Legal advice/);
+    expect(stops.items.join(" ")).toMatch(/Lawgistics OS, which is not yet available to firms/);
+  });
+
+  it("gives each product the status, label and caveat About gives it, and never shows the software as available", () => {
+    const rows = alongside.groups.flatMap((group) => group.rows);
+    for (const row of rows) {
+      const product = otherServices.find((service) => service.name === row.name);
+      if (!product) continue;
+      expect(row.status, row.name).toBe(product.status);
+      expect(row.label, row.name).toBe(product.label);
+      expect(row.detail, row.name).toBe(product.detail);
+    }
+    const software = rows.find((row) => row.name === "Lawgistics OS");
+    expect(software?.status).toBe("testing");
+    expect(software?.detail).toMatch(/not yet available to firms/i);
+    expect(software?.detail).not.toMatch(/^No\b/);
+    const support = rows.find((row) => row.name === "Monthly support");
+    expect(support?.status).toBe("planned");
+    expect(support?.detail).toMatch(/Quoted separately/);
+    // The group a row sits in is the group's status: nothing in development is listed as available.
+    for (const group of alongside.groups) for (const row of group.rows) expect(row.status, `${group.id}: ${row.name}`).toBe(group.status);
+  });
+
+  it("takes its questions and its timing sentence from the offer's own FAQ", () => {
+    for (const question of faqQuestions) expect(faqs.map((faq) => faq.question), question).toContain(question);
+    expect(faqs.find((faq) => faq.question.startsWith("We are not open yet"))?.answer.join(" ")).toContain(opening.note);
+  });
+
+  it("makes no claim about registering a firm, practising certificates, trust accounts, indemnity or Bar Council rules", () => {
+    const ours = stringsIn([startContent.start, pathSteps.map((step) => [step.step, step.question, step.keep]), opening, alongside]);
+    for (const line of ours) expect(line, line).not.toMatch(/practising certificate|trust account|register (?:a|your|the) (?:firm|practice)|indemnity|bar council|legal profession act|guarantee/i);
   });
 });
 

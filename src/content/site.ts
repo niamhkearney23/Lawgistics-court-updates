@@ -53,6 +53,7 @@ export function siteUrl(): string {
 }
 
 export const navigation = [
+  { href: "/start", label: "Start a practice" },
   { href: "/pilot", label: "The pilot" },
   { href: "/os", label: "Lawgistics OS" },
   { href: "/about", label: "About" },

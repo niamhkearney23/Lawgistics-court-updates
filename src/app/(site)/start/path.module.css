@@ -1,0 +1,132 @@
+.path .head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s-5);
+}
+
+.path .intro {
+  max-width: 36rem;
+  color: var(--ink-2);
+  font-size: var(--t-lead);
+  line-height: 1.4;
+}
+
+/* The column headings. Only where the three columns are. */
+.path .columns {
+  display: none;
+}
+
+/* The route: a heavy line down the left, with a station ring at each step. */
+.path .steps {
+  position: relative;
+  margin: var(--s-8) 0 0;
+  padding: 0 0 0 var(--s-6);
+  border-left: 4px solid var(--ink);
+  list-style: none;
+}
+
+.path .step {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s-3);
+  padding-block: var(--s-6);
+  border-top: 1px solid var(--ink);
+}
+
+.path .step:first-child {
+  border-top: 2px solid var(--ink);
+}
+
+.path .step:last-child {
+  padding-bottom: 0;
+}
+
+.path .station {
+  position: absolute;
+  top: var(--s-6);
+  left: calc(-1 * var(--s-6) - 11px);
+  width: 18px;
+  height: 18px;
+  border: 3px solid var(--ink);
+  border-radius: 50%;
+  background: var(--white);
+}
+
+.path .name {
+  margin: 0;
+  font-family: var(--f-display);
+  font-size: 1.5rem;
+  font-stretch: 112%;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+
+.path .question,
+.path .keep {
+  margin: 0;
+}
+
+.path .question {
+  font-size: 1.125rem;
+  line-height: 1.4;
+}
+
+.path .keep {
+  color: var(--ink-2);
+}
+
+/* The small label above each cell: needed when the cells are stacked, spoken but not seen when they are in columns. */
+.path .mini {
+  display: block;
+  margin-bottom: var(--s-1);
+  color: var(--ink-3);
+}
+
+@media (min-width: 56.25rem) {
+  .path .head {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    column-gap: var(--gutter);
+    align-items: end;
+  }
+
+  .path .head > h2 {
+    grid-column: 1 / 8;
+  }
+
+  .path .intro {
+    grid-column: 8 / 13;
+  }
+
+  .path .columns,
+  .path .step {
+    display: grid;
+    grid-template-columns: minmax(0, 4fr) minmax(0, 5fr) minmax(0, 4fr);
+    column-gap: var(--gutter);
+  }
+
+  .path .columns {
+    margin: var(--s-8) 0 var(--s-3);
+    padding-left: calc(var(--s-6) + 4px);
+    color: var(--ink-3);
+  }
+
+  .path .steps {
+    margin-top: 0;
+  }
+
+  .path .step {
+    align-items: start;
+  }
+
+  .path .mini {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}

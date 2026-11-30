@@ -1,7 +1,7 @@
 import { afterAll, describe, expect, it } from "vitest";
 import { BASE, closeBrowser, horizontalOverflow, openPage, redColours, renderedText } from "./helpers";
 
-const PUBLIC_PAGES = ["/", "/pilot", "/os", "/about", "/discuss", "/privacy"];
+const PUBLIC_PAGES = ["/", "/start", "/pilot", "/os", "/about", "/discuss", "/privacy"];
 
 afterAll(async () => {
   await closeBrowser();
@@ -102,6 +102,24 @@ describe("public pages", () => {
     await context.close();
   });
 
+  it("puts the five decisions on /start in an ordered list, names the status of everything alongside, and ends at the enquiry form", async () => {
+    const { context, page } = await openPage();
+    await page.goto("/start");
+    expect(await page.locator("h1").innerText()).toBe("Starting your own practice.");
+    expect(await page.locator('[data-section="path"] ol > li').count(), "the five decisions").toBe(5);
+    // Everything shown alongside the pilot carries its status in words, and the software is never called available.
+    const chips = await page.locator('[data-section="alongside"] li').evaluateAll((rows) => rows.map((row) => row.textContent ?? ""));
+    expect(chips.length).toBe(5);
+    const software = chips.find((text) => text.includes("Lawgistics OS")) ?? "";
+    expect(software).toMatch(/in development/i);
+    expect(software).toMatch(/not yet available to firms/i);
+    expect(software).not.toMatch(/available today/i);
+    const actions = await page.locator("main [data-cta]").evaluateAll((links) => links.map((link) => link.getAttribute("href")));
+    expect(actions.length).toBeGreaterThan(1);
+    expect(new Set(actions)).toEqual(new Set(["/discuss"]));
+    await context.close();
+  });
+
   it("show the Lawgistics logo in the header and footer, and keep the software's 'OS' out of the company's own logo", async () => {
     const { context, page } = await openPage();
     for (const path of PUBLIC_PAGES) {
@@ -161,7 +179,7 @@ describe("public pages", () => {
 
   it("offer one enquiry action, and it leads to the form", async () => {
     const { context, page } = await openPage();
-    for (const path of ["/", "/pilot", "/os", "/about"]) {
+    for (const path of ["/", "/start", "/pilot", "/os", "/about"]) {
       await page.goto(path);
       const calls = await page.locator("main [data-cta]").evaluateAll((links) => links.map((link) => link.getAttribute("href")));
       expect(calls.length, `${path} has no call to action in the page body`).toBeGreaterThan(0);
@@ -210,7 +228,7 @@ describe("public pages", () => {
     const robots = await (await fetch(`${BASE}/robots.txt`)).text();
     expect(robots).toMatch(/Disallow: \/admin/);
     const sitemap = await (await fetch(`${BASE}/sitemap.xml`)).text();
-    for (const path of ["/pilot", "/os", "/about", "/discuss"]) expect(sitemap).toContain(`${BASE}${path}`);
+    for (const path of ["/start", "/pilot", "/os", "/about", "/discuss"]) expect(sitemap).toContain(`${BASE}${path}`);
     expect(sitemap).not.toContain("/admin");
   });
 });
