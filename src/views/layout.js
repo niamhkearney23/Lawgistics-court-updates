@@ -10,12 +10,9 @@ export const QUESTION = 'What happened in court, and why it might matter to you.
 export const PROMISE = 'Selected Malaysian legal developments, explained simply.';
 export const NEWSLETTER_NAME = 'The Lawgistics Brief';
 
-/**
- * The Lawgistics family lockup: the L of five blocks, Lawgistics in Plus Jakarta Sans ExtraBold,
- * and Malaysia in the regular weight, as on the Lawgistics OS brand sheet. Built by scripts/brand.
- */
+/** The wordmark: the name in Libre Caslon Display, a black square, and the country in tracked capitals. */
 export function wordmark({ small = false, tag = 'a' } = {}) {
-  const inner = html`<img class="wordmark__img" src="/assets/img/brand/lockup-light.svg" alt="Lawgistics Malaysia" width="1081" height="145">`;
+  const inner = html`<span class="wordmark__name">Lawgistics</span><span class="wordmark__sq" aria-hidden="true"></span><span class="wordmark__country">Malaysia</span>`;
   return tag === 'a' ? html`<a class="wordmark${small ? ' wordmark--sm' : ''}" href="/" aria-label="Lawgistics Malaysia, front page">${inner}</a>` : html`<span class="wordmark${small ? ' wordmark--sm' : ''}">${inner}</span>`;
 }
 
@@ -69,7 +66,6 @@ ${og.section ? html`<meta property="article:section" content="${og.section}">` :
 <meta name="twitter:image" content="${image}">
 <link rel="alternate" type="application/rss+xml" title="${SITE_NAME} Malaysia" href="/feed.xml">
 <link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="/assets/img/brand/apple-touch-icon.png">
 <link rel="preload" href="/assets/fonts/LibreCaslonDisplay.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/fonts/HankenGrotesk.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/css/site.css">
