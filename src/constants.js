@@ -5,12 +5,12 @@
 export const lookup = (o) => Object.freeze(Object.assign(Object.create(null), o));
 
 export const TOPICS = [
-  { slug: 'work', name: 'Work', blurb: 'Pay, dismissal, contracts and conditions at work.' },
-  { slug: 'renting-property', name: 'Renting & property', word: 'Property', blurb: 'Tenancies, home purchases, developers and neighbours.' },
-  { slug: 'consumers', name: 'Consumers', blurb: 'Refunds, faulty goods, services and unfair terms.' },
-  { slug: 'scams', name: 'Scams', blurb: 'Fraud, mule accounts and getting money back.' },
-  { slug: 'family', name: 'Family', blurb: 'Marriage, divorce, children and inheritance.' },
-  { slug: 'business', name: 'Business', blurb: 'Small business contracts, debts and disputes.' },
+  { slug: 'work', name: 'Work', seo: 'Employment law cases in Malaysia', blurb: 'Pay, dismissal, contracts and conditions at work.' },
+  { slug: 'renting-property', name: 'Renting & property', word: 'Property', seo: 'Tenancy and property cases in Malaysia', blurb: 'Tenancies, home purchases, developers and neighbours.' },
+  { slug: 'consumers', name: 'Consumers', seo: 'Consumer rights cases in Malaysia', blurb: 'Refunds, faulty goods, services and unfair terms.' },
+  { slug: 'scams', name: 'Scams', seo: 'Scam and fraud cases in Malaysia', blurb: 'Fraud, mule accounts and getting money back.' },
+  { slug: 'family', name: 'Family', seo: 'Family law cases in Malaysia', blurb: 'Marriage, divorce, children and inheritance.' },
+  { slug: 'business', name: 'Business', seo: 'Small business dispute cases in Malaysia', blurb: 'Small business contracts, debts and disputes.' },
 ];
 export const TOPIC_BY_SLUG = lookup(Object.fromEntries(TOPICS.map((t) => [t.slug, t])));
 

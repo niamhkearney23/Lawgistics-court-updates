@@ -25,6 +25,25 @@ const isCtdt = (a) => a.kind === 'explainer';
 const courtLine = (a) => [a.court, a.court_place].filter(Boolean).join(', ');
 const two = (n) => String(n).padStart(2, '0');
 
+/* ---------- structured data ---------- */
+
+const ORG_ID = () => `${config.siteUrl}/#organization`;
+/** The publisher, described once on the home page and referred to by its @id elsewhere. */
+const organization = () => ({
+  '@type': 'Organization',
+  '@id': ORG_ID(),
+  name: `${SITE_NAME} Malaysia`,
+  url: config.siteUrl,
+  logo: { '@type': 'ImageObject', url: `${config.siteUrl}/assets/img/logo.png`, width: 512, height: 512 },
+});
+const publisherRef = () => ({ '@type': 'Organization', '@id': ORG_ID(), name: `${SITE_NAME} Malaysia`, url: config.siteUrl, logo: { '@type': 'ImageObject', url: `${config.siteUrl}/assets/img/logo.png` } });
+/** A breadcrumb trail from [name, path] pairs; the last item is the page itself. */
+const breadcrumbs = (trail) => ({
+  '@type': 'BreadcrumbList',
+  itemListElement: trail.map(([name, p], i) => ({ '@type': 'ListItem', position: i + 1, name, item: config.siteUrl + p })),
+});
+const ONLINE = /online|zoom|teams|webinar|virtual|google meet/i;
+
 /** Reading time from the article's own text, at about 220 words a minute. */
 export function readingTime(a) {
   const words = plainText([a.dek, a.what_happened, a.decision, a.record, a.why_it_matters, a.limits].join(' ')).split(/\s+/).filter(Boolean).length;
@@ -329,7 +348,13 @@ function deskIndex(topics) {
 }
 
 export function homePage({ lead: leadStory, brief = [], explainers = [], edit = [], editStats = {}, topics = [], topicCounts = {}, recent = [] }) {
-  const ld = { '@context': 'https://schema.org', '@type': 'WebSite', name: `${SITE_NAME} Malaysia`, url: config.siteUrl, description: `${TAGLINE} ${STANDING_NOTE}`, inLanguage: 'en-MY' };
+  const ld = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      { '@type': 'WebSite', '@id': `${config.siteUrl}/#website`, name: `${SITE_NAME} Malaysia`, url: config.siteUrl, description: `${TAGLINE} ${STANDING_NOTE}`, inLanguage: 'en-MY', publisher: { '@id': ORG_ID() } },
+      organization(),
+    ],
+  };
   if (!leadStory) {
     return layout({
       path: '/',
@@ -366,7 +391,7 @@ function indexRow(a, n) {
     <div class="ix__text">
       ${marker(a)}
       ${a.hook ? html`<p class="ix__hook">${a.hook}</p>` : ''}
-      <h3 class="ix__title"><a href="${articleUrl(a)}">${a.title}</a></h3>
+      <h2 class="ix__title"><a href="${articleUrl(a)}">${a.title}</a></h2>
       <p class="ix__dek">${a.dek}</p>
       ${metaLine(a)}
     </div>
@@ -382,7 +407,7 @@ function pager(path, page, hasMore) {
   </nav>`;
 }
 
-export function listingPage({ path, title, intro, articles, page = 1, hasMore = false, explainer = false, topic = '' }) {
+export function listingPage({ path, title, seoTitle = '', description = '', intro, articles, page = 1, hasMore = false, explainer = false, topic = '' }) {
   let head;
   if (explainer) {
     head = html`<header class="ph-head ph-head--ctdt">
@@ -419,10 +444,34 @@ export function listingPage({ path, title, intro, articles, page = 1, hasMore = 
   } else {
     body = html`<ol class="wrap ix-list">${articles.map((a, i) => indexRow(a, i + 1 + (page - 1) * 12))}</ol>`;
   }
+  // Later pages are their own pages: they get their own address and title, so search engines still find older stories.
+  const canonical = page > 1 ? `${path}?page=${page}` : path;
+  const pageTitle = (seoTitle || title) + (page > 1 ? ` (page ${page})` : '');
+  const ld = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'CollectionPage',
+        name: seoTitle || title,
+        description: description || intro,
+        url: config.siteUrl + canonical,
+        inLanguage: 'en-MY',
+        isPartOf: { '@type': 'WebSite', '@id': `${config.siteUrl}/#website`, url: config.siteUrl },
+        publisher: { '@id': ORG_ID() },
+        mainEntity: {
+          '@type': 'ItemList',
+          itemListElement: articles.map((a, i) => ({ '@type': 'ListItem', position: i + 1 + (page - 1) * 12, url: config.siteUrl + articleUrl(a), name: a.title })),
+        },
+      },
+      breadcrumbs([['Home', '/'], [title, path]]),
+    ],
+  };
   return layout({
     path,
-    title,
-    description: intro,
+    canonical,
+    title: pageTitle,
+    description: description || intro,
+    ld,
     body: html`${head}${body}${pager(path, page, hasMore)}${newsletterFeature({ src: path, idPrefix: 'list' })}`,
   });
 }
@@ -662,6 +711,8 @@ export function articlePage({ article: a, sources, revisions, related, preview =
       ? null
       : {
           '@context': 'https://schema.org',
+          '@graph': [
+            {
           '@type': ctdt ? 'Article' : 'NewsArticle',
           headline: a.title,
           description,
@@ -672,8 +723,16 @@ export function articlePage({ article: a, sources, revisions, related, preview =
           mainEntityOfPage: config.siteUrl + path,
           image: a.image_path ? [config.siteUrl + a.image_path] : undefined,
           author: a.author ? { '@type': 'Person', name: a.author } : { '@type': 'Organization', name: SITE_NAME },
-          publisher: { '@type': 'Organization', name: `${SITE_NAME} Malaysia`, url: config.siteUrl },
+          publisher: publisherRef(),
           isAccessibleForFree: true,
+            },
+            breadcrumbs([
+              ['Home', '/'],
+              ctdt ? ['Can they do that?', '/can-they-do-that'] : ['The Daily Brief', '/explained'],
+              ...(t ? [[t.name, `/topics/${t.slug}`]] : []),
+              [a.title, path],
+            ]),
+          ],
         },
   });
 }
@@ -847,12 +906,47 @@ export function workshopsPage({ workshops, values, problems }) {
   });
 }
 
+/** Event data, only for a confirmed workshop: every detail in it has been checked by the publisher. */
+function workshopEvent(w, seatsLeft) {
+  const url = `${config.siteUrl}/workshops/${w.slug}`;
+  const online = ONLINE.test(`${w.delivery} ${w.delivery_details}`);
+  const start = new Date(w.starts_at);
+  if (Number.isNaN(start.getTime())) return null;
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'EducationEvent',
+    name: w.title,
+    description: w.summary,
+    url,
+    startDate: start.toISOString(),
+    endDate: w.duration_minutes ? new Date(start.getTime() + Number(w.duration_minutes) * 60000).toISOString() : undefined,
+    eventStatus: 'https://schema.org/EventScheduled',
+    eventAttendanceMode: online ? 'https://schema.org/OnlineEventAttendanceMode' : 'https://schema.org/OfflineEventAttendanceMode',
+    location: online
+      ? { '@type': 'VirtualLocation', url }
+      : { '@type': 'Place', name: w.delivery_details, address: { '@type': 'PostalAddress', streetAddress: w.delivery_details, addressCountry: 'MY' } },
+    inLanguage: 'en-MY',
+    isAccessibleForFree: Number(w.price_cents) === 0,
+    maximumAttendeeCapacity: w.capacity ? Number(w.capacity) : undefined,
+    performer: w.presenter ? { '@type': 'Person', name: w.presenter } : undefined,
+    organizer: publisherRef(),
+    offers: {
+      '@type': 'Offer',
+      url,
+      price: (Number(w.price_cents) / 100).toFixed(2),
+      priceCurrency: 'MYR',
+      availability: seatsLeft > 0 ? 'https://schema.org/InStock' : 'https://schema.org/SoldOut',
+    },
+  };
+}
+
 export function workshopPage({ workshop: w, seatsLeft, values = {}, problems = [] }) {
   const confirmed = w.status === 'confirmed';
   return layout({
     path: `/workshops/${w.slug}`,
     title: w.title,
     description: w.summary,
+    ld: confirmed ? workshopEvent(w, seatsLeft) : null,
     body: html`${pageHead({ label: 'Workshop', title: w.title, intro: w.summary })}
       ${confirmed
         ? html`${row({ label: 'Details', heading: 'What it covers', id: 'wk-scope', body: html`${workshopFacts(w)}<div class="prose">${raw(renderText(w.scope))}${w.description ? raw(renderText(w.description)) : ''}</div><p class="hint">Workshops give general information and education. They are not legal advice on your situation.</p>` })}

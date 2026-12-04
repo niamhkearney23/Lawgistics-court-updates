@@ -87,18 +87,18 @@ export function registerPublic(router) {
 
   router.get('/for-lawyers', () => page(view.forLawyersPage({ edit: courtEdit(3), stats: libraryStats(), values: {}, settings: repo.allSettings() }), { track: true }));
 
-  const listing = (kind, path, title, intro, eyebrow) => (ctx) => {
+  const listing = (kind, path, title, intro, eyebrow, seoTitle) => (ctx) => {
     const n = Math.max(1, Number(ctx.query.get('page')) || 1);
     const rows = repo.publicArticles({ kind, limit: PER_PAGE + 1, offset: (n - 1) * PER_PAGE });
     return page(
-      view.listingPage({ path, title, intro, eyebrow, articles: rows.slice(0, PER_PAGE), topics: topics(), page: n, hasMore: rows.length > PER_PAGE, explainer: kind === 'explainer' }),
+      view.listingPage({ path, title, seoTitle, intro, eyebrow, articles: rows.slice(0, PER_PAGE), topics: topics(), page: n, hasMore: rows.length > PER_PAGE, explainer: kind === 'explainer' }),
       { track: true },
     );
   };
-  router.get('/explained', listing('court_update', '/explained', 'The Daily Brief', 'Court updates, explained: what Malaysian courts have decided, what is still being argued, and what it could mean for you.', 'From the courts'));
+  router.get('/explained', listing('court_update', '/explained', 'The Daily Brief', 'Court updates, explained: what Malaysian courts have decided, what is still being argued, and what it could mean for you.', 'From the courts', 'Malaysian court updates, explained'));
   router.get(
     '/can-they-do-that',
-    listing('explainer', '/can-they-do-that', 'Can they do that?', 'Everyday questions about work, home, money and family, answered with the law as it generally stands. Every explainer here is a hypothetical, not a report of a real case.', 'Explainers'),
+    listing('explainer', '/can-they-do-that', 'Can they do that?', 'Everyday questions about work, home, money and family, answered with the law as it generally stands. Every explainer here is a hypothetical, not a report of a real case.', 'Explainers', 'Can they do that? Everyday legal questions in Malaysia'),
   );
 
   router.get('/topics/:slug', (ctx) => {
@@ -108,7 +108,7 @@ export function registerPublic(router) {
     const n = Math.max(1, Number(ctx.query.get('page')) || 1);
     const rows = repo.publicArticles({ topic: t.slug, limit: PER_PAGE + 1, offset: (n - 1) * PER_PAGE });
     return page(
-      view.listingPage({ path: `/topics/${t.slug}`, title: t.name, intro: t.blurb, topic: t.slug, articles: rows.slice(0, PER_PAGE), page: n, hasMore: rows.length > PER_PAGE }),
+      view.listingPage({ path: `/topics/${t.slug}`, title: t.name, seoTitle: t.seo, description: `Malaysian court updates and explainers on ${t.blurb.charAt(0).toLowerCase()}${t.blurb.slice(1)}`, intro: t.blurb, topic: t.slug, articles: rows.slice(0, PER_PAGE), page: n, hasMore: rows.length > PER_PAGE }),
       { track: true },
     );
   });

@@ -176,6 +176,30 @@ test('the published article distinguishes allegation, order and appeal, and stat
   assert.match((await get('/feed.xml')).text, new RegExp(slug));
 });
 
+test('search basics: descriptive desk titles, unbroken heading order, structured data and self-referencing page 2', async () => {
+  const levels = (text) => [...text.matchAll(/<h([1-6])\b/g)].map((m) => Number(m[1]));
+  const ldTypes = (text) => {
+    const j = JSON.parse(text.match(/application\/ld\+json">(.*?)<\/script>/s)[1]);
+    return (j['@graph'] || [j]).map((x) => x['@type']);
+  };
+  const desk = await get('/topics/work');
+  assert.match(desk.text, /<title>Employment law cases in Malaysia \| Lawgistics<\/title>/);
+  assert.match(desk.text, /<h1 class="ph-head__title">Work<\/h1>/, 'the visible heading is unchanged');
+  for (const p of ['/', '/explained', '/topics/work', `/explained/${slug}`]) {
+    const h = levels((await get(p)).text);
+    assert.equal(h.filter((n) => n === 1).length, 1, `${p} has one h1`);
+    h.forEach((n, i) => assert.ok(i === 0 || n <= h[i - 1] + 1, `${p} does not skip a heading level`));
+  }
+  assert.deepEqual(ldTypes((await get('/')).text), ['WebSite', 'Organization']);
+  assert.deepEqual(ldTypes(desk.text), ['CollectionPage', 'BreadcrumbList']);
+  assert.deepEqual(ldTypes((await get(`/explained/${slug}`)).text), ['NewsArticle', 'BreadcrumbList']);
+  const second = await get('/explained?page=2');
+  assert.match(second.text, /rel="canonical" href="http:\/\/site\.test\/explained\?page=2"/);
+  assert.match(second.text, /<title>[^<]*\(page 2\)/);
+  assert.match((await get('/explained')).text, /rel="canonical" href="http:\/\/site\.test\/explained"/);
+  assert.equal((await get('/assets/img/logo.png')).status, 200);
+});
+
 test('a live article can only be changed with a public correction or update note', async () => {
   let res = await adminPost(`/admin/articles/${id}`, { decision: 'The court ordered payment of RM9,000. The employer has appealed.' });
   assert.equal(res.status, 422);

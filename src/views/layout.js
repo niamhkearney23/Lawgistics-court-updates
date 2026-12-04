@@ -35,9 +35,9 @@ const NAV = [
   ['/workshops', 'Workshops'],
 ];
 
-export function layout({ title, description = `${TAGLINE} ${STANDING_NOTE}`, path = '/', body, og = {}, ld = null, noindex = false, banner = null, bodyClass = '' }) {
+export function layout({ title, description = `${TAGLINE} ${STANDING_NOTE}`, path = '/', canonical = path, body, og = {}, ld = null, noindex = false, banner = null, bodyClass = '' }) {
   const fullTitle = title ? `${title} | ${SITE_NAME}` : `${SITE_NAME} Malaysia: ${TAGLINE}`;
-  const url = config.siteUrl + path;
+  const url = config.siteUrl + canonical;
   const image = og.image ? (og.image.startsWith('http') ? og.image : config.siteUrl + og.image) : `${config.siteUrl}/assets/img/og-default.png`;
   const here = (p) => (path === p || path.startsWith(p + '/') ? raw(' aria-current="page"') : '');
   return html`<!doctype html>
