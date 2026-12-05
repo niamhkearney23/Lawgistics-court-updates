@@ -18,6 +18,10 @@ import { signoffState } from './workflow.js';
  *
  * The page gives general information and official first steps only. It takes no personal details, and it
  * carries nothing that promotes Lawgistics, its platform or any lawyer.
+ *
+ * `seoTitle` and `description` are what a search engine shows for the page, and `intro` is the sentence an answer
+ * engine is most likely to quote, so each names the number to call. A section marked `step` is one of the steps,
+ * in order: search engines are handed those in full, in labelled form (see pageData in views/scamhelp.js).
  */
 export const PAGE = 'scam-help';
 export const LANGS = ['en', 'ms'];
@@ -59,11 +63,11 @@ const EN = {
   path: '/scam-help',
   shortPath: '/scam',
   title: 'Scammed? Do this now.',
-  seoTitle: 'Scammed in Malaysia? What to do in the first hour',
+  seoTitle: 'Scammed in Malaysia? Call 997. What to do in the first hour',
   description:
-    'Just lost money to a scam in Malaysia? Call 997, then your bank. The first steps in plain language: what to say, what to keep, where free help is, and how to avoid being scammed a second time.',
+    'Just lost money to a scam in Malaysia? Call 997, then your bank. The first steps in plain language: what to say, what to keep, where to get free help, and how to avoid being scammed a second time.',
   label: 'Scam first aid',
-  intro: 'If a scammer has your money, call now. The sooner the banks know, the better the chance of stopping it.',
+  intro: 'If a scammer has your money, call 997 now. The sooner the banks know, the better the chance of stopping it.',
   call: {
     verb: 'Call',
     number: TEL.nsrc,
@@ -79,6 +83,7 @@ const EN = {
     {
       id: 'call',
       label: 'Step 1',
+      step: true,
       heading: 'Call 997',
       body: `997 is the National Scam Response Centre (NSRC). It links the police, Bank Negara Malaysia and the banks, so that your report can reach the bank that received your money while the money may still be there.
 
@@ -99,6 +104,7 @@ You call 997. If someone phones you and says they are from the NSRC, hang up and
     {
       id: 'bank',
       label: 'Step 2',
+      step: true,
       heading: 'Call your bank',
       body: 'Call the bank or e-wallet your money left from. Use the number on the back of your card or inside the banking app. Do not use a number from a message, an advert or a search result.',
       say: {
@@ -118,6 +124,7 @@ Many banking apps have a “kill switch” that freezes your own account at once
     {
       id: 'police',
       label: 'Step 3',
+      step: true,
       heading: 'Make a police report',
       body: `Ask the 997 officer whether your call has been recorded as a police report. If the answer is no, or you are not sure, go to the nearest police station as soon as you can. Do not leave it longer than 24 hours.
 
@@ -127,6 +134,7 @@ Take your IC or passport, your payment records and your screenshots. Keep the re
     {
       id: 'evidence',
       label: 'Step 4',
+      step: true,
       heading: 'Keep the evidence',
       body: `Stop replying to the scammer, but do not delete the chat, the messages or the call log. Save the chat before you block them.
 
@@ -159,7 +167,7 @@ Getting the money back is not certain. Acting fast gives you the best chance.`,
     {
       id: 'help',
       label: 'Free help',
-      heading: 'Where free help is',
+      heading: 'Where to get free help',
       places: [
         { name: 'National Scam Response Centre (NSRC)', what: 'For a scam that has just happened.', phone: TEL.nsrc },
         { name: 'Your bank', what: 'To report the fraud, block your account and make a formal complaint. Use the number on your card.' },
@@ -246,7 +254,7 @@ When you tap a telephone number, your own phone makes the call. We are not part 
       id: 'contact',
       heading: 'Tell us if something is wrong',
       reply: 'If you write to us, we use your email address only to reply to you.',
-      limits: 'We cannot advise on your own case. The organisations listed under “Where free help is” can tell you what they can do.',
+      limits: 'We cannot advise on your own case. The organisations listed under “Where to get free help” can tell you what they can do.',
     },
   },
   ui: {
@@ -267,11 +275,11 @@ const MS = {
   path: '/bantuan-scam',
   shortPath: '/kena-scam',
   title: 'Kena scam? Buat ini sekarang.',
-  seoTitle: 'Kena scam di Malaysia? Apa yang perlu dibuat dalam jam pertama',
+  seoTitle: 'Kena scam di Malaysia? Hubungi 997. Apa yang perlu dibuat dalam jam pertama',
   description:
     'Baru kehilangan wang akibat scam di Malaysia? Hubungi 997, kemudian bank anda. Langkah pertama dalam bahasa yang mudah: apa yang perlu dikatakan, apa yang perlu disimpan, di mana ada bantuan percuma, dan cara mengelak ditipu kali kedua.',
   label: 'Bantuan awal scam',
-  intro: 'Jika wang anda sudah jatuh ke tangan scammer, hubungi sekarang. Lebih cepat pihak bank tahu, lebih besar peluang untuk menyekat wang itu.',
+  intro: 'Jika wang anda sudah jatuh ke tangan scammer, hubungi 997 sekarang. Lebih cepat pihak bank tahu, lebih besar peluang untuk menyekat wang itu.',
   call: {
     verb: 'Hubungi',
     number: TEL.nsrc,
@@ -286,6 +294,7 @@ const MS = {
     {
       id: 'call',
       label: 'Langkah 1',
+      step: true,
       heading: 'Hubungi 997',
       body: `997 ialah talian Pusat Respons Scam Kebangsaan (NSRC). Pusat ini menghubungkan polis, Bank Negara Malaysia dan bank-bank, supaya laporan anda sampai kepada bank yang menerima wang anda semasa wang itu mungkin masih ada di sana.
 
@@ -306,6 +315,7 @@ Anda yang menghubungi 997. Jika ada orang menelefon anda dan mengaku daripada NS
     {
       id: 'bank',
       label: 'Langkah 2',
+      step: true,
       heading: 'Hubungi bank anda',
       body: 'Hubungi bank atau e-dompet tempat wang anda keluar. Gunakan nombor di belakang kad atau di dalam aplikasi bank. Jangan gunakan nombor daripada mesej, iklan atau hasil carian.',
       say: {
@@ -325,6 +335,7 @@ Banyak aplikasi bank mempunyai “kill switch” yang membekukan akaun anda send
     {
       id: 'police',
       label: 'Langkah 3',
+      step: true,
       heading: 'Buat laporan polis',
       body: `Tanya pegawai 997 sama ada panggilan anda telah direkodkan sebagai laporan polis. Jika jawapannya tidak, atau anda tidak pasti, pergi ke balai polis terdekat secepat mungkin. Jangan tangguh lebih daripada 24 jam.
 
@@ -334,6 +345,7 @@ Bawa kad pengenalan atau pasport, rekod bayaran dan tangkap layar anda. Simpan n
     {
       id: 'evidence',
       label: 'Langkah 4',
+      step: true,
       heading: 'Simpan bukti',
       body: `Berhenti membalas mesej scammer, tetapi jangan padam perbualan, mesej atau log panggilan. Simpan perbualan itu sebelum anda menyekat mereka.
 
@@ -479,6 +491,7 @@ export const REVIEW_NOTES = {
     'Every source was found by web search on 5 December 2026. None of the pages could be opened from the build environment, so each line rests on a search summary of its source. Open every source and confirm it says what the line says.',
     'The page tells readers it is published by Lawgistics Malaysia. Confirm who the publisher of this service is: Lawgistics, or the firm.',
     'Lawgistics also runs a platform that refers matters to lawyers. Confirm nothing on this page promotes it. The service rule is no promotion of the platform or its lawyers on these pages.',
+    'Search engines and AI assistants are handed the four steps in full, the 997 number, the sources, the reviewing lawyer’s name and role and the date of the check in a labelled form (schema.org), so that they quote the page correctly. It is built from the words on the page and from the sign-off, and adds none. Confirm the lawyer is content to be named there, as on the page.',
   ],
   ms: [
     'The Bahasa Malaysia text was written by software. A fluent reader must check every line against the English before it is signed off.',

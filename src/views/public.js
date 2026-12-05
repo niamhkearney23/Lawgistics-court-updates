@@ -60,24 +60,33 @@ function organization(settings = {}) {
   };
 }
 const publisherRef = () => ({ '@type': ORG_TYPE, '@id': ORG_ID(), name: BRAND, url: config.siteUrl, logo: LOGO() });
-/** A breadcrumb trail from [name, path] pairs; the last item is the page itself. */
-const breadcrumbs = (trail) => ({
+/** A breadcrumb trail from [name, path] pairs; the last item is the page itself. `origin` is the address the pages live at. */
+const breadcrumbs = (trail, origin = config.siteUrl) => ({
   '@type': 'BreadcrumbList',
-  itemListElement: trail.map(([name, p], i) => ({ '@type': 'ListItem', position: i + 1, name, item: abs(p) })),
+  itemListElement: trail.map(([name, p], i) => ({ '@type': 'ListItem', position: i + 1, name, item: origin + p })),
 });
 /**
  * Structured data for a plain page: what it is, which site it belongs to, and its breadcrumb.
- * `via` adds steps to the breadcrumb between the front page and the page. `origin` is for a page that lives at an
- * address of its own: it is published by Lawgistics, but it is not part of this site and has no trail back to its front page.
+ * `via` adds steps to the breadcrumb between the front page and the page, and `crumb` is the page's name in that
+ * trail when its full name is too long for one. `nodes` are further things the page describes, such as its steps.
+ *
+ * `origin` is for a page that lives at an address of its own. It is published by Lawgistics, but it is not part of
+ * this site: it belongs to the site at that address, which is described beside it (`site` adds to that
+ * description), and its trail starts there, not at this site's front page. That address's front door leads
+ * straight to such a page, and a search engine takes a site's name from the page its front door leads to.
  */
-export function webPage({ type = 'WebPage', path, name, description, extra = {}, settings = null, via = [], origin = config.siteUrl }) {
+export function webPage({ type = 'WebPage', path, name, crumb = name, description, extra = {}, settings = null, via = [], origin = config.siteUrl, site = {}, nodes = [] }) {
   const here = origin === config.siteUrl;
   const url = origin + path;
+  const siteId = here ? WEBSITE_ID() : `${origin}/#website`;
+  const trail = here ? [['Home', '/'], ...via, [crumb, path]] : [...via, [crumb, path]];
   return {
     '@context': 'https://schema.org',
     '@graph': [
-      { '@type': type, '@id': `${url}#webpage`, url, name, description, inLanguage: 'en-MY', ...(here ? { isPartOf: { '@id': WEBSITE_ID() } } : {}), publisher: publisherRef(), ...extra },
-      ...(here ? [breadcrumbs([['Home', '/'], ...via, [name, path]])] : []),
+      { '@type': type, '@id': `${url}#webpage`, url, name, description, inLanguage: 'en-MY', isPartOf: { '@id': siteId }, publisher: publisherRef(), ...extra },
+      ...(trail.length > 1 ? [breadcrumbs(trail, origin)] : []),
+      ...nodes,
+      ...(here ? [] : [{ '@type': 'WebSite', '@id': siteId, url: `${origin}/`, name: BRAND, alternateName: SITE_NAME, publisher: publisherRef(), ...site }]),
       ...(settings ? [organization(settings)] : []),
     ],
   };

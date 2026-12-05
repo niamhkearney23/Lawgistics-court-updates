@@ -74,6 +74,11 @@ test('preview mode: an unsigned scam help page is shown as a draft, and is kept 
     assert.equal(short.status, 302);
     assert.equal(short.location, P.path);
     assert.equal(short.headers.get('cache-control'), 'no-cache');
+    // The address typed in capitals goes to the draft the same way, and is not remembered as permanent either.
+    const typed = await reader(`${P.path.toUpperCase()}?utm_source=poster`);
+    assert.equal(typed.status, 302);
+    assert.equal(typed.location, `${P.path}?utm_source=poster`);
+    assert.equal(typed.headers.get('cache-control'), 'no-cache');
     // The share picture can be looked at too.
     const card = await reader(scam.cardPath(lang));
     assert.equal(card.status, 200);

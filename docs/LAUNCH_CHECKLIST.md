@@ -105,6 +105,11 @@ The page is at `/scam-help` (English) and `/bantuan-scam` (Bahasa Malaysia). Bes
   The README says what else changes. If you later remove the setting, remove the name too, or the whole publication will answer at it.
 - [ ] **Who rechecks it.** The dashboard lists a recheck as "To do" 90 days after a sign-off. The page stays up meanwhile and shows the date it was last checked. To take a page down at once, use "Withdraw the sign-off" and give the reason.
 - [ ] **Partner links.** To see how many readers a partner sends, list a short name for the partner in the workspace under Scam help, then give them the link shown there, for example `/scam-help?utm_source=legal-aid-kl`. With an address of its own, the workspace shows the links with that address. Use the organisation's name, never a person's. A tag that is not on the list is not stored, so nothing typed into a link can identify a reader.
+- [ ] **Being found.** The title and the description a search engine shows are part of the signed text, so the lawyer sees them. The page also hands search engines and AI assistants its steps, the 997 number, its sources, the lawyer's name and the date of the check in labelled form, built from the signed text. Nothing needs switching on. After the first sign-off:
+  - Google Search Console: a domain property for `lawgistics.my` covers the help address too. Submit `https://help.lawgistics.my/sitemap.xml`, or this site's own `/sitemap.xml` if the page stays on the main site.
+  - Bing Webmaster Tools: add the address and submit the same sitemap. Copilot and some other assistants search Bing's index.
+  - If a CDN sits in front of the app, check that it does not block AI crawlers. Some do unless told otherwise.
+  - A new address starts with no standing in search. Ask each partner who hands out the link to put it on their own site, and link to the page from lawgistics.my.
 
 What the counts mean: opens are counted on the server. The page sets no cookie, so an open cannot be told from a visit: the dashboard shows scam first aid opens as a figure of their own, outside its visits and page views. A tap on the call button is counted only when the reader's browser runs scripts, so some calls are missed. A tap opens the phone's dialler; the site cannot know whether the call was made. A script could also add to the numbers. Read them as a rough guide.
 

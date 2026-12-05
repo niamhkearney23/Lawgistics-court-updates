@@ -33,6 +33,27 @@ export function sitemapEntries() {
   });
 }
 
+/**
+ * A page address typed with capital letters, as a poster or a phone's keyboard may write it ("/SCAM", "/Kena-Scam").
+ * Addresses are matched letter for letter, so such a reader would get "page not found" at the worst moment.
+ * The answer is where to send them: the address as it is written here. It is null for any other address, and for a
+ * page that cannot be opened, so nothing answers before a sign-off.
+ */
+const WRITTEN = new Map(scamHelp.LANGS.flatMap((l) => {
+  const p = scamHelp.PAGES[l];
+  return [p.path, p.site.path, p.shortPath].map((x) => [x, l]);
+}));
+export function asWritten(pathname) {
+  const typed = pathname.replace(/\/$/, '');
+  const lower = typed.toLowerCase();
+  const lang = lower === typed ? null : WRITTEN.get(lower);
+  try {
+    return lang && visible(lang) ? { path: lower, status: scamHelp.status(lang).live ? 301 : 302 } : null;
+  } catch {
+    return null;
+  }
+}
+
 /** The pages themselves, and the two counts they send. Registered on whichever address the pages live at. */
 export function registerScamHelp(router) {
   // After a reader answers "Did this page help?", the page comes back once with a thank-you in place of the question.

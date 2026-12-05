@@ -760,7 +760,10 @@ test('scam first aid: the signed-off English page gives the steps, names who che
   assert.equal(page.status, 200);
   assert.equal(page.headers.get('cache-control'), 'no-cache', 'a page that is taken down must not linger in a cache');
   assert.match(page.text, /<html lang="en-MY">/);
-  assert.match(page.text, /<title>Scammed in Malaysia\? What to do in the first hour \| Lawgistics Malaysia<\/title>/);
+  // The title a search engine shows carries the country and the number, so the answer is in the result itself.
+  assert.match(page.text, /<title>Scammed in Malaysia\? Call 997\. What to do in the first hour \| Lawgistics Malaysia<\/title>/);
+  // So does the first sentence, which has to make sense when it is quoted on its own.
+  assert.match(page.text, /<p class="sos__intro">If a scammer has your money, call 997 now\. The sooner the banks know, the better the chance of stopping it\.<\/p>/);
   assert.match(page.text, /<meta name="robots" content="max-image-preview:large, max-snippet:-1">/);
   assert.match(page.text, /<link rel="canonical" href="http:\/\/site\.test\/scam-help">/);
   assert.match(page.text, /<h1 class="sos__title">Scammed\?<br>Do this now\.<\/h1>/);
@@ -805,6 +808,42 @@ test('scam first aid: the signed-off English page gives the steps, names who che
   assert.equal(node.lastReviewed, today);
   assert.deepEqual(node.reviewedBy, { '@type': 'Person', name: 'Aisha Rahman', jobTitle: 'Advocate and Solicitor of the High Court of Malaya' });
   assert.equal(node.citation.length, scam.pageSources('en').length);
+  // It is a page of this site, under the title a search engine shows and the headline a reader sees.
+  assert.deepEqual(ld['@graph'].map((x) => x['@type']), ['WebPage', 'BreadcrumbList', 'HowTo']);
+  assert.equal(node.name, 'Scammed in Malaysia? Call 997. What to do in the first hour');
+  assert.equal(node.headline, 'Scammed? Do this now.');
+  assert.deepEqual(node.isPartOf, { '@id': 'http://site.test/#website' });
+  assert.deepEqual(ld['@graph'][1].itemListElement.map((x) => [x.name, x.item]), [['Home', 'http://site.test/'], ['Scammed? Do this now', 'http://site.test/scam-help']]);
+  assert.equal(node.primaryImageOfPage.url, `http://site.test${scam.cardPath('en')}`);
+  // The number to call is given as a number, beside the name of who answers it.
+  assert.deepEqual(node.mentions, [{ '@type': 'Organization', name: 'National Scam Response Centre (NSRC)', telephone: '997' }]);
+  // The four steps, in order, under the names the page gives them, each pointing at its place on the page.
+  const howTo = ld['@graph'].find((x) => x['@type'] === 'HowTo');
+  assert.deepEqual(node.mainEntity, { '@id': howTo['@id'] });
+  assert.equal(howTo.inLanguage, 'en-MY');
+  assert.equal(howTo.name, node.name);
+  assert.equal(howTo.description, 'If a scammer has your money, call 997 now. The sooner the banks know, the better the chance of stopping it.');
+  assert.deepEqual(howTo.step.map((x) => [x['@type'], x.position, x.name, x.url]), [
+    ['HowToStep', 1, 'Call 997', 'http://site.test/scam-help#call'],
+    ['HowToStep', 2, 'Call your bank', 'http://site.test/scam-help#bank'],
+    ['HowToStep', 3, 'Make a police report', 'http://site.test/scam-help#police'],
+    ['HowToStep', 4, 'Keep the evidence', 'http://site.test/scam-help#evidence'],
+  ]);
+  for (const x of howTo.step) assert.match(page.text, new RegExp(`<h2 class="row__h" id="${x.url.split('#')[1]}">`), 'each step points at a heading that is on the page');
+  // Search engines are told nothing the page does not say: every line of every step is a line a reader can see.
+  // (A browser draws the quotation marks around what to say, so they are left out on both sides.)
+  const seen = visibleText(page.text.replace(/<head>.*?<\/head>/s, ' ')).replace(/[“”]/g, '');
+  let lines = 0;
+  for (const x of howTo.step) {
+    for (const line of x.text.split('\n')) {
+      assert.ok(seen.includes(line.replace(/[“”]/g, '').replace(/:$/, '').trim()), `${x.name}: "${line}" is not on the page`);
+      lines += 1;
+    }
+    assert.doesNotMatch(x.text, /[<>\[\]]|\]\(|^- /m, 'plain words, with no marks left in them');
+  }
+  assert.ok(lines >= 25, 'the steps are given in full, not as headlines');
+  assert.match(howTo.step[1].text, /What to say:\n“I have been scammed and I want to report a fraud\.”\n“Please stop or recall this payment\.” Give the date, time, amount and the account it went to\./);
+  assert.match(howTo.step[0].text, /\n997 is for a scam that has just happened, and for reporting a caller who says they are from the NSRC\. It is not for checking on an earlier report\.$/);
 
   // The page asks for nothing: no fields to type in, and nothing that leads to a sign-up, a lawyer or an enquiry.
   assert.doesNotMatch(page.text, /<textarea|<select|type="(text|email|tel|search|password|number)"/);
@@ -842,7 +881,9 @@ test('scam first aid: the signed-off English page gives the steps, names who che
   assert.doesNotMatch(aboutPage.text, /href="\/(newsletter|for-lawyers|legal-help|workshops|court-edit|can-they-do-that)\b/);
   const aboutLd = JSON.parse(aboutPage.text.match(/application\/ld\+json">(.*?)<\/script>/s)[1])['@graph'];
   const aboutNode = aboutLd.find((x) => x['@type'] === 'AboutPage');
+  assert.deepEqual(aboutLd.map((x) => x['@type']), ['AboutPage', 'BreadcrumbList']);
   assert.equal(aboutNode.url, 'http://site.test/scam-help/about');
+  assert.deepEqual(aboutNode.about, { '@id': 'http://site.test/scam-help#webpage' });
   assert.equal(aboutNode.lastReviewed, today);
   assert.equal(aboutNode.reviewedBy.name, 'Aisha Rahman');
   assert.deepEqual(aboutLd.find((x) => x['@type'] === 'BreadcrumbList').itemListElement.map((x) => x.item), ['http://site.test/', 'http://site.test/scam-help', 'http://site.test/scam-help/about']);
@@ -870,6 +911,12 @@ test('scam first aid: the signed-off English page gives the steps, names who che
   assert.equal(short.status, 301);
   assert.equal(short.location, '/scam-help');
   assert.equal(short.headers.get('cache-control'), 'no-cache');
+  // An address typed in capitals, as a poster may print it, still arrives. Only these pages' addresses are read that way.
+  const shouted = await reader('/SCAM?utm_source=legal-aid-kl');
+  assert.equal(shouted.status, 301);
+  assert.equal(shouted.location, '/scam?utm_source=legal-aid-kl');
+  assert.equal((await reader('/Scam-Help/About')).location, '/scam-help/about');
+  for (const p of ['/KENA-SCAM', '/Bantuan-Scam', '/About', '/ADMIN', '/Explained']) assert.equal((await reader(p)).status, 404, p);
   assert.equal((await reader('/kena-scam')).status, 404);
 
   // Now that it is public, the rest of the site points to it.
@@ -1019,6 +1066,44 @@ test('scam first aid: every word on the page comes from the signed-off text, and
         rest = rest.replace(/\d{1,2} \p{L}+ \d{4}/gu, ' | '); // the date of the sign-off
         assert.match(rest, /^[\s|.,:→←]*$/, `${lang}: the ${name} shows words that are not in the signed-off text`);
       }
+
+      // The same holds for what search engines and AI assistants are handed in labelled form. Leave out the labels,
+      // the addresses and the dates, and every line that remains is a line of the signed text or of the sign-off
+      // record. ("Home" is the publication's own name for its front page, in the trail that leads to this page.)
+      const known = [...strings.flatMap(([, value]) => lines(value)), ...record, 'Home'].join(' ').replace(/[“”]/g, '');
+      for (const [name, markup, least] of [['page', signed, 60], ['about-and-privacy page', about, 8]]) {
+        const told = [];
+        const read = (v, key) => {
+          if (typeof v === 'string') {
+            if (!key.startsWith('@') && key !== 'inLanguage' && !/^https?:\/\//.test(v) && !/^\d{4}-\d{2}-\d{2}/.test(v)) told.push(...v.split('\n'));
+          } else if (Array.isArray(v)) v.forEach((x) => read(x, key));
+          else if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) read(x, k);
+        };
+        read(JSON.parse(markup.match(/application\/ld\+json">(.*?)<\/script>/s)[1]), '');
+        assert.ok(told.length >= least, `${lang}: the ${name} tells search engines ${told.length} lines`);
+        for (const line of told) assert.ok(known.includes(line.replace(/[“”]/g, '').replace(/:$/, '').replace(/\s+/g, ' ').trim()), `${lang}: the ${name} tells search engines "${line}", which is not in the signed-off text`);
+      }
+
+      // And each step is handed over whole. A step that reached a search engine without one of its cautions could be
+      // quoted without it. So everything the text holds under a step, whatever it is filed as, is in what is handed
+      // over for that step, and the steps handed over are the text's steps, in the text's order.
+      const handed = JSON.parse(signed.match(/application\/ld\+json">(.*?)<\/script>/s)[1])['@graph'].find((x) => x['@type'] === 'HowTo').step;
+      const steps = P.sections.filter((s) => s.step);
+      assert.equal(steps.length, 4, `${lang}: four steps`);
+      assert.deepEqual(handed.map((x) => [x.position, x.name]), steps.map((s, i) => [i + 1, s.heading]));
+      steps.forEach((s, i) => {
+        const given = [];
+        const take = (v) => {
+          if (typeof v === 'string') given.push(...lines(v));
+          else if (Array.isArray(v)) v.forEach(take);
+          else if (v && typeof v === 'object') Object.values(v).forEach(take);
+        };
+        // Its number, its name and its sources are handed over elsewhere: as the step's position and name, and as the page's sources.
+        for (const [key, value] of Object.entries(s)) if (!['id', 'label', 'heading', 'sources'].includes(key)) take(value);
+        assert.ok(given.length >= 2, `${lang}: "${s.heading}" has words of its own`);
+        const text = handed[i].text.replace(/[“”]/g, '').replace(/\s+/g, ' ');
+        for (const line of given) assert.ok(text.includes(line.replace(/[“”]/g, '')), `${lang}: the step "${s.heading}" reaches search engines without "${line}"`);
+      });
     }
   } finally {
     repo.setSetting('contact_email', '');

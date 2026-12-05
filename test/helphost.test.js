@@ -98,7 +98,7 @@ test('the setting is read as an address and nothing more', () => {
 
 test('before a sign-off the help address holds nothing, and says nothing from the unsigned text', async () => {
   assert.deepEqual(scam.liveLangs(), []);
-  for (const p of ['/', '/scam-help', '/scam-help/about', '/bantuan-scam', '/bantuan-scam/tentang', '/scam', '/kena-scam', scam.cardPath('en'), '/about', '/admin']) {
+  for (const p of ['/', '/scam-help', '/scam-help/about', '/bantuan-scam', '/bantuan-scam/tentang', '/scam', '/kena-scam', '/SCAM', '/Scam-Help', scam.cardPath('en'), '/about', '/admin']) {
     const res = await help(p);
     assert.equal(res.status, 404, p);
     assert.equal(res.headers['set-cookie'], undefined, p);
@@ -158,14 +158,24 @@ test('once signed off, the help address shows the page with nothing of the publi
   for (const h of hrefs(page.text)) assert.match(h, OWN, h);
   assert.doesNotMatch(page.text, /href="http:\/\/site\.test/);
   assert.doesNotMatch(page.text, /Subscribe|newsletter|For lawyers|Case library/i);
-  // Search engines are told who publishes it, but not that it is a page of the publication's site.
+  // Search engines are told who publishes it, and that it is a page of the site at this address, not of the
+  // publication's. That site is described on this page: the address's front door leads here, and a search engine
+  // reads a site's name from the page its front door leads to.
   const graph = JSON.parse(page.text.match(/application\/ld\+json">(.*?)<\/script>/s)[1])['@graph'];
-  assert.deepEqual(graph.map((x) => x['@type']), ['WebPage']);
+  assert.deepEqual(graph.map((x) => x['@type']), ['WebPage', 'HowTo', 'WebSite']);
   assert.equal(graph[0].url, 'http://help.site.test/scam-help');
   assert.equal(graph[0]['@id'], 'http://help.site.test/scam-help#webpage');
-  assert.equal(graph[0].isPartOf, undefined);
+  assert.deepEqual(graph[0].isPartOf, { '@id': 'http://help.site.test/#website' });
   assert.equal(graph[0].publisher.url, 'http://site.test');
   assert.equal(graph[0].reviewedBy.name, 'Aisha Rahman');
+  assert.deepEqual(graph[0].mainEntity, { '@id': 'http://help.site.test/scam-help#steps' });
+  assert.equal(graph[0].primaryImageOfPage.url, `http://help.site.test${scam.cardPath('en')}`);
+  assert.equal(graph[1]['@id'], 'http://help.site.test/scam-help#steps');
+  assert.deepEqual(graph[1].step.map((x) => x.url), ['call', 'bank', 'police', 'evidence'].map((id) => `http://help.site.test/scam-help#${id}`));
+  assert.deepEqual(graph[2], { '@type': 'WebSite', '@id': 'http://help.site.test/#website', url: 'http://help.site.test/', name: 'Lawgistics Malaysia', alternateName: 'Lawgistics', publisher: graph[0].publisher, inLanguage: ['en-MY'] });
+  // Bahasa Malaysia is not public, so nothing a search engine reads says there is a page in it.
+  assert.equal(graph[0].workTranslation, undefined);
+  assert.doesNotMatch(page.text, /og:locale:alternate|ms[-_]MY|bantuan-scam/);
 
   // Its about-and-privacy page is here too, and nowhere else.
   const about = await help('/scam-help/about');
@@ -176,7 +186,12 @@ test('once signed off, the help address shows the page with nothing of the publi
   assert.match(about.text, /<a href="\/scam-help">Scammed\? Do this now<\/a><a href="\/scam-help\/about" aria-current="page">About the scam first aid page, and your privacy<\/a>/);
   for (const h of hrefs(about.text)) assert.match(h, OWN, h);
   assert.doesNotMatch(about.text, /<form|<script src=/);
-  assert.deepEqual(JSON.parse(about.text.match(/application\/ld\+json">(.*?)<\/script>/s)[1])['@graph'].map((x) => x['@type']), ['AboutPage']);
+  // It is filed under the page it is about, at this address: its trail starts at that page, not at the publication.
+  const aboutGraph = JSON.parse(about.text.match(/application\/ld\+json">(.*?)<\/script>/s)[1])['@graph'];
+  assert.deepEqual(aboutGraph.map((x) => x['@type']), ['AboutPage', 'BreadcrumbList', 'WebSite']);
+  assert.deepEqual(aboutGraph[0].about, { '@id': 'http://help.site.test/scam-help#webpage' });
+  assert.deepEqual(aboutGraph[0].isPartOf, { '@id': 'http://help.site.test/#website' });
+  assert.deepEqual(aboutGraph[1].itemListElement.map((x) => [x.name, x.item]), [['Scammed? Do this now', 'http://help.site.test/scam-help'], ['About the scam first aid page, and your privacy', 'http://help.site.test/scam-help/about']]);
 
   // The share picture, the stylesheet and the page's script are served. The publication's photographs are not.
   const card = await help(scam.cardPath('en'));
@@ -232,6 +247,32 @@ test('the two addresses are told apart by the Host header alone', async () => {
   // Any other name the server is reached by is the publication, as it always was.
   assert.equal((await ask('127.0.0.1', '/about')).status, 200);
   assert.equal((await ask('other.site.test', '/about')).status, 200);
+});
+
+test('a page address typed in capital letters still arrives', async () => {
+  const counted = () => q.get('SELECT COUNT(*) AS n FROM events').n;
+  const before = counted();
+  // A poster may print the address in capitals, and a phone may capitalise what is typed after a full stop.
+  for (const [typed, to] of [['/SCAM', '/scam'], ['/Scam-Help', '/scam-help'], ['/SCAM-HELP/', '/scam-help'], ['/Scam-Help/About', '/scam-help/about'], ['/Scam?utm_source=legal-aid-kl', '/scam?utm_source=legal-aid-kl']]) {
+    const res = await help(typed);
+    assert.equal(res.status, 301, typed);
+    assert.equal(res.location, to, typed);
+    assert.equal(res.headers['cache-control'], 'no-cache', typed);
+    assert.equal(res.headers['set-cookie'], undefined, typed);
+    assert.equal(res.text, '', typed);
+  }
+  assert.equal((await help('/scam')).location, '/scam-help', 'and from there to the page');
+  assert.equal(counted(), before, 'being sent on is not an open');
+  // The publication's old address for the page is read the same way, and then sends the reader on.
+  const old = await site('/SCAM');
+  assert.equal(old.status, 301);
+  assert.equal(old.location, '/scam');
+  assert.equal((await site('/scam')).location, 'http://help.site.test/scam-help');
+  // Only these pages' addresses are read this way, only to open them, and only while the page can be opened.
+  for (const p of ['/ADMIN', '/About', '/Scam-Help/Count', '/KENA-SCAM', '/Bantuan-Scam', '/Bantuan-Scam/Tentang', scam.cardPath('en').toUpperCase(), '/ROBOTS.TXT']) assert.equal((await help(p)).status, 404, p);
+  assert.equal((await help('/SCAM', { method: 'POST', form: { a: 'call', l: 'en' } })).status, 404);
+  for (const p of ['/ADMIN', '/About', '/KENA-SCAM']) assert.equal((await site(p)).status, 404, p);
+  assert.equal(counted(), before);
 });
 
 test('the publication sends readers to the help address, and keeps no copy of the page', async () => {
@@ -381,6 +422,19 @@ test('each language comes and goes on its own at the help address', async () => 
     assert.match(page.text, /<link rel="alternate" hreflang="x-default" href="http:\/\/help\.site\.test\/scam-help">/);
     for (const h of hrefs(page.text)) assert.match(h, OWN, h);
   }
+  // Each page tells search engines and chat apps about the other. The Bahasa Malaysia page is the one checked against the English.
+  const data = (page) => JSON.parse(page.text.match(/application\/ld\+json">(.*?)<\/script>/s)[1])['@graph'];
+  assert.deepEqual(data(en)[0].workTranslation, { '@id': 'http://help.site.test/bantuan-scam#webpage' });
+  assert.equal(data(en)[0].translationOfWork, undefined);
+  assert.deepEqual(data(ms)[0].translationOfWork, { '@id': 'http://help.site.test/scam-help#webpage' });
+  assert.equal(data(ms)[0].workTranslation, undefined);
+  assert.equal(data(ms)[0].inLanguage, 'ms-MY');
+  assert.equal(data(ms)[1].inLanguage, 'ms-MY');
+  assert.deepEqual(data(ms)[1].step.map((x) => x.name), ['Hubungi 997', 'Hubungi bank anda', 'Buat laporan polis', 'Simpan bukti']);
+  for (const page of [en, ms]) assert.deepEqual(data(page).at(-1).inLanguage, ['en-MY', 'ms-MY']);
+  assert.match(en.text, /<meta property="og:locale" content="en_MY">\n<meta property="og:locale:alternate" content="ms_MY">/);
+  assert.match(ms.text, /<meta property="og:locale" content="ms_MY">\n<meta property="og:locale:alternate" content="en_MY">/);
+  assert.equal((await help('/KENA-SCAM')).location, '/kena-scam');
   // The footer of the Bahasa Malaysia page is in Bahasa Malaysia, and marks the English page as English.
   assert.match(ms.text, /<nav class="ft__col" aria-label="Bantuan awal scam">\s*<p class="ft__h">Bantuan awal scam<\/p>\s*<a href="\/scam-help" lang="en-MY" hreflang="en-MY">Scammed\? Do this now<\/a><a href="\/bantuan-scam" aria-current="page">Kena scam\? Buat ini sekarang<\/a><a href="\/bantuan-scam\/tentang">Tentang halaman bantuan awal scam, dan privasi anda<\/a>\s*<\/nav>/);
   assert.match((await help('/bantuan-scam/tentang')).text, /<a class="sos__lang" href="\/scam-help\/about" lang="en-MY" hreflang="en-MY">English<span aria-hidden="true">→<\/span><\/a>/);
@@ -407,7 +461,11 @@ test('each language comes and goes on its own at the help address', async () => 
   assert.equal(door.location, '/bantuan-scam');
   const left = await help('/bantuan-scam');
   assert.equal(left.status, 200);
-  assert.doesNotMatch(left.text, /sos__lang|rel="alternate" hreflang|href="\/scam-help/);
+  assert.doesNotMatch(left.text, /sos__lang|rel="alternate" hreflang|href="\/scam-help|og:locale:alternate/);
+  assert.equal(data(left)[0].translationOfWork, undefined);
+  assert.deepEqual(data(left).at(-1).inLanguage, ['ms-MY']);
+  assert.doesNotMatch(JSON.stringify(data(left)), /scam-help|en-MY/, 'nothing a search engine reads names the English page');
+  assert.equal((await help('/SCAM')).status, 404);
   const lostNow = await help('/scam-help');
   assert.match(lostNow.text, /<h1 class="msg__title" lang="ms-MY">Tiada halaman di alamat ini\.<\/h1>/);
   assert.doesNotMatch(lostNow.text, /There is no page at this address/);

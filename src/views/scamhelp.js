@@ -71,7 +71,10 @@ function frame({ lang, langs, preview, current }) {
     origin: origin(),
     banner: preview,
     // Shared links show the headline and the number, not the publication's general card.
-    og: shareCard(lang) ? { image: cardPath(lang), imageAlt: `${page.title} ${page.call.verb} ${page.call.number.text}, ${page.call.who}.`, imageWidth: 1200, imageHeight: 630 } : {},
+    og: {
+      ...(shareCard(lang) ? { image: cardPath(lang), imageAlt: `${page.title} ${page.call.verb} ${page.call.number.text}, ${page.call.who}.`, imageWidth: 1200, imageHeight: 630 } : {}),
+      localeAlternates: langs.filter((l) => l !== lang).map((l) => HTML_LANG[l]),
+    },
     standalone: config.scamHelpUrl
       ? {
           label: page.label,
@@ -98,6 +101,54 @@ function reviewed(lang, signoff) {
 /** The same page in each language, for search engines. Offered only when both are public. */
 function alternates(lang, other, pathOf) {
   return other ? [{ hreflang: HTML_LANG[lang], path: pathOf(lang) }, { hreflang: HTML_LANG[other], path: pathOf(other) }, { hreflang: 'x-default', path: pathOf(REFERENCE_LANG) }] : [];
+}
+
+/** The page's words as plain text: a link is its words, and each item of a list is a line of its own. */
+const plain = (src) => String(src).replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').replace(/^- /gm, '').replace(/\n{2,}/g, '\n').trim();
+
+/** Everything one step says, in the order the page says it. */
+export function stepText(s) {
+  const say = s.say ? `${s.say.heading}:\n${s.say.lines.map((l) => `“${l.quote}”${l.then ? ` ${l.then}` : ''}`).join('\n')}` : '';
+  return [s.body, say, s.after, s.note].filter(Boolean).map(plain).join('\n');
+}
+
+/**
+ * What search engines and AI assistants are told about a signed-off page, in a form they can read without guessing:
+ * who checked it and when, what it rests on, the number to call, and the steps in order with all they say.
+ * Every word of it is a word of the page, so the sign-off that covers the page covers this too. A draft has none.
+ * `langs` are the languages that are public, and `other` is the other language when it is one of them.
+ */
+function pageData({ lang, signoff, langs, other, sources }) {
+  const page = PAGES[lang];
+  const at = origin();
+  const pageId = (l) => `${at}${PAGES[l].path}#webpage`;
+  const stepsId = `${at}${page.path}#steps`;
+  return webPage({
+    path: page.path,
+    name: page.seoTitle,
+    crumb: nameOf(page),
+    description: page.description,
+    origin: at,
+    site: { inLanguage: langs.map((l) => HTML_LANG[l]) },
+    extra: {
+      headline: page.title,
+      ...reviewed(lang, signoff),
+      ...(shareCard(lang) ? { primaryImageOfPage: { '@type': 'ImageObject', url: at + cardPath(lang), width: 1200, height: 630 } } : {}),
+      mainEntity: { '@id': stepsId },
+      mentions: [{ '@type': 'Organization', name: page.call.who, telephone: page.call.number.tel }],
+      citation: sources.map((s) => ({ '@type': 'WebPage', name: s.title, url: s.url })),
+      // The Bahasa Malaysia page is signed off as checked against the English one.
+      ...(other ? { [lang === REFERENCE_LANG ? 'workTranslation' : 'translationOfWork']: { '@id': pageId(other) } } : {}),
+    },
+    nodes: [{
+      '@type': 'HowTo',
+      '@id': stepsId,
+      name: page.seoTitle,
+      description: page.intro,
+      inLanguage: HTML_LANG[lang],
+      step: page.sections.filter((s) => s.step).map((s, i) => ({ '@type': 'HowToStep', position: i + 1, name: s.heading, text: stepText(s), url: `${at}${page.path}#${s.id}` })),
+    }],
+  });
 }
 
 /**
@@ -190,15 +241,7 @@ export function scamHelpPage({ lang, signoff = null, langs = [lang], settings = 
     noindex: !open,
     scripts: ['/assets/js/scamhelp.js'],
     alternates: open ? alternates(lang, other, PUBLIC.page) : [],
-    ld: open
-      ? webPage({
-          path: page.path,
-          name: nameOf(page),
-          description: page.description,
-          origin: origin(),
-          extra: { ...reviewed(lang, signoff), citation: sources.map((s) => ({ '@type': 'WebPage', name: s.title, url: s.url })) },
-        })
-      : null,
+    ld: open ? pageData({ lang, signoff, langs, other, sources }) : null,
     body: html`${hero}${sections}${about}`,
   });
 }
@@ -251,7 +294,16 @@ export function scamAboutPage({ lang, signoff = null, langs = [lang], settings =
     noindex: !open,
     alternates: open ? alternates(lang, other, PUBLIC.about) : [],
     ld: open
-      ? webPage({ type: 'AboutPage', path: site.path, name: site.title, description: site.description, origin: origin(), via: [[nameOf(page), page.path]], extra: reviewed(lang, signoff) })
+      ? webPage({
+          type: 'AboutPage',
+          path: site.path,
+          name: site.title,
+          description: site.description,
+          origin: origin(),
+          via: [[nameOf(page), page.path]],
+          site: { inLanguage: langs.map((l) => HTML_LANG[l]) },
+          extra: { ...reviewed(lang, signoff), about: { '@id': `${origin()}${page.path}#webpage` } },
+        })
       : null,
     body: html`${head}${sections}${contact}<p class="wrap sos__end">${back}</p>`,
   });

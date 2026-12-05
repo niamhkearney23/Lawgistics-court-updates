@@ -72,9 +72,27 @@ What changes with the setting:
 - A page at one address cannot post a form to the other. The workspace takes nothing from the help address, and the help address takes its counts from its own pages only.
 - The text version does not depend on the setting, so a sign-off stands whichever way the page is served.
 
-Search engines treat the help address as a new site. If you use Search Console, add it as a property of its own.
-
 To put the page back on the main site, unset `SCAM_HELP_URL` and remove the name. If the name is left pointing at the app without the setting, the whole publication answers at it.
+
+## How the scam first aid page is found
+
+Nothing here needs switching on. A signed-off page carries all of it, and a draft or a preview carries none of it and asks not to be indexed.
+
+- **Title and description.** The title a search engine shows names the country and the number ("Scammed in Malaysia? Call 997. What to do in the first hour"), so the answer is in the search result itself. The page's first sentence does the same, because an answer engine may quote it on its own. Both are part of the signed text (`seoTitle`, `description` and `intro` in `src/scamhelp.js`).
+- **Headings.** One main heading, then one heading for each step in order, with "Step 1" inside the heading. Search engines build a list of steps from these.
+- **Labelled data (schema.org).** The page hands search engines and AI assistants the same content in a form they read without guessing: the four steps with all they say, the number to call and who answers it, every source, the lawyer who checked the page and the date. It is built from the signed text and the sign-off record, and a test fails if a line of it is not on the page. Google no longer draws a special result from how-to or question-and-answer data, so expect no change in how the result looks. The data is there so that the page is read correctly.
+- **Two languages.** When both are public, each page names the other for search engines and for chat apps. When one is taken down, the other stops mentioning it.
+- **The site's name.** With an address of its own, the page tells search engines that the site at that address is called Lawgistics Malaysia. A search engine reads a site's name from the page its front door leads to, and the front door leads to this page.
+- **Addresses.** One address for each page, a `sitemap.xml` dated by the sign-off, and a `robots.txt` that lets every crawler in, AI crawlers included. `/SCAM` or `/Scam-Help`, as a poster may print it, is sent to the address as written.
+
+Left out on purpose: an `llms.txt` file, because Google says it does not use one and a large study of server logs found such files are almost never fetched; question-and-answer markup, because the page has no question-and-answer section to match it; ratings and reviews, because there are none.
+
+After the first sign-off:
+
+1. In Google Search Console, a domain property for the main domain covers the help address as well. A URL-prefix property does not: add the help address as a property of its own. Submit its `sitemap.xml`.
+2. Add it to Bing Webmaster Tools and submit the same sitemap. Bing's index is what Copilot and some other assistants search.
+3. If a CDN sits in front of the app, check that it does not block AI crawlers. Some do unless told otherwise, and an assistant that cannot read the page answers from somewhere else.
+4. A new address starts with no standing in search. Links build it. The links from this publication are made for you. Ask each partner who hands out the link to put it on their own site, and link to it from lawgistics.my.
 
 ## Rules the system enforces
 
@@ -95,6 +113,7 @@ To put the page back on the main site, unset `SCAM_HELP_URL` and remove the name
 - The names recorded with a sign-off are shown to readers, so they cannot hold a web address, an email address or a telephone number.
 - The page shows who checked it and when. After 90 days it stays up with that date, and the dashboard lists the recheck as work to do. Withdrawing a sign-off needs a reason and takes the page down at once.
 - The about-and-privacy page is part of the text version. Change a word of it and that language comes down, like the page. It is public exactly when its page is, and opening it is not counted.
+- What search engines are handed about a scam first aid page in labelled form is built from the signed text and the sign-off record, and nothing else. A draft has none.
 - The scam first aid pages set no cookie, and take no notice of the one the rest of the site sets. An open is counted as a view and never as a visit, and the dashboard shows those opens as a figure of their own, outside its visits and page views.
 - A reader's internet address is used only to limit automated traffic. It is held in memory, never written to the database, and gone within 15 minutes of that reader's last counted request. The page's privacy text states that figure, and a test holds the limiter to it.
 - Where a reader came from is kept as the name of the site only, for example `www.google.com`, never the page or the search.

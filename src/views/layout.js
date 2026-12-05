@@ -95,7 +95,8 @@ ${alternates.map((a) => html`<link rel="alternate" hreflang="${a.hreflang}" href
 ${imageSize ? html`<meta property="og:image:width" content="${imageSize.w}">
 <meta property="og:image:height" content="${imageSize.h}">` : ''}
 ${imageAlt ? html`<meta property="og:image:alt" content="${imageAlt}">` : ''}
-<meta property="og:locale" content="${lang.replace('-', '_')}">
+<meta property="og:locale" content="${lang.replace('-', '_')}">${(og.localeAlternates || []).map((l) => html`
+<meta property="og:locale:alternate" content="${l.replace('-', '_')}">`)}
 ${og.publishedTime ? html`<meta property="article:published_time" content="${og.publishedTime}">` : ''}
 ${og.modifiedTime ? html`<meta property="article:modified_time" content="${og.modifiedTime}">` : ''}
 ${og.section ? html`<meta property="article:section" content="${og.section}">` : ''}

@@ -7,7 +7,7 @@ import { SESSION_COOKIE, sessionFromToken } from './auth.js';
 import { recordPageview, VISIT_COOKIE } from './analytics.js';
 import { registerPublic } from './routes/public.js';
 import { registerAdmin } from './routes/admin.js';
-import { registerScamHelpSite, visibleLangs } from './routes/scamhelp.js';
+import { registerScamHelpSite, visibleLangs, asWritten } from './routes/scamhelp.js';
 import { notFoundPage, errorPage } from './views/public.js';
 import { scamNotFoundPage, scamErrorPage } from './views/scamhelp.js';
 import * as repo from './repo.js';
@@ -74,7 +74,12 @@ export function createApp() {
     const session = help ? null : sessionFromToken(cookies[SESSION_COOKIE]);
     const match = (help ? helpRouter : router).match(req.method, pathname);
 
-    if (!match) return send(res, 404, pages.notFound());
+    if (!match) {
+      // A scam first aid address typed in capitals is sent to the address as written, on whichever site was asked.
+      const typed = req.method === 'GET' || req.method === 'HEAD' ? asWritten(pathname) : null;
+      if (typed) return redirect(res, typed.path + url.search, { 'Cache-Control': 'no-cache' }, typed.status);
+      return send(res, 404, pages.notFound());
+    }
     if (match.methodNotAllowed) return send(res, 405, pages.error(405, 'That action is not available here.'));
 
     let formCache;
