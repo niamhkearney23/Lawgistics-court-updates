@@ -18,6 +18,11 @@
 /jobs           /jobs.html           200
 /training       /litigation-programme.html  200
 
+# Malaysian Law News: one page per case, written by tools/build.mjs as
+# case/<suit-number-slug>.html and served at /case/<suit-number-slug>.
+/case          /case/index.html       200
+/case/:slug    /case/:slug.html       200
+
 # Hard block. Two Netlify rules matter here and both were being got wrong:
 #   1. A redirect only wins over a real file if it is FORCED with "!". A plain
 #      "404" is silently ignored whenever the file exists, which is exactly the
@@ -31,6 +36,10 @@
 /.git/*                  /404.html   404!
 /.vercel/*               /404.html   404!
 /tools/*                 /404.html   404!
+/tests/*                 /404.html   404!
+/.github/*               /404.html   404!
+/inbox/*                 /404.html   404!
+/.judgments/*            /404.html   404!
 /netlify/*               /404.html   404!
 /api/claude              /404.html   404!
 /serve.py                /404.html   404!

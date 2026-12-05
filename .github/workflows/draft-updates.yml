@@ -1,0 +1,90 @@
+# Malaysian Law News: draft new judgments for a lawyer to review.
+#
+# On a timer this reads the PDFs in the owner's private judgments repository,
+# asks a model to draft a note for each new one, and opens a PULL REQUEST of
+# drafts. It never changes the live site:
+#   - it pushes a new drafts/<date>-<id> branch, never the default branch;
+#   - the only files it may change are in tools/drafts/ (the script checks);
+#   - it never fills in reviewedBy. A lawyer approves with
+#     tools/publish-updates.py and merges. Merging is what publishes.
+#
+# One-time setup is in README.md ("Scheduled drafting"). It needs:
+#   Secrets:   ANTHROPIC_API_KEY
+#              JUDGMENTS_REPO    owner/name of the PRIVATE repository the PDFs are dropped into
+#              JUDGMENTS_TOKEN   a fine-grained token with read-only "Contents" on that one repository
+#   Setting:   Settings > Actions > General > Workflow permissions >
+#              "Allow GitHub Actions to create and approve pull requests"
+name: Draft court updates
+
+on:
+  schedule:
+    # 06:37 Malaysia time, Monday to Friday (22:37 UTC the evening before).
+    - cron: '37 22 * * 0-4'
+  workflow_dispatch:
+    inputs:
+      max_drafts:
+        description: 'Most judgments to send to the model in this run'
+        required: false
+        default: '20'
+
+# One run at a time, and a run that is already drafting is never cancelled halfway.
+concurrency:
+  group: draft-updates
+  cancel-in-progress: false
+
+permissions:
+  contents: write        # push the drafts/ branch
+  pull-requests: write   # open the pull request
+
+jobs:
+  draft:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Check the setup before doing anything
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          JUDGMENTS_REPO: ${{ secrets.JUDGMENTS_REPO }}
+          JUDGMENTS_TOKEN: ${{ secrets.JUDGMENTS_TOKEN }}
+        run: |
+          missing=""
+          [ -n "$ANTHROPIC_API_KEY" ] || missing="$missing ANTHROPIC_API_KEY"
+          [ -n "$JUDGMENTS_REPO" ]    || missing="$missing JUDGMENTS_REPO"
+          [ -n "$JUDGMENTS_TOKEN" ]   || missing="$missing JUDGMENTS_TOKEN"
+          if [ -n "$missing" ]; then
+            echo "::error::Missing repository secret(s):$missing. See README.md, 'Scheduled drafting'."
+            exit 1
+          fi
+
+      - name: Check out the site (the base branch)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Check out the judgments (private repository, read only)
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ secrets.JUDGMENTS_REPO }}
+          token: ${{ secrets.JUDGMENTS_TOKEN }}
+          path: .judgments
+          persist-credentials: false
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install the PDF reader
+        run: pip install --disable-pip-version-check pymupdf
+
+      - name: Draft, commit to a new branch, open the pull request
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          GH_TOKEN: ${{ github.token }}
+          MAX_DRAFTS: ${{ inputs.max_drafts || '20' }}
+          BASE: ${{ github.event.repository.default_branch }}
+        run: |
+          python3 tools/scheduled-drafts.py \
+            --inbox .judgments \
+            --base "$BASE" \
+            --max "$MAX_DRAFTS" \
+            --push --open-pr

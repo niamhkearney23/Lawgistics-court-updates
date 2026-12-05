@@ -1,5 +1,10 @@
 # Lawgistics on Netlify.
-# - Static site publishes from the project root (no build step).
+# - Static site publishes from the project root. The only build step is
+#   tools/build.mjs, which writes one page per Malaysian Law News case (case/),
+#   sitemap.xml and llms.txt from assets/data/court-updates.js. Those outputs
+#   are not committed (.gitignore): Netlify regenerates them on every deploy.
+#   The build fails, and Netlify keeps serving the previous deploy, if a record
+#   breaks the data rules (see the top of tools/build.mjs).
 # - /api/* proxies to the live Payload backend, same as serve.py does locally,
 #   so the public forms keep posting into the real inbox.
 # - /claude is handled by the Netlify Function in netlify/functions/claude.mjs;
@@ -7,7 +12,11 @@
 
 [build]
   publish = "."
+  command = "node tools/build.mjs"
   functions = "netlify/functions"
+
+[build.environment]
+  NODE_VERSION = "20"
 
 # Never serve the local dev key file, even if it gets uploaded by accident.
 [[redirects]]

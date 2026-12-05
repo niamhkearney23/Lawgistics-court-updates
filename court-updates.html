@@ -82,6 +82,9 @@
   .cu-src a{ color:var(--navy); font-weight:600; }
   .cu mark{ background:#fbe6b8; color:inherit; padding:0 .1em; border-radius:3px; }
   .cu-empty{ padding:3rem 0; text-align:center; color:var(--ink-soft); }
+  .cu-reviewed{ display:inline-flex; align-items:center; gap:.35rem; font-size:.72rem; font-weight:600; color:var(--green); background:#e8f3ec; border:1px solid #bfddcc; padding:.24rem .6rem; border-radius:999px; margin-top:1rem; }
+  .cu-open{ display:inline-block; margin-top:1rem; font-size:.9rem; font-weight:600; color:var(--navy); }
+  .cu-open + .cu-draft, .cu-open + .cu-reviewed{ margin-left:.6rem; }
 </style>
 </head>
 <body>
@@ -94,7 +97,7 @@
       <h1>Malaysian Law News</h1>
       <p class="cu-sub">Daily plain-language summaries of new Malaysian court decisions, searchable by party, court, judge, subject or case number. Read the legal version or switch to plain English.</p>
       <p class="cu-fresh" id="cufresh" role="status" hidden></p>
-      <p style="margin-top:.9rem"><a class='btn btn--ghost btn--sm' href='/leaderboard'>See the court leaderboard &rarr;</a></p>
+      <p style="margin-top:.9rem;display:flex;flex-wrap:wrap;gap:.6rem"><a class='btn btn--ghost btn--sm' href='/leaderboard'>See the court leaderboard &rarr;</a> <a class='btn btn--ghost btn--sm' href='/case/'>Browse every decision &rarr;</a></p>
     </div>
 
     <div class="cu-note">
@@ -142,18 +145,19 @@
 <script src="assets/js/store.js"></script>
 <script src="assets/js/site.js"></script>
 <script src="assets/data/court-updates.js"></script>
+<script src="assets/js/case-lib.js"></script>
 <script>
 (function(){
   "use strict";
-  var cases=CU_DATA.cases, activeCat="All", mode="legal";
+  var cases=CU_DATA.cases.filter(CaseLib.isPublic), activeCat="All", mode="legal";
   var listEl=document.getElementById("culist"), emptyEl=document.getElementById("cuempty"),
       qEl=document.getElementById("cuq"), sortEl=document.getElementById("cusort"),
       chipsEl=document.getElementById("cuchips"), countEl=document.getElementById("cucount");
   var MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
   function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];}); }
   function fmt(iso){ if(!/^\d{4}-\d{2}-\d{2}$/.test(iso||"")) return ""; var p=iso.split("-"); return +p[2]+" "+MON[+p[1]-1]+" "+p[0]; }
-  function reEsc(s){ return s.replace(/[.*+?^${}()|[\]\\]/g,"\\$&"); }
-  function hl(text, terms){ var safe=esc(text); if(!terms.length) return safe; try{ return safe.replace(new RegExp("("+terms.map(function(t){return reEsc(esc(t));}).filter(Boolean).join("|")+")","ig"),"<mark>$1</mark>"); }catch(e){ return safe; } }
+  // Highlights the START of each word that the search matched (CaseLib.highlight escapes everything).
+  function hl(text, terms){ return CaseLib.highlight(text, terms); }
 
   var maxDate=cases.reduce(function(m,c){return (c.date&&c.date>m)?c.date:m;},"");
   function daysBefore(d,n){ var t=new Date(d+"T00:00:00"); t.setDate(t.getDate()-n); return t.toISOString().slice(0,10); }
@@ -169,7 +173,7 @@
     chipsEl.appendChild(b);
   });
 
-  function ej(){ return "https://ejudgment.kehakiman.gov.my/ejudgmentweb/searchpage.aspx?JurisdictionType=ALL"; }
+  var index=CaseLib.buildIndex(cases);
 
   function card(c, terms){
     var plain=(mode==="plain" && c.plain)?c.plain:"";
@@ -184,20 +188,18 @@
       '<div class="cu-body">'+
         '<div class="cu-lab">'+lab+'</div><p>'+hl(body,terms)+'</p>'+
         (!plain && c.keyPoint?'<div class="cu-lab">Key point</div><p class="cu-kp">'+hl(c.keyPoint,terms)+'</p>':'')+
-        '<div class="cu-draft">AI-drafted &middot; pending lawyer verification</div>'+
-        '<div class="cu-src">Case no. <b>'+esc(c.suit)+'</b> &middot; look up the full judgment on <a href="'+ej()+'" target="_blank" rel="noopener">eJudgment</a> (paste the case number).</div>'+
+        '<a class="cu-open" href="'+esc(CaseLib.casePath(c))+'">Open this case on its own page</a>'+
+        (c.reviewedBy?'<div class="cu-reviewed">Reviewed by '+esc(c.reviewedBy)+'</div>':'<div class="cu-draft">AI-drafted, pending lawyer verification</div>')+
+        '<div class="cu-src">Case no. <b>'+esc(c.suit)+'</b> &middot; <a href="'+esc(CaseLib.judgmentUrl(c))+'" target="_blank" rel="noopener">'+(CaseLib.hasOwnJudgmentUrl(c)?'Read the judgment on eJudgment':'Find the judgment on eJudgment')+'</a>'+(CaseLib.hasOwnJudgmentUrl(c)?'':' (paste the case number).')+'</div>'+
       '</div>'+
     '</details></li>';
   }
 
   function render(){
-    var raw=qEl.value.trim().toLowerCase(), terms=raw?raw.split(/\s+/):[];
-    var rows=cases.filter(function(c){
-      if(activeCat!=="All" && c.category!==activeCat) return false;
-      if(!terms.length) return true;
-      var hay=(c.title+" "+c.court+" "+c.coram+" "+c.suit+" "+c.category+" "+c.summary+" "+(c.plain||"")+" "+c.keyPoint+" "+c.outcome).toLowerCase();
-      return terms.every(function(t){ return hay.indexOf(t)!==-1; });
-    });
+    // Every typed word must be the START of a word in the case's own record (name, case number, court,
+    // judge, subject, summary, key point and so on). Not the text of any link or button on the page.
+    var terms=CaseLib.parseQuery(qEl.value);
+    var rows=CaseLib.search(index, qEl.value).filter(function(c){ return activeCat==="All" || c.category===activeCat; });
     var mode2=sortEl.value;
     rows.sort(function(a,b){ if(mode2==="az") return a.title.localeCompare(b.title); var av=a.date||"0",bv=b.date||"0"; return mode2==="old"?av.localeCompare(bv):bv.localeCompare(av); });
     listEl.innerHTML=rows.map(function(c){return card(c,terms);}).join("");
@@ -208,7 +210,11 @@
   function setMode(m){ mode=m; mL.setAttribute("aria-pressed",String(m==="legal")); mP.setAttribute("aria-pressed",String(m==="plain")); render(); }
   mL.addEventListener("click",function(){setMode("legal");});
   mP.addEventListener("click",function(){setMode("plain");});
-  qEl.addEventListener("input",render); sortEl.addEventListener("change",render);
+  function syncUrl(){
+    try{ var u=new URL(location.href), v=qEl.value.trim(); if(v) u.searchParams.set("q",v); else u.searchParams.delete("q"); history.replaceState(null,"",u.pathname+u.search+u.hash); }catch(e){}
+  }
+  qEl.addEventListener("input",function(){ syncUrl(); render(); }); sortEl.addEventListener("change",render);
+  try{ var q0=new URLSearchParams(location.search).get("q"); if(q0) qEl.value=q0; }catch(e){}
   render();
 })();
 </script>

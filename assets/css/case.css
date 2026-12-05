@@ -1,0 +1,79 @@
+/* ==========================================================================
+   Malaysian Law News: a single case page (and the every-decision index).
+   Written to sit on site.css and use its variables. Scoped to .cp so it
+   cannot collide with anything else. Mobile first: it works at 375px.
+   ========================================================================== */
+
+.cp { padding: 28px 0 56px; }
+.cp-wrap { max-width: 780px; margin-inline: auto; padding-inline: 20px; }
+@media (min-width: 700px) { .cp-wrap { padding-inline: 24px; } }
+
+/* Breadcrumb */
+.cp-crumbs { margin: 0 0 22px; font-size: .84rem; color: var(--ink-soft); }
+.cp-crumbs ol { display: flex; flex-wrap: wrap; gap: .2rem .55rem; list-style: none; margin: 0; padding: 0; }
+.cp-crumbs li { min-width: 0; overflow-wrap: anywhere; }
+.cp-crumbs li + li::before { content: "/"; margin-right: .55rem; color: var(--haze); }
+.cp-crumbs a { color: var(--navy); font-weight: 600; }
+.cp-crumbs [aria-current] { color: var(--ink-soft); }
+
+/* Heading block */
+.cp-head { margin-bottom: 20px; }
+.cp-head .eyebrow { margin-bottom: 12px; }
+.cp-head h1 { font-size: clamp(1.7rem, 5.2vw, 2.55rem); line-height: 1.15; margin: 0 0 .5rem; overflow-wrap: anywhere; }
+.cp-ref { margin: 0 0 14px; font-size: .95rem; color: var(--ink-soft); overflow-wrap: anywhere; }
+.cp-ref b { color: var(--ink); }
+
+/* The review label. Amber text is darker than --amber on purpose: --amber on this
+   background fails WCAG AA (2.94:1); #8a5f1f gives 5.08:1. */
+.cp-label { display: inline-flex; align-items: flex-start; gap: .45rem; margin: 0; padding: .35rem .8rem; border-radius: 999px; font-size: .78rem; font-weight: 600; line-height: 1.4; }
+.cp-label--draft { color: #8a5f1f; background: #faf3e3; border: 1px solid #ecd9ae; }
+.cp-label--reviewed { color: var(--green); background: #e8f3ec; border: 1px solid #bfddcc; }
+
+/* The "In short" box */
+.cp-short { margin: 22px 0 8px; padding: 1.1rem 1.2rem 1.2rem; background: var(--white); border: 1px solid var(--line); border-left: 4px solid var(--navy); border-radius: var(--r); }
+.cp-short h2 { font-family: var(--sans); font-size: .72rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--navy); margin: 0 0 .7rem; }
+.cp-q { margin: 0 0 .5rem; font-family: var(--serif); font-size: 1.2rem; font-weight: 700; line-height: 1.3; color: var(--ink); }
+.cp-a { margin: 0; font-size: 1.02rem; line-height: 1.6; color: var(--ink); }
+.cp-a-label { display: block; margin: 0 0 .2rem; font-size: .68rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--haze-text); }
+.cp-qa-note { margin: .7rem 0 0; font-size: .8rem; color: var(--ink-soft); }
+.cp-facts { display: grid; grid-template-columns: minmax(0, 1fr); gap: .65rem; margin: 1rem 0 0; padding-top: .95rem; border-top: 1px solid var(--line); }
+.cp-facts div { min-width: 0; }
+.cp-facts dt { margin: 0; font-size: .68rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--haze-text); }
+.cp-facts dd { margin: .1rem 0 0; font-size: .95rem; color: var(--ink); overflow-wrap: anywhere; }
+@media (min-width: 640px) { .cp-facts { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; } }
+
+/* Body sections */
+.cp-sec { margin-top: 28px; }
+.cp-sec h2 { font-size: clamp(1.25rem, 3.4vw, 1.55rem); margin: 0 0 .5rem; }
+.cp-sec p { font-size: 1rem; line-height: 1.7; color: var(--ink-soft); overflow-wrap: anywhere; }
+.cp-kp { background: var(--cream); border-left: 3px solid var(--navy); padding: .7rem .9rem; border-radius: 0 var(--r-sm) var(--r-sm) 0; color: var(--ink) !important; }
+
+/* The judgment link */
+.cp-source { margin-top: 28px; padding: 1rem 1.1rem; background: var(--navy-soft); border: 1px solid #c9d6e8; border-radius: var(--r); }
+.cp-source h2 { font-size: 1.15rem; margin: 0 0 .4rem; }
+.cp-source p { font-size: .94rem; line-height: 1.6; color: var(--ink-soft); }
+.cp-source a { font-weight: 600; overflow-wrap: anywhere; }
+
+/* Related decisions */
+.cp-related { margin-top: 36px; }
+.cp-related h2 { font-size: clamp(1.25rem, 3.4vw, 1.55rem); margin: 0 0 .8rem; }
+.cp-related ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: .75rem; }
+@media (min-width: 760px) { .cp-related ul { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.cp-rel, .cp-rel:hover, .cp-rel * , .cp-index a, .cp-index a:hover, .cp-index a * { text-decoration: none; }
+.cp-rel { display: block; height: 100%; padding: .9rem 1rem; background: var(--white); border: 1px solid var(--line); border-radius: var(--r); color: var(--ink); transition: border-color .15s; }
+.cp-rel:hover { border-color: var(--navy); color: var(--ink); }
+.cp-rel b { display: block; font-family: var(--serif); font-size: 1rem; line-height: 1.3; overflow-wrap: anywhere; }
+.cp-rel span { display: block; margin-top: .35rem; font-size: .8rem; color: var(--ink-soft); line-height: 1.45; overflow-wrap: anywhere; }
+
+.cp-back { margin-top: 28px; }
+.cp-disclaimer { margin-top: 30px; padding-top: 18px; border-top: 1px solid var(--line); font-size: .84rem; color: var(--ink-soft); line-height: 1.6; }
+.cp-disclaimer b { color: var(--ink); }
+
+/* The every-decision index */
+.cp-index { list-style: none; margin: 18px 0 0; padding: 0; display: grid; gap: .6rem; }
+.cp-index a { display: block; padding: .8rem 1rem; background: var(--white); border: 1px solid var(--line); border-radius: var(--r); color: var(--ink); }
+.cp-index a:hover { border-color: var(--navy); }
+.cp-index b { display: block; font-family: var(--serif); font-size: 1.02rem; line-height: 1.3; overflow-wrap: anywhere; }
+.cp-index span { display: block; margin-top: .25rem; font-size: .8rem; color: var(--ink-soft); line-height: 1.45; overflow-wrap: anywhere; }
+
+@media print { .cp-source a::after { content: " (" attr(href) ")"; } }

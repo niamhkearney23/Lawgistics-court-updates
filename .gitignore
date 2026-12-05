@@ -1,5 +1,14 @@
 .netlify/
 .DS_Store
-tools/drafts/pending.json
 tools/.last-run-date
 *.bak
+__pycache__/
+
+# Written by tools/build.mjs on every deploy; never commit them.
+/case/
+/sitemap.xml
+/llms.txt
+
+# Judgment PDFs are never committed: they can involve people the rules say to skip.
+/inbox/
+/.judgments/

@@ -1,0 +1,33 @@
+# Checks on every pull request and push: the tests, and a dry build of the case
+# pages. A build that refuses the data (an identity number, a question or answer
+# without a reviewer, a duplicate case page) fails here, before it can reach the site.
+name: Checks
+
+on:
+  pull_request:
+  push:
+    branches-ignore:
+      - 'drafts/**'
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install --disable-pip-version-check pymupdf
+      - name: JavaScript tests (search, case pages, structured data, build gates)
+        run: node --test tests/*.test.mjs
+      - name: Python tests (drafting, publishing, the scheduled job)
+        run: python3 -m unittest discover -s tests -p "test_*.py"
+      - name: Build the case pages from the live data
+        run: node tools/build.mjs --check

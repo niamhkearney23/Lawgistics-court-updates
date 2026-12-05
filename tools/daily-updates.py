@@ -9,10 +9,24 @@ you run after you have read what it wrote.
 
 That split is deliberate. These summaries go out under her name about real
 named parties, so a person has to sign each one off. The reviewedBy field
-stays empty until someone fills it.
+stays empty until someone fills it, and nothing in this file ever sets it.
+
+Each draft also carries a "question" (what the decision answers, under 12
+words, ending in "?") and an "answer" (one sentence that answers it by itself:
+who, what was decided and why). Those feed the case pages and their FAQ markup.
+
+Safety, in order, before and after the model (tools/safety.py):
+  - criminal matters are skipped (SKIP_CATEGORIES);
+  - anything that looks like it involves a child, or is under a suppression,
+    anonymity or in-camera order, is skipped BEFORE the model sees it;
+  - the model is told to skip those too, and to name only the parties;
+  - afterwards every field is checked for identity numbers, the question and
+    answer are checked against their rules (a failing pair is emptied and the
+    reason kept), and a person named who is not a party is flagged for review.
 
     python3 tools/daily-updates.py "<folder of PDFs>"
-    python3 tools/daily-updates.py "<folder>" --dry-run   # extract only, no API calls
+    python3 tools/daily-updates.py "<folder>" --dry-run      # extract and screen only, no API calls
+    python3 tools/daily-updates.py "<folder>" --stub-model   # TEST ONLY: fake drafts, no API calls
 
 Then review, then:  python3 tools/publish-updates.py
 """
@@ -21,6 +35,7 @@ import re
 import sys
 import json
 import time
+import datetime
 import urllib.request
 import importlib.util
 
@@ -29,7 +44,11 @@ ROOT = os.path.dirname(HERE)
 DATA = os.path.join(ROOT, 'assets', 'data', 'court-updates.js')
 DRAFTS = os.path.join(HERE, 'drafts')
 KEY_FILE = os.path.expanduser('~/.lawgistics-secrets/.anthropic-key')
-MODEL = 'claude-sonnet-5'
+# The model is the owner's choice. LAWGISTICS_MODEL overrides it for one run.
+MODEL = os.environ.get('LAWGISTICS_MODEL') or 'claude-sonnet-5'
+
+sys.path.insert(0, HERE)
+import safety  # noqa: E402  (tools/safety.py: the checks shared with the build)
 
 # A 280,000 character judgment will not fit in one request and does not need
 # to: the facts and the reasoning that matter are at the front and the back.
@@ -54,7 +73,14 @@ field empty. Never supply a citation, a statute or a judge's name from memory.
 3. Plain English. No Latin, no "the learned judge", no "it is submitted".
 4. If the text is garbled or is a scan with no readable words, return every \
 field empty rather than guessing.
-5. Do not include any NRIC or identity card number.
+5. Do not include any NRIC, identity card, passport or other identity number.
+6. Name only the parties in the case title ("X v Y"). Refer to everyone else by \
+their role (the judge, the plaintiff's director, a witness, the buyer's lawyer), \
+never by name. Do not name the judge in any field except "coram".
+7. If the judgment is a criminal matter, involves a child (anyone under 18) in \
+any way, or is under any suppression, anonymity, in-camera or non-publication \
+order, return every field empty and set "exclude" to "criminal", "child" or \
+"suppression".
 
 Return ONLY a JSON object, no other text, with exactly these keys:
   "title"    the case name in the form "X v Y", from the parties in the header
@@ -65,12 +91,28 @@ Return ONLY a JSON object, no other text, with exactly these keys:
   "summary"  a paragraph of 120-200 words: what happened and why it was decided that way
   "keyPoint" one sentence: the point a business should take from it
   "plain"    2-3 sentences explaining it to someone with no legal training
+  "question" what the decision answers, in fewer than 12 words, written as a
+             question that ends in "?" (for example "Can a contractor be liable
+             for flooding it caused?")
+  "answer"   ONE sentence that answers the question by itself, so a reader who
+             sees only the question and this sentence understands the decision:
+             who, what was decided, and why. Never a bare outcome such as
+             "Appeal dismissed."
+  "exclude"  "" normally; "criminal", "child" or "suppression" under rule 7
 
 The judgment follows.
 
 --- JUDGMENT (%s) ---
 %s
 --- END ---"""
+
+# The keys a model answer may fill in on a draft.
+# How many times this process has asked the model (or the stub) for a draft. The
+# scheduled job caps a run by this, so already-published and out-of-scope
+# judgments, which never reach the model, do not use up its allowance.
+MODEL_CALLS = 0
+
+DRAFT_KEYS = ('title', 'court', 'coram', 'outcome', 'summary', 'keyPoint', 'plain', 'question', 'answer')
 
 
 def load_extractor():
@@ -85,16 +127,38 @@ def published_suits():
     """Suit numbers already live, so a rerun never duplicates or overwrites."""
     if not os.path.exists(DATA):
         return set()
-    s = open(DATA, encoding='utf-8').read()
+    with open(DATA, encoding='utf-8') as f:
+        s = f.read()
     i = s.index('var CU_DATA = ')
     obj, _ = json.JSONDecoder().raw_decode(s, i + len('var CU_DATA = '))
     return set(c.get('suit', '') for c in obj.get('cases', []))
 
 
 def api_key():
+    # A scheduled job has the key in its environment; a person's Mac has it in a file.
+    k = os.environ.get('ANTHROPIC_API_KEY', '').strip()
+    if k:
+        return k
     if not os.path.exists(KEY_FILE):
-        sys.exit('No API key at %s' % KEY_FILE)
-    return open(KEY_FILE).read().strip()
+        sys.exit('No API key: set ANTHROPIC_API_KEY or put one at %s' % KEY_FILE)
+    with open(KEY_FILE) as f:
+        return f.read().strip()
+
+
+def stub_model(text, rec):
+    """TEST ONLY (--stub-model). A fixed, harmless answer so the whole pipeline
+    can be exercised without the API. It invents nothing about the judgment: it
+    only restates the header the extractor already read."""
+    title = rec.get('title') or rec['suit']
+    return {
+        'title': rec.get('title', ''), 'court': rec.get('court', ''), 'coram': rec.get('coram', ''),
+        'outcome': 'Stub outcome for %s.' % rec['suit'],
+        'summary': 'Stub summary for %s. This is a test draft with no real content.' % rec['suit'],
+        'keyPoint': 'Stub key point.', 'plain': 'Stub plain-English note.',
+        'question': 'What did the court decide in %s?' % ' '.join(title.split()[:3]),
+        'answer': 'The court gave judgment in case %s after hearing the parties, deciding the dispute on the evidence and the law that applied to it.' % rec['suit'],
+        'exclude': '',
+    }
 
 
 def summarise(text, suit, key):
@@ -137,108 +201,220 @@ def summarise(text, suit, key):
             time.sleep(4 * (attempt + 1))
 
 
+def full_text(path):
+    import fitz  # PyMuPDF, imported here so --help and the tests do not need it
+    doc = fitz.open(path)
+    try:
+        return '\n'.join(page.get_text() for page in doc)
+    finally:
+        doc.close()
+
+
+def redact_identity(rec):
+    """A model answer is never trusted with an identity number: the whole field
+    is emptied and the reviewer is told which one and why."""
+    removed = []
+    for k in DRAFT_KEYS:
+        if safety.identity_hits(rec.get(k)):
+            rec[k] = ''
+            removed.append(k)
+    if removed:
+        rec.setdefault('problems', []).append(
+            'An identity number appeared in %s, so those fields were emptied.' % ', '.join(removed))
+    return removed
+
+
+def process(path, ej, live, done, key, dry=False, stub=False):
+    """
+    One judgment, start to finish. Returns (status, record, why):
+      'unreadable'  the PDF could not be read at all
+      'skipped'     out of scope: criminal, a child, a suppression order, or the
+                    model said so. The record is returned for the ledger ONLY:
+                    it is never queued as a draft
+      'live'        already published
+      'reused'      already drafted and waiting for review
+      'ocr'         a scan with no text layer: queued, flagged for OCR
+      'error'       the model call failed: queued so a re-run repairs it
+      'draft'       a draft, ready for a lawyer
+    Nothing here writes a file and nothing here sets reviewedBy.
+    """
+    try:
+        rec = ej.extract(path)
+    except Exception as e:
+        return 'unreadable', None, str(e)
+
+    if rec['category'] in SKIP_CATEGORIES:
+        return 'skipped', rec, 'criminal'
+    if rec['suit'] in live:
+        return 'live', rec, ''
+
+    # Already drafted successfully? Do not send it again. Re-running used to
+    # spend the API on every judgment and then discard the result, because the
+    # merge only adds suits it has not seen.
+    prior = done.get(rec['suit'])
+    if prior and prior.get('summary') and not prior.get('apiError'):
+        return 'reused', rec, ''
+
+    text = full_text(path)
+
+    # The screen runs before any model sees the judgment, so a skipped matter
+    # costs nothing and its text goes nowhere.
+    found = safety.screen(text, rec.get('title', ''))
+    if found:
+        return 'skipped', rec, safety.describe(found)
+
+    # A scan with no text layer cannot be summarised. Flag it for OCR rather
+    # than sending an empty prompt and paying for a guess.
+    if rec['chars'] < 500:
+        rec['needsOcr'] = True
+        return 'ocr', rec, ''
+
+    if dry:
+        return 'draft', rec, 'dry run'
+
+    global MODEL_CALLS
+    MODEL_CALLS += 1
+    if stub:
+        got, trimmed = stub_model(text, rec), False
+    else:
+        got, trimmed = summarise(text, rec['suit'], key)
+    if '_error' in got:
+        rec['apiError'] = got['_error']
+        return 'error', rec, got['_error']
+
+    excluded = str(got.get('exclude') or '').strip().lower()
+    if excluded:
+        return 'skipped', rec, 'the model reported: ' + excluded
+
+    for k in DRAFT_KEYS:
+        if got.get(k):
+            rec[k] = got[k]
+    rec['draftedBy'] = 'stub (test only)' if stub else MODEL
+    rec['draftedOn'] = datetime.date.today().isoformat()
+    if trimmed:
+        rec['trimmed'] = True
+
+    redact_identity(rec)
+    safety.scrub_qa(rec)          # a question/answer that breaks its rules is emptied, the reason kept
+    verdict = safety.check_draft(rec)
+    if verdict['screen']:
+        # The draft's own text reads like a child or suppression matter that the
+        # judgment screen missed. Out of scope: do not queue it.
+        return 'skipped', rec, 'draft text: ' + safety.describe(verdict['screen'])
+    if verdict['warnings']:
+        rec['warnings'] = verdict['warnings']
+    return 'draft', rec, ''
+
+
+def run(paths, ej, live, done, key, dry=False, stub=False, log=print, max_calls=None):
+    """
+    Process several judgments. Returns a dict of lists keyed by status, each
+    entry (record, reason), plus 'unvisited': the paths not reached because
+    max_calls model calls had already been made. A judgment that never reaches
+    the model (published, already drafted, out of scope, a scan) does not count.
+    """
+    out = dict((k, []) for k in ('draft', 'ocr', 'error', 'skipped', 'live', 'reused', 'unreadable'))
+    out['unvisited'] = []
+    start = MODEL_CALLS
+    for i, path in enumerate(paths):
+        if max_calls is not None and MODEL_CALLS - start >= max_calls:
+            out['unvisited'] = list(paths[i:])
+            break
+        status, rec, why = process(path, ej, live, done, key, dry=dry, stub=stub)
+        name = os.path.basename(path)
+        if status == 'unreadable':
+            log('  SKIPPED %s: %s' % (name, why))
+            rec = {'file': name, 'suit': os.path.splitext(name)[0]}
+        elif status == 'skipped':
+            log('  %-28s skipped: %s' % (rec['suit'], why))
+        elif status == 'ocr':
+            log('  %-28s no text layer, needs OCR' % rec['suit'])
+        elif status == 'error':
+            log('  %-28s API failed: %s' % (rec['suit'], why))
+        elif status == 'draft':
+            log('  %-28s %s' % (rec['suit'], ('%6d chars (dry run)' % rec['chars']) if dry else (rec.get('title') or '(no title)')[:52]))
+            if not dry:
+                done[rec['suit']] = rec     # a second file for the same case is not sent again
+        out[status].append((rec, why))
+    return out
+
+
+def load_json(path, default):
+    if os.path.exists(path):
+        try:
+            with open(path, encoding='utf-8') as f:
+                return json.load(f)
+        except Exception:
+            return default
+    return default
+
+
+def dump_json(path, obj):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, 'w', encoding='utf-8') as f:
+        json.dump(obj, f, indent=1, ensure_ascii=False)
+
+
+def record_skips(skipped, log_path=None):
+    """The skipped ledger: which judgments were left out and why, so a person
+    can still handle them by hand. It holds the case number and the reason
+    category, never any text from the judgment."""
+    log_path = log_path or os.path.join(DRAFTS, 'skipped.json')
+    ledger = load_json(log_path, [])
+    seen = set((e.get('suit'), e.get('reason')) for e in ledger)
+    today = datetime.date.today().isoformat()
+    for rec, why in skipped:
+        key = (rec['suit'], why)
+        if key not in seen:
+            ledger.append({'suit': rec['suit'], 'file': rec.get('file', ''), 'reason': why, 'on': today})
+            seen.add(key)
+    dump_json(log_path, ledger)
+    return ledger
+
+
 def main():
     args = [a for a in sys.argv[1:] if not a.startswith('--')]
     dry = '--dry-run' in sys.argv
+    stub = '--stub-model' in sys.argv
     if not args:
         sys.exit(__doc__)
     folder = args[0]
 
     ej = load_extractor()
     live = published_suits()
-    key = None if dry else api_key()
+    key = None if (dry or stub) else api_key()
 
     # Drafts already in the queue, so a re-run repairs the failures and leaves
     # the rest alone.
-    done = {}
-    dest0 = os.path.join(DRAFTS, 'pending.json')
-    if os.path.exists(dest0):
-        try:
-            done = dict((d['suit'], d) for d in json.load(open(dest0, encoding='utf-8')))
-        except Exception:
-            done = {}
-    reused = 0
-    out_of_scope = 0
-    skipped = 0
+    dest = os.path.join(DRAFTS, 'pending.json')
+    existing = load_json(dest, [])
+    done = dict((d['suit'], d) for d in existing)
 
     pdfs = sorted(f for f in os.listdir(folder) if f.lower().endswith('.pdf'))
-    drafts = []
-
-    for f in pdfs:
-        path = os.path.join(folder, f)
-        try:
-            rec = ej.extract(path)
-        except Exception as e:
-            print('  SKIPPED %s: %s' % (f, e), file=sys.stderr)
-            continue
-
-        if rec['category'] in SKIP_CATEGORIES:
-            out_of_scope += 1
-            continue
-
-        if rec['suit'] in live:
-            skipped += 1
-            continue
-
-        # Already drafted successfully? Do not send it again. Re-running used
-        # to spend the API on every judgment and then discard the result,
-        # because the merge below only adds suits it has not seen.
-        prior = done.get(rec['suit'])
-        if prior and prior.get('summary') and not prior.get('apiError'):
-            reused += 1
-            continue
-
-        # A scan with no text layer cannot be summarised. Flag it for OCR
-        # rather than sending an empty prompt and paying for a guess.
-        if rec['chars'] < 500:
-            rec['needsOcr'] = True
-            drafts.append(rec)
-            print('  %-28s no text layer, needs OCR' % rec['suit'])
-            continue
-
-        if dry:
-            drafts.append(rec)
-            print('  %-28s %6d chars (dry run)' % (rec['suit'], rec['chars']))
-            continue
-
-        full = '\n'.join(p.get_text() for p in __import__('fitz').open(path))
-        got, trimmed = summarise(full, rec['suit'], key)
-        if '_error' in got:
-            print('  %-28s API failed: %s' % (rec['suit'], got['_error']), file=sys.stderr)
-            rec['apiError'] = got['_error']
-        else:
-            for k in ('title', 'court', 'coram', 'outcome', 'summary', 'keyPoint', 'plain'):
-                if got.get(k):
-                    rec[k] = got[k]
-            if trimmed:
-                rec['trimmed'] = True
-            print('  %-28s %s' % (rec['suit'], (rec['title'] or '(no title)')[:52]))
-        drafts.append(rec)
+    res = run([os.path.join(folder, f) for f in pdfs], ej, live, done, key, dry=dry, stub=stub)
+    drafts = [r for r, _ in res['draft'] + res['ocr'] + res['error']]
 
     # A dry run is a preview and must not touch the queue. Writing summary-less
     # records here would poison it: the real run dedupes on suit number and
     # would skip every judgment the preview had already listed.
     if dry:
         print()
-        print('  %d judgment(s) readable, %d already published. Nothing written.'
-              % (len(drafts), skipped))
+        print('  %d judgment(s) readable, %d already published, %d would be skipped. Nothing written.'
+              % (len(drafts), len(res['live']), len(res['skipped'])))
         return
 
-    os.makedirs(DRAFTS, exist_ok=True)
-    dest = os.path.join(DRAFTS, 'pending.json')
-    existing = []
-    if os.path.exists(dest):
-        existing = json.load(open(dest, encoding='utf-8'))
     by_suit = dict((d['suit'], d) for d in existing)
     by_suit.update(dict((d['suit'], d) for d in drafts))   # re-runs repair
     existing = list(by_suit.values())
-    json.dump(existing, open(dest, 'w', encoding='utf-8'), indent=1, ensure_ascii=False)
+    dump_json(dest, existing)
+    if res['skipped']:
+        record_skips(res['skipped'])
 
     print()
     print('  %d new draft(s), %d already drafted (not re-sent), %d already published, '
-          '%d out of scope (%s), %d awaiting review in %s'
-          % (len(drafts), reused, skipped, out_of_scope, ', '.join(SKIP_CATEGORIES),
-             len(existing), os.path.relpath(dest, ROOT)))
+          '%d skipped (%s), %d awaiting review in %s'
+          % (len(drafts), len(res['reused']), len(res['live']), len(res['skipped']),
+             'criminal, child, suppression; see tools/drafts/skipped.json', len(existing), os.path.relpath(dest, ROOT)))
     print('  Nothing is live yet. Review, then run tools/publish-updates.py')
 
 
