@@ -8,7 +8,7 @@ import { SLIDE_BREAK } from './social.js';
  * Output is always saved as an unreviewed draft: a person edits and approves it before use.
  */
 
-const SYSTEM = `You draft social media and newsletter copy for Lawgistics Malaysia, an independent publication that explains Malaysian court decisions to the public: employees, tenants, consumers, families and small business owners.
+const SYSTEM = `You draft social media and newsletter copy for Lawgistics Malaysia, a publication that explains Malaysian court decisions to the public: employees, tenants, consumers, families and small business owners.
 
 You are given one article that an editor has already reviewed. Write drafts for four formats in the requested language.
 
