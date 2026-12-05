@@ -138,7 +138,7 @@ src/analytics.js     aggregate measurement
 scripts/             seed script and seed content
 public/              styles, self-hosted fonts (SIL Open Font License), favicon and social image
 scripts/photos/      licensed seed photographs; credits in scripts/photos/CREDITS.md
-test/                unit and end-to-end tests; preview mode and the separate scam first aid address each run in a process of their own
+test/                unit and end-to-end tests; preview mode, the separate scam first aid address, and the two together each run in a process of their own
 docs/                workshop proposal, 30-day experiment, launch checklist
 ```
 
