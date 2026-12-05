@@ -9,13 +9,13 @@ import * as repo from '../repo.js';
 import * as view from '../views/admin.js';
 import { articlePage, articleUrl } from '../views/public.js';
 import { PROMISE, SITE_NAME } from '../views/layout.js';
-import { checkTransition, checkWorkshopConfirm, helpOpen, checkSignoff, proxyCheck } from '../workflow.js';
+import { checkTransition, checkWorkshopConfirm, helpOpen, checkSignoff, proxyCheck, hostCheck } from '../workflow.js';
 import { STATUSES, SOCIAL_FORMATS, LANGS, AUDIENCES } from '../constants.js';
 import { generateTemplateDrafts } from '../social.js';
 import { generateAiDrafts } from '../ai.js';
 import { dashboard, scamHelpCounts } from '../analytics.js';
 import * as scamHelp from '../scamhelp.js';
-import { scamHelpPage, scamHelpAdminPage, signoffStatement } from '../views/scamhelp.js';
+import { scamHelpPage, scamAboutPage, scamHelpAdminPage, signoffStatement } from '../views/scamhelp.js';
 import { fromLocalInput } from '../format.js';
 import { courtEdit } from '../library.js';
 
@@ -64,6 +64,7 @@ function readiness(req) {
     { ok: config.siteUrl.startsWith('https://'), label: 'Site address uses https', how: 'Set SITE_URL to the public https:// address.' },
     { ok: !config.demoMode, label: 'Preview mode off', how: 'Unset DEMO_MODE on the production server.' },
     proxyCheck(forwardedFor(req).length, config.trustProxy),
+    ...(config.scamHelpUrl ? [hostCheck(req.headers.host, config.siteHost, config.scamHelpHost)] : []),
     { ok: Boolean(s.independence_statement), optional: true, label: 'Independence statement written', how: 'Optional. Shown on About and For lawyers once written in Settings. Until then those pages make no promise about independence.' },
     { ok: helpOpen(s), optional: true, label: 'Legal help enquiries open, with the recipient and their connection to Lawgistics named', how: 'Optional. Until then the page lists public bodies only.' },
     // Not yet signed off is a choice. Public but overdue for its recheck, or down because the text changed, is work to do.
@@ -99,7 +100,7 @@ export function registerAdmin(router) {
 
   router.get('/admin', guard((ctx) => {
     const counts = Object.fromEntries(q.all('SELECT status, COUNT(*) AS n FROM articles GROUP BY status').map((r) => [r.status, r.n]));
-    return { status: 200, body: view.dashboardPage({ user: ctx.user, csrf: ctx.csrf, d: dashboard(30), counts, readiness: readiness(ctx.req), msg: ctx.query.get('msg') }) };
+    return { status: 200, body: view.dashboardPage({ user: ctx.user, csrf: ctx.csrf, d: dashboard(30, { apart: scamHelp.LANGS.map((l) => scamHelp.PAGES[l].path) }), counts, readiness: readiness(ctx.req), msg: ctx.query.get('msg') }) };
   }));
 
   /* articles */
@@ -388,19 +389,21 @@ export function registerAdmin(router) {
   });
   router.get('/admin/scam-help', guard((ctx) => ({ status: 200, body: scamAdmin(ctx) })));
 
-  // The exact text a sign-off covers, as readers will see it.
-  router.get('/admin/scam-help/preview/:lang', guard((ctx) => {
+  // The exact text a sign-off covers, as readers will see it: the page, and its own about-and-privacy page.
+  // Links between the two, and to the other language, stay inside the preview.
+  const scamPreview = (render) => guard((ctx) => {
     const lang = scamLang(ctx);
     const st = scamHelp.status(lang);
-    const others = scamHelp.LANGS.filter((l) => l !== lang).map((l) => ({ lang: l, href: `/admin/scam-help/preview/${l}` }));
     return {
       status: 200,
-      body: scamHelpPage({
-        lang, signoff: st.live ? st.signoff : null, others, settings: repo.allSettings(),
+      body: render({
+        lang, signoff: st.live ? st.signoff : null, langs: scamHelp.LANGS, settings: repo.allSettings(),
         preview: `Workspace preview, ${scamHelp.LANG_NAME[lang]}, text version ${st.hash}. ${st.live ? 'This text is signed off and public.' : 'Not signed off. Not visible to the public.'}`,
       }),
     };
-  }));
+  });
+  router.get('/admin/scam-help/preview/:lang', scamPreview(scamHelpPage));
+  router.get('/admin/scam-help/preview/:lang/about', scamPreview(scamAboutPage));
 
   // The share picture, so that whoever signs the page off sees it. The public address answers only while the page is public.
   router.get('/admin/scam-help/card/:lang', guard((ctx) => {

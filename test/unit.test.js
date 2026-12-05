@@ -130,6 +130,12 @@ test('traffic sources are classified', () => {
   assert.equal(classifySource({ refHost: '' }), 'direct');
   assert.equal(classifySource({ refHost: 'site.test', ownHost: 'site.test' }), 'direct');
   assert.equal(classifySource({ utmSource: '<b>bad</b> value!!' }), 'bbadbvalue');
+  // A page at an address of its own names the publication as the source when a reader comes from there.
+  assert.equal(classifySource({ refHost: 'www.site.test', ownHost: 'help.site.test', sisterHost: 'site.test' }), 'lawgistics');
+  assert.equal(classifySource({ refHost: 'help.site.test', ownHost: 'help.site.test', sisterHost: 'site.test' }), 'direct');
+  assert.equal(classifySource({ refHost: 'www.google.com', ownHost: 'help.site.test', sisterHost: 'site.test' }), 'search');
+  assert.equal(classifySource({ utmSource: 'legal-aid-kl', refHost: 'site.test', ownHost: 'help.site.test', sisterHost: 'site.test' }), 'legal-aid-kl', 'a listed partner comes first');
+  assert.equal(classifySource({ refHost: '', ownHost: 'help.site.test', sisterHost: 'site.test' }), 'direct');
 });
 
 test('social drafts follow the editorial spine and never mislabel a hypothetical', () => {
@@ -193,9 +199,9 @@ test('carousel slides are recognised by their heading in either language', () =>
 
 /* ---------- scam first aid ---------- */
 
-const { signoffState, checkSignoff, carriesContact, proxyCheck, RECHECK_DAYS } = await import('../src/workflow.js');
+const { signoffState, checkSignoff, carriesContact, proxyCheck, hostCheck, RECHECK_DAYS } = await import('../src/workflow.js');
 const scam = await import('../src/scamhelp.js');
-const { clientIp } = await import('../src/http.js');
+const { clientIp, createLimiter, LIMIT_WINDOW_MAX, LIMIT_SWEEP } = await import('../src/http.js');
 const { config } = await import('../src/config.js');
 
 test('a sign-off covers one exact text: it lapses when the text changes or it is withdrawn', () => {
@@ -276,6 +282,67 @@ test('the scam help page carries the same steps, numbers and links in both langu
   assert.equal(ms.switchTo.lang, 'en');
   assert.notEqual(en.path, ms.path);
   assert.notEqual(en.shortPath, ms.shortPath);
+
+  // Its about-and-privacy page says the same things in the same order in both languages.
+  assert.deepEqual(en.site.sections.map((s) => s.id), ['who', 'checked', 'privacy']);
+  assert.deepEqual(ms.site.sections.map((s) => s.id), en.site.sections.map((s) => s.id));
+  assert.equal(ms.site.contact.id, en.site.contact.id);
+  en.site.sections.forEach((s, i) => assert.deepEqual(shape(ms.site.sections[i].body), shape(s.body), `${s.id}: same paragraphs, list items and links`));
+  assert.notEqual(en.site.path, ms.site.path);
+});
+
+test('the about-and-privacy page sits under its own page, and the page links to sections of it that exist', () => {
+  for (const lang of scam.LANGS) {
+    const page = scam.PAGES[lang];
+    // Under the page's own address, so that it moves with the page and never lands among the publication's pages.
+    assert.ok(page.site.path.startsWith(`${page.path}/`), page.site.path);
+    const anchors = new Set([...page.site.sections.map((s) => s.id), page.site.contact.id]);
+    assert.equal(anchors.size, page.site.sections.length + 1, 'each section has its own id');
+    // Every link inside the text that stays on the site goes to the about-and-privacy page, at a section that is there.
+    const internal = [...JSON.stringify(page).matchAll(/\]\((\/[^)]*)\)/g)].map((m) => m[1]);
+    assert.deepEqual(internal.map((href) => href.split('#')[0]), internal.map(() => page.site.path), `${lang}: ${internal.join(' ')}`);
+    for (const href of internal) assert.ok(anchors.has(href.split('#')[1]), `${lang}: ${href} points at a section`);
+    assert.deepEqual(internal.map((href) => href.split('#')[1]).sort(), ['privacy', 'who']);
+    // The about-and-privacy page does not link back into itself or anywhere else on the site.
+    assert.doesNotMatch(JSON.stringify(page.site), /\]\(\//);
+  }
+});
+
+test('the privacy text gives the time a reader\'s address can stay in memory, and the limiter keeps to it', () => {
+  const minutes = (LIMIT_WINDOW_MAX + LIMIT_SWEEP) / 60000;
+  assert.equal(minutes, 15);
+  const privacy = (lang) => scam.PAGES[lang].site.sections.find((s) => s.id === 'privacy').body;
+  assert.match(privacy('en'), /It stays in the server’s memory for at most 15 minutes after you last use the page, and is never written to our records\./);
+  assert.match(privacy('ms'), /tidak lebih daripada 15 minit selepas kali terakhir anda menggunakan halaman itu/);
+
+  const MIN = 60000;
+  const limiter = createLimiter();
+  const t0 = 1_000_000_000_000;
+  // Four are let through in ten minutes, the fifth is not, and a refused request is not remembered.
+  for (let i = 0; i < 4; i++) assert.equal(limiter.allow('scam-yes:203.0.113.9', 4, 10 * MIN, t0 + i * 1000), true);
+  assert.equal(limiter.allow('scam-yes:203.0.113.9', 4, 10 * MIN, t0 + 5000), false);
+  assert.equal(limiter.allow('scam-yes:198.51.100.7', 4, 10 * MIN, t0 + 5000), true, 'another reader is not held back');
+  assert.equal(limiter.size(), 2);
+  // Once the window has passed the reader is let through again.
+  assert.equal(limiter.allow('scam-yes:203.0.113.9', 4, 10 * MIN, t0 + 10 * MIN + 4000), true);
+
+  // A sweep drops every address whose requests have aged out. Nothing is left 15 minutes after a reader's last request.
+  const quiet = createLimiter();
+  quiet.allow('scam-call:203.0.113.9', 20, 10 * MIN, t0);
+  quiet.sweep(t0 + 10 * MIN - 1);
+  assert.equal(quiet.size(), 1, 'still inside its window');
+  quiet.sweep(t0 + 10 * MIN);
+  assert.equal(quiet.size(), 0);
+  // The sweep runs every five minutes, so the last one that can find the address is under 15 minutes after the request.
+  assert.ok(10 * MIN + LIMIT_SWEEP <= minutes * MIN);
+  // A caller cannot ask for a longer memory than that: a longer window is cut to ten minutes.
+  const long = createLimiter();
+  long.allow('login:203.0.113.9', 6, 24 * 60 * MIN, t0);
+  long.sweep(t0 + LIMIT_WINDOW_MAX);
+  assert.equal(long.size(), 0);
+  // A limit of nothing lets nothing through and remembers nothing.
+  assert.equal(long.allow('x:203.0.113.9', 0, 10 * MIN, t0), false);
+  assert.equal(long.size(), 0);
 });
 
 test('the scam help page links only to web addresses and site paths, and its numbers are plain digits', () => {
@@ -313,6 +380,12 @@ test('any change to what a reader sees changes the text version', () => {
     // The line shown with stories about scams, and the line under the call button, are part of the text too.
     (p) => { p.teaser.line = p.teaser.line.replace('997', '999'); },
     (p) => { delete p.call.otherPhone; },
+    // So is its about-and-privacy page, and the line shown when an address holds no page.
+    (p) => { p.site.sections[2].body = p.site.sections[2].body.replace('15 minutes', '30 minutes'); },
+    (p) => { p.site.sections[0].body = p.site.sections[0].body.replace('Nobody named on it has paid to be listed.', ''); },
+    (p) => { p.site.title += '!'; },
+    (p) => { p.site.contact.reply = ''; },
+    (p) => { p.ui.notFound = 'Nothing here.'; },
   ];
   for (const edit of edits) {
     const copy = structuredClone(scam.PAGES);
@@ -344,7 +417,8 @@ test('the Bahasa Malaysia sign-off covers the English it was checked against, an
 });
 
 test('points for the lawyer are filed under a real section, and a page that cannot be checked is not public', () => {
-  const ids = new Set(['all', 'ms', ...scam.PAGES.en.sections.map((s) => s.id)]);
+  // "all" is the whole page, "ms" the Bahasa Malaysia text, "site" the about-and-privacy page.
+  const ids = new Set(['all', 'ms', 'site', ...scam.PAGES.en.sections.map((s) => s.id)]);
   for (const [key, notes] of Object.entries(scam.REVIEW_NOTES)) {
     assert.ok(ids.has(key), `"${key}" is a section of the page`);
     assert.ok(Array.isArray(notes) && notes.length && notes.every((n) => typeof n === 'string' && n.trim()), key);
@@ -409,6 +483,21 @@ test('the dashboard says when the proxy setting does not match the request it is
   assert.equal(more.ok, false);
   assert.equal(more.optional, true);
   assert.match(more.how, /set TRUST_PROXY=2/);
+});
+
+test('the dashboard says when the server cannot tell the scam first aid address from the publication\'s', () => {
+  // The two addresses are told apart by the Host header. The workspace is opened at the publication's address, so the
+  // Host of that request should be the publication's. If a proxy rewrites it, the scam first aid address cannot work.
+  const fine = hostCheck('site.test', 'site.test', 'help.site.test');
+  assert.equal(fine.ok, true);
+  assert.match(fine.label, /Scam first aid has its own address \(help\.site\.test\)/);
+  assert.equal(hostCheck('SITE.test', 'site.test', 'help.site.test').ok, true);
+  for (const seen of ['10.0.0.5:3000', 'app.internal', '', undefined]) {
+    const res = hostCheck(seen, 'site.test', 'help.site.test');
+    assert.equal(res.ok, false, String(seen));
+    assert.equal(Boolean(res.optional), false);
+    assert.match(res.how, /help\.site\.test will show the publication instead of the scam first aid page\. Set the proxy to pass the Host header through unchanged/);
+  }
 });
 
 test('a share card is used only if it was drawn with the page\'s current headline, number and name', async () => {

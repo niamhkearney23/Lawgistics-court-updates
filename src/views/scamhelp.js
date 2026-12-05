@@ -4,20 +4,46 @@ import { config } from '../config.js';
 import { dayIn } from '../analytics.js';
 import { fmtDateTime } from '../format.js';
 import { RECHECK_DAYS } from '../workflow.js';
-import { PAGES, HTML_LANG, LANG_NAME, REVIEW_NOTES, REFERENCE_LANG, pageSources, shareCard, cardPath } from '../scamhelp.js';
+import { PAGES, HTML_LANG, LANG_NAME, REVIEW_NOTES, REFERENCE_LANG, pageSources, shareCard, cardPath, origin, linkTo } from '../scamhelp.js';
 import { layout } from './layout.js';
 import { webPage, row } from './public.js';
 import { adminLayout, csrfField } from './admin.js';
 
-const text = (src) => raw(renderText(src));
-const prose = (src) => html`<div class="prose">${text(src)}</div>`;
+const prose = (body) => html`<div class="prose">${body}</div>`;
+/** The page's headline without its full stop, for use as the name of a link. */
+const nameOf = (page) => page.title.replace(/\.$/, '');
 /** A date in the page's own language: "5 December 2026" or "5 Disember 2026". */
 const dateIn = (lang, iso) => new Intl.DateTimeFormat(lang === 'ms' ? 'ms-MY' : 'en-GB', { timeZone: config.timezone, day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(iso));
+
+/**
+ * The addresses the pages reach each other by. The public ones are part of the page text. Inside the workspace
+ * preview the same links open the previews, so a draft can be read from end to end before anyone signs it off.
+ */
+const PUBLIC = { page: (l) => PAGES[l].path, about: (l) => PAGES[l].site.path };
+const PREVIEW = { page: (l) => `/admin/scam-help/preview/${l}`, about: (l) => `/admin/scam-help/preview/${l}/about` };
+
+/** The page's own words as HTML. They link to the about-and-privacy page by its public address; in a preview the link opens that page's preview. */
+function words(lang, preview) {
+  const from = `href="${PUBLIC.about(lang)}`;
+  const to = `href="${PREVIEW.about(lang)}`;
+  return (src) => {
+    const out = renderText(src);
+    return raw(preview ? out.replaceAll(from, to) : out);
+  };
+}
 
 /** Who checked the text and when, in the page's language. Before sign-off it says plainly that nobody has. */
 function checkedLine(page, lang, signoff) {
   if (!signoff) return html`${page.ui.draft}`;
   return html`${page.ui.checkedBy} ${signoff.signed_by}${signoff.signed_role ? `, ${signoff.signed_role}` : ''}. ${page.ui.lastChecked}: <time datetime="${dayIn(config.timezone, new Date(signoff.created_at))}">${dateIn(lang, signoff.created_at)}</time>.${lang === 'ms' && signoff.language_checked_by ? ` ${page.ui.languageCheckedBy} ${signoff.language_checked_by}.` : ''}`;
+}
+
+/** The promise the page makes and who checked it. It is on every one of these pages. */
+function pledge(page, lang, signoff) {
+  return html`<div class="pledge"><div class="wrap pledge__in">
+    <p class="pledge__p"><span class="sq sq--ink" aria-hidden="true"></span>${page.pledge}</p>
+    <p class="pledge__check">${checkedLine(page, lang, signoff)}</p>
+  </div></div>`;
 }
 
 function helps(places, page) {
@@ -31,24 +57,72 @@ function helps(places, page) {
 }
 
 /**
+ * What every one of these pages hands the layout: its language, the plain masthead, and where the pages live.
+ * When they have an address of their own, nothing of the publication can be opened from them: the footer lists
+ * these pages and no others, in words that are part of the signed text. `langs` are the languages a reader can open.
+ */
+function frame({ lang, langs, preview, current }) {
+  const page = PAGES[lang];
+  const to = preview ? PREVIEW : PUBLIC;
+  return {
+    lang: HTML_LANG[lang],
+    skip: page.ui.skip,
+    slim: true,
+    origin: origin(),
+    banner: preview,
+    // Shared links show the headline and the number, not the publication's general card.
+    og: shareCard(lang) ? { image: cardPath(lang), imageAlt: `${page.title} ${page.call.verb} ${page.call.number.text}, ${page.call.who}.`, imageWidth: 1200, imageHeight: 630 } : {},
+    standalone: config.scamHelpUrl
+      ? {
+          label: page.label,
+          links: [
+            ...langs.map((l) => ({ href: to.page(l), label: nameOf(PAGES[l]), lang: l === lang ? '' : HTML_LANG[l], current: current === 'page' && l === lang })),
+            { href: to.about(lang), label: page.site.title, current: current === 'about' },
+          ],
+        }
+      : null,
+  };
+}
+
+/** What search engines are told about a signed-off page: its language, that it is free, and who checked it and when. */
+function reviewed(lang, signoff) {
+  return {
+    inLanguage: HTML_LANG[lang],
+    isAccessibleForFree: true,
+    dateModified: signoff.created_at,
+    lastReviewed: dayIn(config.timezone, new Date(signoff.created_at)),
+    reviewedBy: { '@type': 'Person', name: signoff.signed_by, ...(signoff.signed_role ? { jobTitle: signoff.signed_role } : {}) },
+  };
+}
+
+/** The same page in each language, for search engines. Offered only when both are public. */
+function alternates(lang, other, pathOf) {
+  return other ? [{ hreflang: HTML_LANG[lang], path: pathOf(lang) }, { hreflang: HTML_LANG[other], path: pathOf(other) }, { hreflang: 'x-default', path: pathOf(REFERENCE_LANG) }] : [];
+}
+
+/**
  * The scam first aid page in one language.
  * `signoff` is the sign-off that makes it public; without one the page is a draft and says so.
- * `others` lists the other languages a reader can switch to, as [{ lang, href }].
+ * `langs` are the languages a reader can open, this one included. `preview` is the workspace's banner: with it, the
+ * page is the workspace's own copy, and its links stay inside the workspace.
  */
-export function scamHelpPage({ lang, signoff = null, others = [], settings = {}, thanks = false, preview = null }) {
+export function scamHelpPage({ lang, signoff = null, langs = [lang], settings = {}, thanks = false, preview = null }) {
   const page = PAGES[lang];
   const draft = !signoff;
+  const to = preview ? PREVIEW : PUBLIC;
+  const text = words(lang, preview);
   const sources = pageSources(lang);
   const [first, ...rest] = page.title.split('? ');
-  const other = others.find((o) => o.lang === page.switchTo.lang);
-  const name = page.title.replace(/\.$/, '');
+  const other = langs.includes(page.switchTo.lang) ? page.switchTo.lang : null;
+  // A draft cannot be answered, and neither can the workspace's copy: an answer belongs to a reader of the public page.
+  const closed = draft || Boolean(preview);
 
   // The other language sits in the first line of the page, where a reader who cannot read this one will look.
   const hero = html`<header class="sos">
     <div class="wrap sos__grid">
       <div class="sos__top">
         <p class="label"><span class="sq sq--ink" aria-hidden="true"></span>${page.label}</p>
-        ${other ? html`<a class="sos__lang" href="${other.href}" lang="${HTML_LANG[other.lang]}" hreflang="${HTML_LANG[other.lang]}">${page.switchTo.label}<span aria-hidden="true">→</span></a>` : ''}
+        ${other ? html`<a class="sos__lang" href="${to.page(other)}" lang="${HTML_LANG[other]}" hreflang="${HTML_LANG[other]}">${page.switchTo.label}<span aria-hidden="true">→</span></a>` : ''}
       </div>
       <div class="sos__text">
         <h1 class="sos__title">${rest.length ? html`${first}?<br>${rest.join('? ')}` : page.title}</h1>
@@ -65,10 +139,7 @@ export function scamHelpPage({ lang, signoff = null, others = [], settings = {},
       </div>
     </div>
   </header>
-  <div class="pledge"><div class="wrap pledge__in">
-    <p class="pledge__p"><span class="sq sq--ink" aria-hidden="true"></span>${page.pledge}</p>
-    <p class="pledge__check">${checkedLine(page, lang, signoff)}</p>
-  </div></div>`;
+  ${pledge(page, lang, signoff)}`;
 
   const sections = page.sections.map((s) => row({
     label: s.label,
@@ -77,9 +148,9 @@ export function scamHelpPage({ lang, signoff = null, others = [], settings = {},
     cls: `row--sos${s.id === 'second' ? ' row--warn' : ''}`,
     // "Step 1" is part of what the heading means, so it sits inside it.
     inHeading: true,
-    body: html`${s.body ? prose(s.body) : ''}
+    body: html`${s.body ? prose(text(s.body)) : ''}
       ${s.say ? html`<div class="say"><h3 class="say__h">${s.say.heading}</h3><ul>${s.say.lines.map((l) => html`<li><q>${l.quote}</q>${l.then ? html` <span>${l.then}</span>` : ''}</li>`)}</ul></div>` : ''}
-      ${s.after ? prose(s.after) : ''}
+      ${s.after ? prose(text(s.after)) : ''}
       ${s.places ? helps(s.places, page) : ''}
       ${s.note ? html`<p class="sos__note">${s.note}</p>` : ''}`,
   }));
@@ -104,46 +175,125 @@ export function scamHelpPage({ lang, signoff = null, others = [], settings = {},
             <input type="hidden" name="l" value="${lang}">
             <p class="fb__q" id="fb-q">${fb.question}</p>
             <p class="fb__btns" role="group" aria-labelledby="fb-q">
-              <button class="btn" type="submit" name="a" value="yes"${draft ? raw(' disabled') : ''}>${fb.yes}</button>
-              <button class="btn" type="submit" name="a" value="no"${draft ? raw(' disabled') : ''}>${fb.no}</button>
+              <button class="btn" type="submit" name="a" value="yes"${closed ? raw(' disabled') : ''}>${fb.yes}</button>
+              <button class="btn" type="submit" name="a" value="no"${closed ? raw(' disabled') : ''}>${fb.no}</button>
             </p>
           </form>`}`,
   });
 
-  const reviewed = signoff ? dayIn(config.timezone, new Date(signoff.created_at)) : '';
+  const open = !draft && !preview;
   return layout({
+    ...frame({ lang, langs, preview, current: 'page' }),
     path: page.path,
     title: page.seoTitle,
     description: page.description,
-    lang: HTML_LANG[lang],
-    skip: page.ui.skip,
-    slim: true,
-    // Shared links show the headline and the number, not the publication's general card.
-    og: shareCard(lang) ? { image: cardPath(lang), imageAlt: `${page.title} ${page.call.verb} ${page.call.number.text}, ${page.call.who}.`, imageWidth: 1200, imageHeight: 630 } : {},
-    noindex: draft || Boolean(preview),
-    banner: preview,
+    noindex: !open,
     scripts: ['/assets/js/scamhelp.js'],
-    // The other language is offered to search engines only when it is public too.
-    alternates: !draft && !preview && other
-      ? [{ hreflang: HTML_LANG[lang], path: page.path }, { hreflang: HTML_LANG[other.lang], path: PAGES[other.lang].path }, { hreflang: 'x-default', path: PAGES.en.path }]
-      : [],
-    ld: draft || preview
-      ? null
-      : webPage({
+    alternates: open ? alternates(lang, other, PUBLIC.page) : [],
+    ld: open
+      ? webPage({
           path: page.path,
-          name,
+          name: nameOf(page),
           description: page.description,
-          extra: {
-            inLanguage: HTML_LANG[lang],
-            isAccessibleForFree: true,
-            dateModified: signoff.created_at,
-            lastReviewed: reviewed,
-            reviewedBy: { '@type': 'Person', name: signoff.signed_by, ...(signoff.signed_role ? { jobTitle: signoff.signed_role } : {}) },
-            citation: sources.map((s) => ({ '@type': 'WebPage', name: s.title, url: s.url })),
-          },
-        }),
+          origin: origin(),
+          extra: { ...reviewed(lang, signoff), citation: sources.map((s) => ({ '@type': 'WebPage', name: s.title, url: s.url })) },
+        })
+      : null,
     body: html`${hero}${sections}${about}`,
   });
+}
+
+/**
+ * The page's own about-and-privacy page: who publishes it, how it is checked and what it records.
+ * Its words are part of the same text version, so the same sign-off covers it and it is public exactly when the
+ * page is. It runs no script, and opening it is not counted.
+ */
+export function scamAboutPage({ lang, signoff = null, langs = [lang], settings = {}, preview = null }) {
+  const page = PAGES[lang];
+  const site = page.site;
+  const draft = !signoff;
+  const to = preview ? PREVIEW : PUBLIC;
+  const text = words(lang, preview);
+  const other = langs.includes(page.switchTo.lang) ? page.switchTo.lang : null;
+  const back = html`<a class="more more--back" href="${to.page(lang)}"><span class="more__arrow" aria-hidden="true">←</span><span>${site.back}</span></a>`;
+
+  const head = html`<header class="sos">
+    <div class="wrap sos__grid">
+      <div class="sos__top">
+        <p class="label"><span class="sq sq--ink" aria-hidden="true"></span>${page.label}</p>
+        ${other ? html`<a class="sos__lang" href="${to.about(other)}" lang="${HTML_LANG[other]}" hreflang="${HTML_LANG[other]}">${page.switchTo.label}<span aria-hidden="true">→</span></a>` : ''}
+      </div>
+      <div class="sos__text">
+        <h1 class="sos__title sos__title--about">${site.title}</h1>
+        <p class="sos__back">${back}</p>
+      </div>
+    </div>
+  </header>
+  ${pledge(page, lang, signoff)}`;
+
+  const sections = site.sections.map((s) => row({ heading: s.heading, id: s.id, cls: 'row--sos', body: prose(text(s.body)) }));
+  // Without a contact email there is nowhere to write to, so the section is left out.
+  const contact = settings.contact_email
+    ? row({
+        heading: site.contact.heading,
+        id: site.contact.id,
+        cls: 'row--sos',
+        body: prose(html`<p>${page.about.report} <a href="mailto:${settings.contact_email}">${settings.contact_email}</a>.</p><p>${site.contact.reply}</p><p>${site.contact.limits}</p>`),
+      })
+    : '';
+
+  const open = !draft && !preview;
+  return layout({
+    ...frame({ lang, langs, preview, current: 'about' }),
+    path: site.path,
+    title: site.title,
+    description: site.description,
+    noindex: !open,
+    alternates: open ? alternates(lang, other, PUBLIC.about) : [],
+    ld: open
+      ? webPage({ type: 'AboutPage', path: site.path, name: site.title, description: site.description, origin: origin(), via: [[nameOf(page), page.path]], extra: reviewed(lang, signoff) })
+      : null,
+    body: html`${head}${sections}${contact}<p class="wrap sos__end">${back}</p>`,
+  });
+}
+
+/**
+ * "No page here" and "that did not work", for an address that holds these pages and nothing else. They show the
+ * way to the pages a reader can open, each in its own language and in words that are part of the signed text.
+ * When no page is public there is nothing to point to, and the page says only that.
+ */
+function lost({ title, big, heading, langs }) {
+  return layout({
+    path: '/404',
+    title,
+    noindex: true,
+    slim: true,
+    origin: origin(),
+    standalone: { links: [] },
+    body: html`<section class="msg"><div class="wrap msg__inner">
+      <p class="msg__big" aria-hidden="true">${big}</p>
+      ${heading}
+      ${langs.length
+        ? html`<p class="msg__act">${langs.map((l, i) => html`<a class="btn ${i ? 'btn--line' : 'btn--ink'}" href="${PAGES[l].path}" lang="${HTML_LANG[l]}" hreflang="${HTML_LANG[l]}">${nameOf(PAGES[l])}</a>`)}</p>`
+        : ''}
+    </div></section>`,
+  });
+}
+
+export function scamNotFoundPage({ langs = [] } = {}) {
+  const [first, ...more] = langs;
+  return lost({
+    title: 'Page not found',
+    big: '404',
+    langs,
+    heading: first
+      ? html`<h1 class="msg__title" lang="${HTML_LANG[first]}">${PAGES[first].ui.notFound}</h1>${more.map((l) => html`<p class="msg__p" lang="${HTML_LANG[l]}">${PAGES[l].ui.notFound}</p>`)}`
+      : html`<h1 class="msg__title">Page not found</h1>`,
+  });
+}
+
+export function scamErrorPage({ status, message, langs = [] }) {
+  return lost({ title: 'Something went wrong', big: status, langs, heading: html`<h1 class="msg__title">${message}</h1>` });
 }
 
 /* ---------- workspace ---------- */
@@ -180,6 +330,7 @@ function notesFor(lang) {
   const page = PAGES[lang];
   const groups = [['The whole page', [...REVIEW_NOTES.all, ...(lang === 'ms' ? REVIEW_NOTES.ms : [])]]];
   for (const s of page.sections) if (REVIEW_NOTES[s.id]?.length) groups.push([`${s.label}: ${s.heading}`, REVIEW_NOTES[s.id]]);
+  if (REVIEW_NOTES.site?.length) groups.push([`The about-and-privacy page: ${page.site.title}`, REVIEW_NOTES.site]);
   return groups;
 }
 
@@ -192,9 +343,10 @@ export function scamHelpAdminPage({ user, csrf, statuses, history, counts, partn
     return html`<section class="stack narrow" aria-labelledby="sh-${st.lang}">
       <h2 id="sh-${st.lang}">${LANG_NAME[st.lang]} <span class="pill pill--${state.pill}">${state.label}</span></h2>
       <p>${stateLine(st)}</p>
-      <p class="row row--gap"><a class="btn btn--quiet" href="/admin/scam-help/preview/${st.lang}" target="_blank" rel="noopener">Read the exact text</a>${st.live ? html`<a href="${page.path}" target="_blank" rel="noopener">Public page: ${page.path}</a>` : ''}<span class="small muted">Text version <code>${st.hash}</code></span></p>
+      <p class="row row--gap"><a class="btn btn--quiet" href="${PREVIEW.page(st.lang)}" target="_blank" rel="noopener">Read the exact text</a>${st.live ? html`<a href="${linkTo(page.path)}" target="_blank" rel="noopener">Public page: ${linkTo(page.path)}</a>` : ''}<span class="small muted">Text version <code>${st.hash}</code></span></p>
 
       <h3>Also covered by this sign-off</h3>
+      <p class="small">The page's own about-and-privacy page, which says who publishes it, how it is checked and what it records: <a href="${PREVIEW.about(st.lang)}" target="_blank" rel="noopener"${st.lang === REFERENCE_LANG ? '' : raw(` lang="${HTML_LANG[st.lang]}"`)}>${page.site.title}</a>. It is public while this page is, at <code>${page.site.path}</code>.</p>
       <p class="small">The line shown with stories about scams: <q${st.lang === REFERENCE_LANG ? '' : raw(` lang="${HTML_LANG[st.lang]}"`)}><strong>${page.teaser.lead}</strong> ${page.teaser.line}</q></p>
       ${shareCard(st.lang)
         ? html`<figure class="cardshot"><img src="/admin/scam-help/card/${st.lang}?v=${st.hash}" width="1200" height="630" loading="lazy" alt="${page.title} ${page.call.verb} ${page.call.number.text}, ${page.call.who}."><figcaption class="small muted">The picture shown when a link to the page is shared. If it is redrawn, the page comes down until it is signed off again.</figcaption></figure>`
@@ -235,12 +387,15 @@ export function scamHelpAdminPage({ user, csrf, statuses, history, counts, partn
     title: 'Scam help', user, csrf, active: 'scamhelp', msg, problems,
     body: html`<h1>Scam first aid</h1>
     <p class="muted">One public page in two languages for a person who has just been scammed. Each language is public only while a named lawyer's sign-off of its exact text stands. The text lives in <code>src/scamhelp.js</code>.</p>
+    ${config.scamHelpUrl
+      ? html`<p class="muted">The page has an address of its own: <strong>${config.scamHelpUrl}</strong>. That address shows the scam first aid pages and nothing else from this site. The publication's own addresses for the page send readers there.</p>`
+      : ''}
 
     ${statuses.map(block)}
 
     <section>
       <h2>What the page has counted</h2>
-      <p class="muted small">The last ${counts.days} days. Counts only: no names, addresses or devices. A tap is counted only when the reader's browser runs scripts, so some calls are missed. A script could also add to these numbers. Read them as a rough guide.</p>
+      <p class="muted small">The last ${counts.days} days. Counts only: no names, addresses or devices. A tap is counted only when the reader's browser runs scripts, so some calls are missed. A script could also add to these numbers. Read them as a rough guide.${config.scamHelpUrl ? html` You are not signed in at ${config.scamHelpHost}, so your own visits there are counted like any reader's.` : ''}</p>
       <div class="scroll"><table><thead><tr><th>Page</th><th class="num">Opens</th><th class="num">Taps on the call button</th><th class="num">Helped: yes</th><th class="num">Helped: no</th></tr></thead><tbody>
         ${counts.pages.map((p) => html`<tr><td>${p.path}</td><td class="num">${p.opens}</td><td class="num">${p.calls}</td><td class="num">${p.yes}</td><td class="num">${p.no}</td></tr>`)}
       </tbody></table></div>
@@ -258,7 +413,7 @@ export function scamHelpAdminPage({ user, csrf, statuses, history, counts, partn
       </form>
       ${partners.length
         ? html`<div class="scroll scroll--wide"><table><thead><tr><th>Partner</th>${statuses.map((st) => html`<th>${LANG_NAME[st.lang]} link</th>`)}</tr></thead><tbody>
-            ${partners.map((name) => html`<tr><td>${name}</td>${statuses.map((st) => html`<td><code>${config.siteUrl}${PAGES[st.lang].path}?utm_source=${name}</code></td>`)}</tr>`)}
+            ${partners.map((name) => html`<tr><td>${name}</td>${statuses.map((st) => html`<td><code>${origin()}${PAGES[st.lang].path}?utm_source=${name}</code></td>`)}</tr>`)}
           </tbody></table></div>`
         : html`<p class="empty">No partner names yet. Visits are still counted, by where the reader came from.</p>`}
     </section>

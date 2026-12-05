@@ -109,6 +109,7 @@ export function dashboardPage({ user, csrf, d, counts, readiness, msg }) {
     <dl class="stats">
       ${stat('Visits', d.visits, `${d.views} page views`)}
       ${stat('Article views', d.articleViews)}
+      ${d.apartViews ? stat('Scam first aid opens', d.apartViews, html`Not in the visits or page views above. That page sets no cookie, so an open cannot be told from a visit. <a href="/admin/scam-help">Its own counts</a>`) : ''}
       ${stat('Returning visits', d.visits ? pct(d.returningVisits, d.visits) : 'n/a', `${d.returningVisits} of ${d.visits} visits came from a browser that had been here on an earlier day`)}
       ${stat('Newsletter signups', d.signups, `${pct(d.signups, d.visits)} of visits. ${d.subscribersTotal} subscribed in total${d.pending ? `, ${d.pending} awaiting confirmation` : ''}${d.unsubscribed ? `, ${d.unsubscribed} unsubscribed in period` : ''}`)}
       ${stat('Workshop interest', d.interest, `${d.interestTotal} in total`)}

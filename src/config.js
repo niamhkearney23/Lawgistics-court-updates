@@ -15,12 +15,40 @@ function hops(v) {
   return Number.isInteger(n) && n > 0 && n <= 5 ? n : 0;
 }
 
+/** A web address reduced to its origin, such as "https://help.example.my", or '' if it is not a plain http(s) address with no path. */
+function origin(v) {
+  try {
+    const u = new URL(String(v || '').trim());
+    return /^https?:$/.test(u.protocol) && u.pathname === '/' && !u.search && !u.hash && !u.username ? u.origin : '';
+  } catch {
+    return '';
+  }
+}
+/** The host of a web address as a browser sends it in the Host header: lower case, with the port unless it is the usual one. */
+const hostOf = (url) => {
+  try {
+    return new URL(url).host.toLowerCase();
+  } catch {
+    return '';
+  }
+};
+
+const siteUrl = (env.SITE_URL || `http://localhost:${env.PORT || 3000}`).replace(/\/$/, '');
+const scamHelpSetting = (env.SCAM_HELP_URL || '').trim();
+const scamHelpUrl = origin(scamHelpSetting);
+
 export const config = {
   isProd,
   isTest,
   port: Number(env.PORT || 3000),
   host: env.HOST || '0.0.0.0',
-  siteUrl: (env.SITE_URL || `http://localhost:${env.PORT || 3000}`).replace(/\/$/, ''),
+  siteUrl,
+  siteHost: hostOf(siteUrl),
+  // The scam first aid page can have a web address of its own, such as https://help.example.my. That address then shows
+  // the scam first aid pages and nothing else, and the main site sends readers there. Empty: the page lives on the main site.
+  scamHelpUrl,
+  scamHelpHost: hostOf(scamHelpUrl),
+  scamHelpSetting,
   dataDir: path.resolve(env.DATA_DIR || './data'),
   sessionSecret: env.SESSION_SECRET || '',
   admin: {
@@ -59,6 +87,13 @@ export function validateConfig() {
     if (config.sessionSecret.length < 32) problems.push('SESSION_SECRET must be set to at least 32 characters.');
     if (config.demoMode) problems.push('DEMO_MODE must not be enabled in production.');
     if (!/^https:\/\//.test(config.siteUrl)) problems.push('SITE_URL must be an https:// origin in production.');
+    if (config.scamHelpUrl && !/^https:\/\//.test(config.scamHelpUrl)) problems.push('SCAM_HELP_URL must be an https:// origin in production.');
+  }
+  if (config.scamHelpSetting && !config.scamHelpUrl) {
+    problems.push('SCAM_HELP_URL must be a web address with nothing after the host, for example https://help.example.my.');
+  }
+  if (config.scamHelpUrl && config.scamHelpHost === config.siteHost) {
+    problems.push('SCAM_HELP_URL must be a different address from SITE_URL. Leave it empty to keep the scam first aid page on the main site.');
   }
   if (config.admin.password && config.admin.password.length < 12) {
     problems.push('ADMIN_PASSWORD must be at least 12 characters.');

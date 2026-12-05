@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { config } from './config.js';
 import { latestSignoff, getSetting } from './repo.js';
 import { signoffState } from './workflow.js';
 
@@ -9,7 +10,8 @@ import { signoffState } from './workflow.js';
  * Scam first aid: one page, in English and Bahasa Malaysia, for a person who has just lost money to a scam.
  *
  * Everything a reader sees on the page is in PAGES below, and nowhere else. So is the line that points to the page
- * from stories about scams. Each language has a text version: a fingerprint of its words, its share picture and,
+ * from stories about scams, and so is the page's own about-and-privacy page (`site`), which says who publishes it
+ * and what it records. Each language has a text version: a fingerprint of its words, its share picture and,
  * for Bahasa Malaysia, the English it was checked against (see versionOf). A named lawyer signs off one exact
  * version in the workspace. Change a word here and the version changes, so the page comes down until that text
  * is signed off again.
@@ -188,9 +190,64 @@ If you feel you cannot cope, or you are thinking of harming yourself, talk to so
     heading: 'What this page is, and who checked it',
     what: 'This page gives general information about the official first steps after a scam in Malaysia. It is not legal advice, and it cannot tell you what will happen in your own case.',
     change: 'Phone numbers and procedures change. If anything here differs from what 997, your bank or the police tell you when you have called or visited them yourself, follow them. Do not follow instructions from anyone who phoned you.',
-    counting: 'We count how many times this page is opened, how many times the Call 997 button is tapped, and the answers to the question below. We do not record who you are. [Privacy notice](/privacy).',
-    publisher: 'Published by Lawgistics Malaysia. [Who is behind Lawgistics](/about#who).',
+    counting: 'We count how many times this page is opened, how many times the Call 997 button is tapped, and the answers to the question below. We do not record who you are. [What we record, in full](/scam-help/about#privacy).',
+    publisher: 'Published by Lawgistics Malaysia. [Who is behind this page](/scam-help/about#who).',
     report: 'Seen something wrong or out of date? Write to',
+  },
+  // The page's own about-and-privacy page. It is part of the signed-off text, and it is public only while the page is.
+  site: {
+    path: '/scam-help/about',
+    title: 'About the scam first aid page, and your privacy',
+    description: 'Who publishes the scam first aid page, how it is checked, and what it records: counts only, no personal details and no cookies.',
+    back: 'Back to the first steps',
+    sections: [
+      {
+        id: 'who',
+        heading: 'Who publishes it',
+        body: `The scam first aid page is published by Lawgistics Malaysia. Lawgistics explains Malaysian court decisions in plain language for the public.
+
+Lawgistics is also a business. It provides services to lawyers and refers legal matters to lawyers in its network, and it is built with a law firm in Kuala Lumpur.
+
+The page does not refer you to any lawyer, and it does not advertise a lawyer or a law firm. Nobody named on it has paid to be listed.`,
+      },
+      {
+        id: 'checked',
+        heading: 'How it is checked',
+        body: `A lawyer reads every line of the scam first aid page against its sources before it is published, and the page names that lawyer. The same lawyer reads this page. If a line of either is changed, both are taken down until a lawyer has checked the new text.
+
+We aim to check the whole page again at least every 90 days. The date of the last check is shown on the page.
+
+The page gives general information. It is not legal advice, and the lawyer named on it is not acting for you.`,
+      },
+      {
+        id: 'privacy',
+        heading: 'What we record',
+        body: `We ask for no personal details. There is nothing to fill in and nothing to sign up for.
+
+We count:
+
+- how many times the page is opened
+- how many times the Call 997 button is tapped
+- how many readers answer yes, and how many answer no, to “Did this page help?”
+
+With each count we record the day and time. If you came here from a link on another website, we also record the name of that website, for example a search engine. If the link came from an organisation we work with, we record that organisation’s name. We do not record the address of the page you were on.
+
+These records do not show who you are.
+
+These pages set no cookies. If your browser sends a “Do Not Track” or “Global Privacy Control” signal, your visit is not counted.
+
+Our server sees your internet address (IP address), as every website’s server does. We use it only to limit automated traffic. It stays in the server’s memory for at most 15 minutes after you last use the page, and is never written to our records. The company that hosts the page may keep technical logs of its own.
+
+When you tap a telephone number, your own phone makes the call. We are not part of the call and we do not learn your number. A link to another website takes you to that website, which has its own privacy rules.`,
+      },
+    ],
+    // Shown only when the publisher has given a contact email. The line that invites a report is `about.report`.
+    contact: {
+      id: 'contact',
+      heading: 'Tell us if something is wrong',
+      reply: 'If you write to us, we use your email address only to reply to you.',
+      limits: 'We cannot advise on your own case. The organisations listed under “Where free help is” can tell you what they can do.',
+    },
   },
   ui: {
     skip: 'Skip to content',
@@ -201,6 +258,8 @@ If you feel you cannot cope, or you are thinking of harming yourself, talk to so
     terms: { what: 'What this is', checked: 'Checked', counting: 'What we count', publisher: 'Publisher' },
     sources: 'Sources',
     feedback: { question: 'Did this page help?', yes: 'Yes', no: 'No', thanks: 'Thank you. That is all we record: one yes or one no.' },
+    // Shown at an address that does not exist, when the page has a web address of its own (SCAM_HELP_URL).
+    notFound: 'There is no page at this address.',
   },
 };
 
@@ -338,9 +397,62 @@ Jika anda rasa tidak mampu menanggungnya, atau terfikir untuk mencederakan diri,
     heading: 'Apakah halaman ini, dan siapa yang menyemaknya',
     what: 'Halaman ini memberi maklumat umum tentang langkah rasmi pertama selepas scam di Malaysia. Ia bukan nasihat guaman, dan tidak dapat memberitahu apa yang akan berlaku dalam kes anda sendiri.',
     change: 'Nombor telefon dan prosedur boleh berubah. Jika apa-apa di sini berbeza daripada apa yang diberitahu oleh 997, bank atau polis semasa anda sendiri menghubungi atau mengunjungi mereka, ikut arahan mereka. Jangan ikut arahan sesiapa yang menelefon anda.',
-    counting: 'Kami mengira berapa kali halaman ini dibuka, berapa kali butang Hubungi 997 ditekan, dan jawapan kepada soalan di bawah. Kami tidak merekodkan siapa anda. [Notis privasi](/privacy) (dalam bahasa Inggeris).',
-    publisher: 'Diterbitkan oleh Lawgistics Malaysia. [Siapa di sebalik Lawgistics](/about#who) (dalam bahasa Inggeris).',
+    counting: 'Kami mengira berapa kali halaman ini dibuka, berapa kali butang Hubungi 997 ditekan, dan jawapan kepada soalan di bawah. Kami tidak merekodkan siapa anda. [Apa yang kami rekodkan, selengkapnya](/bantuan-scam/tentang#privacy).',
+    publisher: 'Diterbitkan oleh Lawgistics Malaysia. [Siapa di sebalik halaman ini](/bantuan-scam/tentang#who).',
     report: 'Ada yang salah atau sudah lapuk? Tulis kepada',
+  },
+  site: {
+    path: '/bantuan-scam/tentang',
+    title: 'Tentang halaman bantuan awal scam, dan privasi anda',
+    description: 'Siapa yang menerbitkan halaman bantuan awal scam, bagaimana halaman itu disemak, dan apa yang direkodkan: kiraan sahaja, tiada butiran peribadi dan tiada kuki.',
+    back: 'Kembali ke langkah pertama',
+    sections: [
+      {
+        id: 'who',
+        heading: 'Siapa yang menerbitkannya',
+        body: `Halaman bantuan awal scam diterbitkan oleh Lawgistics Malaysia. Lawgistics menerangkan keputusan mahkamah Malaysia dalam bahasa yang mudah untuk orang ramai.
+
+Lawgistics juga sebuah perniagaan. Lawgistics menyediakan perkhidmatan kepada peguam dan merujukkan urusan guaman kepada peguam dalam rangkaiannya, dan dibina bersama sebuah firma guaman di Kuala Lumpur.
+
+Halaman itu tidak merujukkan anda kepada mana-mana peguam, dan tidak mengiklankan mana-mana peguam atau firma guaman. Tiada sesiapa yang dinamakan pada halaman itu membayar untuk disenaraikan.`,
+      },
+      {
+        id: 'checked',
+        heading: 'Bagaimana halaman itu disemak',
+        body: `Seorang peguam membaca setiap baris halaman bantuan awal scam dan menyemaknya dengan sumbernya sebelum halaman itu diterbitkan, dan nama peguam itu dipaparkan pada halaman tersebut. Peguam yang sama membaca halaman ini. Jika mana-mana baris pada salah satu halaman diubah, kedua-duanya diturunkan sehingga seorang peguam menyemak teks yang baharu.
+
+Kami berhasrat menyemak semula seluruh halaman sekurang-kurangnya setiap 90 hari. Tarikh semakan terakhir dipaparkan pada halaman itu.
+
+Halaman itu memberi maklumat umum. Ia bukan nasihat guaman, dan peguam yang dinamakan pada halaman itu tidak bertindak bagi pihak anda.`,
+      },
+      {
+        id: 'privacy',
+        heading: 'Apa yang kami rekodkan',
+        body: `Kami tidak meminta sebarang butiran peribadi. Tiada apa-apa yang perlu diisi dan tiada pendaftaran.
+
+Kami mengira:
+
+- berapa kali halaman itu dibuka
+- berapa kali butang Hubungi 997 ditekan
+- berapa ramai pembaca menjawab ya, dan berapa ramai menjawab tidak, kepada soalan “Adakah halaman ini membantu?”
+
+Bagi setiap kiraan, kami merekodkan hari dan masa. Jika anda sampai ke sini melalui pautan di laman web lain, kami juga merekodkan nama laman web itu, contohnya enjin carian. Jika pautan itu datang daripada organisasi yang bekerjasama dengan kami, kami merekodkan nama organisasi itu. Kami tidak merekodkan alamat halaman yang anda buka sebelum itu.
+
+Rekod ini tidak menunjukkan siapa anda.
+
+Halaman-halaman ini tidak menggunakan kuki (cookies). Jika pelayar anda menghantar isyarat “Do Not Track” atau “Global Privacy Control”, lawatan anda tidak dikira.
+
+Pelayan kami melihat alamat internet (alamat IP) anda, seperti pelayan setiap laman web. Kami menggunakannya hanya untuk mengehadkan trafik automatik. Alamat itu kekal dalam ingatan pelayan tidak lebih daripada 15 minit selepas kali terakhir anda menggunakan halaman itu, dan tidak sekali-kali ditulis ke dalam rekod kami. Syarikat yang mengehos halaman itu mungkin menyimpan log teknikalnya sendiri.
+
+Apabila anda menekan nombor telefon, telefon anda sendiri yang membuat panggilan. Kami tidak terlibat dalam panggilan itu dan tidak mengetahui nombor anda. Pautan ke laman web lain membawa anda ke laman web itu, yang mempunyai peraturan privasinya sendiri.`,
+      },
+    ],
+    contact: {
+      id: 'contact',
+      heading: 'Beritahu kami jika ada yang salah',
+      reply: 'Jika anda menulis kepada kami, kami menggunakan alamat e-mel anda hanya untuk membalas kepada anda.',
+      limits: 'Kami tidak dapat memberi nasihat tentang kes anda sendiri. Organisasi yang disenaraikan di bawah “Di mana ada bantuan percuma” boleh memberitahu apa yang dapat mereka lakukan.',
+    },
   },
   ui: {
     skip: 'Terus ke kandungan',
@@ -351,6 +463,7 @@ Jika anda rasa tidak mampu menanggungnya, atau terfikir untuk mencederakan diri,
     terms: { what: 'Apakah ini', checked: 'Semakan', counting: 'Apa yang kami kira', publisher: 'Penerbit' },
     sources: 'Sumber',
     feedback: { question: 'Adakah halaman ini membantu?', yes: 'Ya', no: 'Tidak', thanks: 'Terima kasih. Itu sahaja yang kami rekodkan: satu jawapan ya atau tidak.' },
+    notFound: 'Tiada halaman di alamat ini.',
   },
 };
 
@@ -358,7 +471,8 @@ export const PAGES = { en: EN, ms: MS };
 
 /**
  * Points for the reviewing lawyer, kept beside the text they concern. Readers never see these, and they are not
- * part of the content hash. Keys are section ids; "all" applies to the whole page and "ms" to the Bahasa Malaysia text.
+ * part of the content hash. Keys are section ids; "all" applies to the whole page, "ms" to the Bahasa Malaysia text
+ * and "site" to the about-and-privacy page.
  */
 export const REVIEW_NOTES = {
   all: [
@@ -369,7 +483,13 @@ export const REVIEW_NOTES = {
   ms: [
     'The Bahasa Malaysia text was written by software. A fluent reader must check every line against the English before it is signed off.',
     'Confirm the official Bahasa Malaysia names: "Pusat Respons Scam Kebangsaan" (the name "Pusat Respons Penipuan Kebangsaan" also appears on official pages) and "Perkhidmatan Ombudsman Pasaran Kewangan".',
-    'The privacy notice and the About page are in English only, and this page links to both. The Personal Data Protection Act asks for written notices in Bahasa Malaysia and English. Confirm whether that applies to a page that collects no personal data.',
+  ],
+  site: [
+    'The about-and-privacy page was drafted by software, like the rest. It says who publishes the scam first aid page, how it is checked and what it records. Every sentence is a statement the publisher makes about itself. Confirm each one with the publisher.',
+    '"Who publishes it" restates what the publication’s About page says: that Lawgistics provides services to lawyers, refers legal matters to lawyers in its network, and is built with a law firm in Kuala Lumpur. It is there so that a reader knows the publisher’s interest. Confirm each fact, and decide whether to keep the paragraph. Confirm too that nobody named on the scam first aid page has paid to be listed, or cut that sentence.',
+    '"We aim to check the whole page again at least every 90 days." The workspace lists the page for a recheck after 90 days and leaves it up. Confirm the publisher will keep to this, or change the sentence.',
+    '"What we record" was written from the software as built: the counts, the day and time, the name of the website a reader came from, a listed partner’s name, no cookies, and an internet address that stays in memory for at most 15 minutes after the reader last uses the page, to limit automated traffic. Confirm with the hosting company what its own logs keep and for how long, then say so in place of "may keep technical logs of its own".',
+    'The Personal Data Protection Act asks for written notices in Bahasa Malaysia and English, and this page is in both. Confirm whether the Act applies to pages that collect no personal data. Confirm also whether a reader who writes to the contact email must be told more than "we use your email address only to reply to you", for example how long messages are kept.',
   ],
   call: [
     'Hours. Bank Negara and NFCC pages reportedly still give 8am to 8pm. The government page reportedly lists 24 hours, daily. Ministers said in July 2025, February 2026 and March 2026 that 997 runs 24 hours, and a bank said the same in a public post in May 2026. The page states no hours and tells readers to call their bank if they cannot get through. Confirm the current hours and decide whether to state them.',
@@ -495,6 +615,17 @@ export function liveLangs() {
     return [];
   }
 }
+
+/* ---------- where the pages live ---------- */
+
+/**
+ * The pages can be given a web address of their own (SCAM_HELP_URL). That address then answers with these pages and
+ * nothing else, and the publication's addresses for them send readers there.
+ * `origin` is the address the pages live at. `linkTo` is how a page of the publication links to one of them:
+ * the whole address when they live elsewhere, the path alone when they are part of the same site.
+ */
+export const origin = () => config.scamHelpUrl || config.siteUrl;
+export const linkTo = (path) => config.scamHelpUrl + path;
 
 /* ---------- partner links ---------- */
 

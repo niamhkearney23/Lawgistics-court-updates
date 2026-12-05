@@ -8,7 +8,7 @@ import { fmtDate, fmtDayMonth, fmtWeekday, fmtTime, rm } from '../format.js';
 import { areaUrl } from '../library.js';
 import { publicModified } from '../repo.js';
 import { mediaSize } from '../imagesize.js';
-import { liveLangs, PAGES as SCAM_PAGES, HTML_LANG as SCAM_LANG } from '../scamhelp.js';
+import { liveLangs, linkTo as scamLink, PAGES as SCAM_PAGES, HTML_LANG as SCAM_LANG } from '../scamhelp.js';
 
 export const CONSENT_NEWSLETTER =
   'I agree to receive the Lawgistics Malaysia newsletter by email and to my email address being stored for that purpose. I can unsubscribe at any time.';
@@ -65,13 +65,19 @@ const breadcrumbs = (trail) => ({
   '@type': 'BreadcrumbList',
   itemListElement: trail.map(([name, p], i) => ({ '@type': 'ListItem', position: i + 1, name, item: abs(p) })),
 });
-/** Structured data for a plain page: what it is, which site it belongs to, and its breadcrumb. */
-export function webPage({ type = 'WebPage', path, name, description, extra = {}, settings = null }) {
+/**
+ * Structured data for a plain page: what it is, which site it belongs to, and its breadcrumb.
+ * `via` adds steps to the breadcrumb between the front page and the page. `origin` is for a page that lives at an
+ * address of its own: it is published by Lawgistics, but it is not part of this site and has no trail back to its front page.
+ */
+export function webPage({ type = 'WebPage', path, name, description, extra = {}, settings = null, via = [], origin = config.siteUrl }) {
+  const here = origin === config.siteUrl;
+  const url = origin + path;
   return {
     '@context': 'https://schema.org',
     '@graph': [
-      { '@type': type, '@id': `${abs(path)}#webpage`, url: abs(path), name, description, inLanguage: 'en-MY', isPartOf: { '@id': WEBSITE_ID() }, publisher: publisherRef(), ...extra },
-      breadcrumbs([['Home', '/'], [name, path]]),
+      { '@type': type, '@id': `${url}#webpage`, url, name, description, inLanguage: 'en-MY', ...(here ? { isPartOf: { '@id': WEBSITE_ID() } } : {}), publisher: publisherRef(), ...extra },
+      ...(here ? [breadcrumbs([['Home', '/'], ...via, [name, path]])] : []),
       ...(settings ? [organization(settings)] : []),
     ],
   };
@@ -515,7 +521,7 @@ function scamHelpStrip() {
   if (!live.length) return '';
   return html`<aside class="wrap sos-strip" aria-label="Scam first aid">${live.map((l) => {
     const p = SCAM_PAGES[l];
-    return html`<a href="${p.path}"${l === 'en' ? '' : raw(` lang="${SCAM_LANG[l]}" hreflang="${SCAM_LANG[l]}"`)}><span class="sq sq--ink" aria-hidden="true"></span><b>${p.teaser.lead}</b> <span>${p.teaser.line}</span><span class="sos-strip__arrow" aria-hidden="true">→</span></a>`;
+    return html`<a href="${scamLink(p.path)}"${l === 'en' ? '' : raw(` lang="${SCAM_LANG[l]}" hreflang="${SCAM_LANG[l]}"`)}><span class="sq sq--ink" aria-hidden="true"></span><b>${p.teaser.lead}</b> <span>${p.teaser.line}</span><span class="sos-strip__arrow" aria-hidden="true">→</span></a>`;
   })}</aside>`;
 }
 
@@ -928,13 +934,14 @@ function pageHead({ label = '', title, intro = '', sq = 'ink' }) {
  * A Swiss two-column row: a small label on the left, content on the right.
  * `inHeading` puts the label inside the heading, for a label that is part of what the heading means ("Step 1",
  * then "Call 997"). A reader who moves through the page by its headings then hears both.
+ * A row whose heading says it all has no label.
  */
-export function row({ label, heading, id, body, cls = '', inHeading = false }) {
+export function row({ label = '', heading, id, body, cls = '', inHeading = false }) {
   return html`<section class="row ${cls}" aria-labelledby="${id}">
     <div class="wrap row__grid">
       <div class="row__label">${inHeading
         ? html`<h2 class="row__h" id="${id}"><span class="label label--quiet">${label}</span> ${heading}</h2>`
-        : html`<p class="label label--quiet">${label}</p><h2 class="row__h" id="${id}">${heading}</h2>`}</div>
+        : html`${label ? html`<p class="label label--quiet">${label}</p>` : ''}<h2 class="row__h" id="${id}">${heading}</h2>`}</div>
       <div class="row__body">${body}</div>
     </div>
   </section>`;
@@ -1181,7 +1188,7 @@ export function legalHelpPage({ settings, values = {}, problems = [] }) {
         label: 'Where to turn', heading: 'Places that can help', id: 'lh-places',
         body: html`<ol class="places">${HELP_PLACES.map(([name, what]) => html`<li><b>${name}</b><span>${what}</span></li>`)}</ol>
           <p class="hint">Eligibility rules and claim limits change. Check with each body directly. If you have a deadline, such as a court date or a time limit to bring a claim, speak to a lawyer promptly.</p>
-          ${liveLangs().includes('en') ? html`<p class="row__more"><a class="more" href="${SCAM_PAGES.en.path}"><span>${SCAM_PAGES.en.title.replace(/\.$/, '')}</span><span class="more__arrow" aria-hidden="true">→</span></a></p>` : ''}`,
+          ${liveLangs().includes('en') ? html`<p class="row__more"><a class="more" href="${scamLink(SCAM_PAGES.en.path)}"><span>${SCAM_PAGES.en.title.replace(/\.$/, '')}</span><span class="more__arrow" aria-hidden="true">→</span></a></p>` : ''}`,
       })}
       ${row({
         label: 'Enquiries', heading: 'Ask to be put in touch with a lawyer', id: 'lh-form', cls: 'row--form',
@@ -1284,7 +1291,7 @@ export function privacyPage({ settings }) {
       <h2>Reader statistics</h2>
       <p>We count page views to understand what readers find useful. These counts are aggregate. We do not record your IP address or browser details with them, and they are never linked to your email address.</p>
       <p>To tell a first visit from a return visit, we set one cookie that holds two dates: the day you first visited and the day you last visited. It contains no identifier. If your browser sends a Do Not Track or Global Privacy Control signal, we do not count your visit or set the cookie.</p>
-      ${liveLangs().length ? html`<p>On the scam help page we also count how many times the call button is tapped, and how many readers answer yes or no to "Did this page help?". These are counts only. That page asks for no personal data and stores none.</p>` : ''}
+      ${liveLangs().length ? html`<p>On the scam first aid page we also count how many times the call button is tapped, and how many readers answer yes or no to "Did this page help?". These are counts only. That page asks for no personal data, stores none and sets no cookie.${liveLangs().includes('en') ? html` It has <a href="${scamLink(`${SCAM_PAGES.en.site.path}#privacy`)}">its own account of what it records</a>.` : ''}</p>` : ''}
       <h2>Who we share it with</h2>
       <p>We do not sell personal data. We use service providers to host this site and to send email, and they process data on our behalf. We do not pass enquiries to any law firm unless you have separately and specifically agreed.</p>
       <h2>How long we keep it</h2>

@@ -28,7 +28,7 @@ Lawgistics also runs a practice platform for lawyers at lawgistics.my, which ref
 | Newsletter | Signup with consent, topic preferences and an optional reader type (public, lawyer, law student, business), unsubscribe, CSV export by reader type, an edition composer that can add The Court Edit for lawyers. |
 | Workshops | Interest registration with a willingness-to-pay question. A workshop can only show a date, price and booking form once every detail is confirmed. Bookings and payments received are recorded by hand. |
 | Measurement | First-party, aggregate analytics: visits, traffic sources, returning visits, signups, workshop interest, confirmed bookings and revenue. No personal data in analytics. |
-| Scam first aid | One page for a person who has just been scammed, at `/scam-help` (English) and `/bantuan-scam` (Bahasa Malaysia), with the short addresses `/scam` and `/kena-scam`. It gives the first steps: call 997, what to say to the bank, the police report, what evidence to keep, a warning about people who offer to recover the money, and where free help is. It uses no AI, has no form to fill in, takes no personal details and carries no links to the newsletter, the platform or any lawyer. Each language stays hidden until a named lawyer signs off its exact text in the workspace under Scam help. A shared link shows its own picture with the headline and the number. The picture is served only while the page is public, and its address carries the text version, so a page signed off again with new words gets a new picture. Stories about scams carry a one-line link to the page in each language that is public. |
+| Scam first aid | One page for a person who has just been scammed, at `/scam-help` (English) and `/bantuan-scam` (Bahasa Malaysia), with the short addresses `/scam` and `/kena-scam`. It gives the first steps: call 997, what to say to the bank, the police report, what evidence to keep, a warning about people who offer to recover the money, and where free help is. It uses no AI, has no form to fill in, takes no personal details, sets no cookie and carries no links to the newsletter, the platform or any lawyer. Beside each page is a short one that says who publishes it, how it is checked and what it records (`/scam-help/about`, `/bantuan-scam/tentang`). Each language stays hidden until a named lawyer signs off its exact text in the workspace under Scam help. The pages can have a web address of their own, such as `help.example.my`; see "Scam first aid at an address of its own" below. A shared link shows its own picture with the headline and the number. The picture is served only while the page is public, and its address carries the text version, so a page signed off again with new words gets a new picture. Stories about scams carry a one-line link to the page in each language that is public. |
 
 ## Run it
 
@@ -53,6 +53,29 @@ npm run seed:example   # optional: adds the explainers drafted from the case lib
 
 Data lives in `DATA_DIR` (default `./data`): one SQLite database and an `uploads` folder. Host it on a server with a persistent disk and back that folder up. A serverless host with no disk will lose data.
 
+## Scam first aid at an address of its own
+
+By default the scam first aid page is part of this site, at `/scam-help`. It can instead have its own address, for example `https://help.example.my`. It is still this one application and this one database. There is no second deployment.
+
+1. Point the name at this application, with HTTPS.
+2. Set `SCAM_HELP_URL=https://help.example.my` and restart. The server refuses to start if the address is not `https://` in production, has anything after the host, or is the same as `SITE_URL`.
+3. Make sure the proxy in front of the app passes the `Host` header through unchanged. The app tells the two addresses apart by that header and nothing else. It never reads `X-Forwarded-Host`, which a reader's own software can set. Sign in and read the dashboard's launch list: it says if the header is being changed.
+
+Do this before the first sign-off if you can. Nothing is public then, so nothing can break while the name and the setting are out of step.
+
+What changes with the setting:
+
+- The help address answers with the scam first aid pages, their about-and-privacy pages, their share pictures, and a `robots.txt` and `sitemap.xml` of its own. Its bare address leads to the page. Every other address there is "page not found": no story, no newsletter, no uploaded picture, no workspace.
+- On the main site, `/scam-help`, `/bantuan-scam`, the short addresses and the about pages redirect to the help address, and keep any tag on the link. The main site holds no second copy. Links to the page from stories, the footer, the legal help page and the privacy notice point to the help address.
+- The pages at the help address carry no link to the publication. The about-and-privacy page names the publisher in words.
+- The workspace stays on the main site, and shows the preview as the page will look at its own address. An editor is not signed in at the help address, so an editor's own opens of the page there are counted like any reader's.
+- A page at one address cannot post a form to the other. The workspace takes nothing from the help address, and the help address takes its counts from its own pages only.
+- The text version does not depend on the setting, so a sign-off stands whichever way the page is served.
+
+Search engines treat the help address as a new site. If you use Search Console, add it as a property of its own.
+
+To put the page back on the main site, unset `SCAM_HELP_URL` and remove the name. If the name is left pointing at the app without the setting, the whole publication answers at it.
+
 ## Rules the system enforces
 
 - An article moves one stage at a time. Nothing skips a check.
@@ -71,6 +94,10 @@ Data lives in `DATA_DIR` (default `./data`): one SQLite database and an `uploads
 - English and Bahasa Malaysia are signed off separately. Bahasa Malaysia also needs the name of the person who checked it against the English, and its version covers the English it was checked against: correct the English and the Bahasa Malaysia page comes down as well, until it has been checked against the new English and signed off again. A page offers the other language only while that language is public too.
 - The names recorded with a sign-off are shown to readers, so they cannot hold a web address, an email address or a telephone number.
 - The page shows who checked it and when. After 90 days it stays up with that date, and the dashboard lists the recheck as work to do. Withdrawing a sign-off needs a reason and takes the page down at once.
+- The about-and-privacy page is part of the text version. Change a word of it and that language comes down, like the page. It is public exactly when its page is, and opening it is not counted.
+- The scam first aid pages set no cookie, and take no notice of the one the rest of the site sets. An open is counted as a view and never as a visit, and the dashboard shows those opens as a figure of their own, outside its visits and page views.
+- A reader's internet address is used only to limit automated traffic. It is held in memory, never written to the database, and gone within 15 minutes of that reader's last counted request. The page's privacy text states that figure, and a test holds the limiter to it.
+- Where a reader came from is kept as the name of the site only, for example `www.google.com`, never the page or the search.
 - The page counts opens, taps on the call button and yes or no answers, as totals. It records nothing about the reader. A tag on a link to the page (`?utm_source=...`) is stored only if an editor has listed it as a partner name in the workspace, and a partner name is lower-case words and hyphens with no digits, so nothing typed into a link can identify a person. The campaign and medium tags are never read on this page.
 - After a reader answers "Did this page help?", the address carries the minute of the answer for a moment. The page's script removes it, and after a few minutes the address is the ordinary page again, so a link copied from the address bar never opens on "Thank you" for someone else.
 - A count that cannot be saved never shows this reader an error.
@@ -80,7 +107,7 @@ Data lives in `DATA_DIR` (default `./data`): one SQLite database and an `uploads
 ```
 server.js            entry point
 src/app.js           request handling, static files, analytics hook
-src/routes/          public and admin routes
+src/routes/          public and admin routes, and the scam first aid routes for whichever address the page lives at
 src/views/           HTML templates (auto-escaped)
 src/workflow.js      transition and workshop-confirmation rules (pure functions)
 src/repo.js          database access
@@ -92,7 +119,7 @@ src/analytics.js     aggregate measurement
 scripts/             seed script and seed content
 public/              styles, self-hosted fonts (SIL Open Font License), favicon and social image
 scripts/photos/      licensed seed photographs; credits in scripts/photos/CREDITS.md
-test/                unit and end-to-end tests
+test/                unit and end-to-end tests; preview mode and the separate scam first aid address each run in a process of their own
 docs/                workshop proposal, 30-day experiment, launch checklist
 ```
 

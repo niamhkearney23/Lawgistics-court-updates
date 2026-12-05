@@ -623,10 +623,12 @@ const visibleText = (markup) => markup.replace(/<script[\s\S]*?<\/script>/g, ' '
 let scamStory = '';
 
 test('scam first aid: nothing is public until a lawyer has signed off the exact text', async () => {
-  const hidden = ['/scam-help', '/scam-help/', '/bantuan-scam', '/scam', '/kena-scam', '/scam-help?thanks=1', `/scam-help?thanks=${minuteNow()}`, scam.cardPath('en'), scam.cardPath('ms'), '/scam-help/share.png'];
+  const hidden = ['/scam-help', '/scam-help/', '/bantuan-scam', '/scam', '/kena-scam', '/scam-help?thanks=1', `/scam-help?thanks=${minuteNow()}`, scam.cardPath('en'), scam.cardPath('ms'), '/scam-help/share.png',
+    // Its about-and-privacy page is part of the same text, so it is hidden with it.
+    '/scam-help/about', '/scam-help/about/', '/bantuan-scam/tentang'];
   for (const p of hidden) assert.equal((await reader(p)).status, 404, p);
   assert.doesNotMatch((await reader('/sitemap.xml')).text, /scam-help|bantuan-scam/);
-  for (const p of ['/', '/about', '/legal-help', '/privacy']) assert.doesNotMatch((await reader(p)).text, /scam-help|bantuan-scam|scam help page/i, p);
+  for (const p of ['/', '/about', '/legal-help', '/privacy']) assert.doesNotMatch((await reader(p)).text, /scam-help|bantuan-scam|scam (help|first aid) page/i, p);
   // A story about scams, and its desk, do not point to a page that is not public.
   const a = repo.createArticle({ kind: 'court_update', title: 'Bank ordered to repay a scam victim', dek: 'D.', what_happened: 'S.', decision: 'P.', why_it_matters: 'W.', limits: 'L.', record: 'Finding: X.', author: 'R', topic: 'scams', court: 'High Court', court_place: 'Kuala Lumpur', procedural_stage: 'decided_first', decision_date: '2026-01-02' }, 'T');
   repo.addSource(a.id, { title: 'Judgment', source_type: 'judgment', url: 'https://law.test/j' }, 'T');
@@ -684,6 +686,28 @@ test('scam first aid: nothing is public until a lawyer has signed off the exact 
   assert.match(draftMs, /<html lang="ms-MY">/);
   assert.match(draftMs, /Draf\. Teks ini belum disemak oleh peguam\./);
   assert.equal((await get('/admin/scam-help/preview/zz')).status, 404);
+
+  // The sign-off also covers the page's own about-and-privacy page, so the workspace shows that too, and the
+  // points to settle about it. Inside the preview, the links between the two pages and the two languages stay in the preview.
+  assert.match(ws.text, /The page's own about-and-privacy page, which says who publishes it, how it is checked and what it records: <a href="\/admin\/scam-help\/preview\/en\/about" target="_blank" rel="noopener">About the scam first aid page, and your privacy<\/a>\. It is public while this page is, at <code>\/scam-help\/about<\/code>\./);
+  assert.match(ws.text, /<a href="\/admin\/scam-help\/preview\/ms\/about" target="_blank" rel="noopener" lang="ms-MY">Tentang halaman bantuan awal scam, dan privasi anda<\/a>/);
+  assert.match(ws.text, /<h3>The about-and-privacy page: About the scam first aid page, and your privacy<\/h3><ul class="warnings"><li>The about-and-privacy page was drafted by software, like the rest\./);
+  assert.match(draft.text, /<a href="\/admin\/scam-help\/preview\/en\/about#privacy">What we record, in full<\/a>/);
+  assert.match(draft.text, /<a href="\/admin\/scam-help\/preview\/en\/about#who">Who is behind this page<\/a>/);
+  assert.match(draft.text, /<a class="sos__lang" href="\/admin\/scam-help\/preview\/ms" lang="ms-MY" hreflang="ms-MY">/);
+  assert.doesNotMatch(draft.text, /href="\/(scam-help|bantuan-scam)[\/"#]/, 'no link in the preview leads to an address that is a 404 for now');
+  assert.equal((await reader('/admin/scam-help/preview/en/about')).status, 303, 'the preview needs a session');
+  const aboutDraft = await get('/admin/scam-help/preview/en/about');
+  assert.equal(aboutDraft.status, 200);
+  assert.match(aboutDraft.text, /<meta name="robots" content="noindex, nofollow">/);
+  assert.match(aboutDraft.text, /Workspace preview, English, text version [0-9a-f]{12}\. Not signed off\. Not visible to the public\./);
+  assert.match(aboutDraft.text, /<h1 class="sos__title sos__title--about">About the scam first aid page, and your privacy<\/h1>/);
+  assert.match(aboutDraft.text, /Draft\. A lawyer has not checked this text yet\./);
+  assert.doesNotMatch(aboutDraft.text, /application\/ld\+json/);
+  assert.match(aboutDraft.text, /<a class="more more--back" href="\/admin\/scam-help\/preview\/en">/);
+  assert.match(aboutDraft.text, /<a class="sos__lang" href="\/admin\/scam-help\/preview\/ms\/about" lang="ms-MY" hreflang="ms-MY">/);
+  assert.match((await get('/admin/scam-help/preview/ms/about')).text, /<h1 class="sos__title sos__title--about">Tentang halaman bantuan awal scam, dan privasi anda<\/h1>/);
+  assert.equal((await get('/admin/scam-help/preview/zz/about')).status, 404);
 });
 
 test('scam first aid: a sign-off needs names, both confirmations and the text as it stands', async () => {
@@ -789,6 +813,41 @@ test('scam first aid: the signed-off English page gives the steps, names who che
   assert.doesNotMatch(page.text, /Subscribe|lawgistics\.my/);
   assert.match(page.text, /<header class="mh mh--slim">/);
   assert.match(page.text, /<footer class="ft ft--slim">/);
+  // It sets no cookie, even for a reader the site has never seen. The publication's own pages do set one.
+  assert.equal(page.headers.get('set-cookie'), null);
+  assert.match((await reader('/about')).headers.get('set-cookie'), /^lg_v=/);
+
+  // The page links to its own about-and-privacy page for who publishes it and what it records. That page is part
+  // of the signed text: it went public with the same sign-off, repeats the promise and names the same lawyer.
+  assert.match(page.text, /<a href="\/scam-help\/about#privacy">What we record, in full<\/a>/);
+  assert.match(page.text, /<a href="\/scam-help\/about#who">Who is behind this page<\/a>/);
+  assert.doesNotMatch(page.text.match(/<main id="main">([\s\S]*)<\/main>/)[1], /href="\/(privacy|about)[#"]/, 'the text does not send the reader to the publication\'s own About and Privacy pages');
+  const aboutPage = await reader('/scam-help/about');
+  assert.equal(aboutPage.status, 200);
+  assert.equal(aboutPage.headers.get('cache-control'), 'no-cache');
+  assert.equal(aboutPage.headers.get('set-cookie'), null);
+  assert.match(aboutPage.text, /<html lang="en-MY">/);
+  assert.match(aboutPage.text, /<title>About the scam first aid page, and your privacy \| Lawgistics Malaysia<\/title>/);
+  assert.match(aboutPage.text, /<meta name="robots" content="max-image-preview:large, max-snippet:-1">/);
+  assert.match(aboutPage.text, /<link rel="canonical" href="http:\/\/site\.test\/scam-help\/about">/);
+  assert.match(aboutPage.text, /<h1 class="sos__title sos__title--about">About the scam first aid page, and your privacy<\/h1>/);
+  assert.match(aboutPage.text, /This page is free\. It does not ask for money, your name, your IC number or your bank details/);
+  assert.match(aboutPage.text, new RegExp(`Checked by Aisha Rahman, Advocate and Solicitor of the High Court of Malaya\\. Last checked: <time datetime="${today}">`));
+  assert.deepEqual([...aboutPage.text.matchAll(/<h2 class="row__h" id="([a-z]+)">/g)].map((m) => m[1]), ['who', 'checked', 'privacy'], 'no contact section until the publisher gives an address to write to');
+  assert.match(aboutPage.text, /<section class="row row--sos" aria-labelledby="who">\s*<div class="wrap row__grid">\s*<div class="row__label"><h2 class="row__h" id="who">Who publishes it<\/h2><\/div>/, 'a heading with no empty label above it');
+  assert.match(aboutPage.text, /These pages set no cookies\./);
+  assert.match(aboutPage.text, /<a class="more more--back" href="\/scam-help"><span class="more__arrow" aria-hidden="true">←<\/span><span>Back to the first steps<\/span><\/a>/);
+  // It asks for nothing and counts nothing: no form, no script, and nothing that leads to a sign-up, a lawyer or an enquiry.
+  assert.doesNotMatch(aboutPage.text, /<form|<input|<button|<script src=|data-count/);
+  assert.doesNotMatch(aboutPage.text, /href="\/(newsletter|for-lawyers|legal-help|workshops|court-edit|can-they-do-that)\b/);
+  const aboutLd = JSON.parse(aboutPage.text.match(/application\/ld\+json">(.*?)<\/script>/s)[1])['@graph'];
+  const aboutNode = aboutLd.find((x) => x['@type'] === 'AboutPage');
+  assert.equal(aboutNode.url, 'http://site.test/scam-help/about');
+  assert.equal(aboutNode.lastReviewed, today);
+  assert.equal(aboutNode.reviewedBy.name, 'Aisha Rahman');
+  assert.deepEqual(aboutLd.find((x) => x['@type'] === 'BreadcrumbList').itemListElement.map((x) => x.item), ['http://site.test/', 'http://site.test/scam-help', 'http://site.test/scam-help/about']);
+  assert.equal((await reader('/bantuan-scam/tentang')).status, 404, 'Bahasa Malaysia is not signed off yet');
+  assert.doesNotMatch(aboutPage.text, /bantuan-scam|sos__lang/);
 
   // A shared link shows the headline and the number. The picture is served only while the page is public.
   // Its address carries the text version, so a page signed off again with new words gets a fresh picture everywhere.
@@ -816,6 +875,7 @@ test('scam first aid: the signed-off English page gives the steps, names who che
   // Now that it is public, the rest of the site points to it.
   const sitemap = (await reader('/sitemap.xml')).text;
   assert.match(sitemap, /<loc>http:\/\/site\.test\/scam-help<\/loc><lastmod>\d{4}-\d{2}-\d{2}T/);
+  assert.match(sitemap, /<loc>http:\/\/site\.test\/scam-help\/about<\/loc><lastmod>\d{4}-\d{2}-\d{2}T/);
   assert.doesNotMatch(sitemap, /bantuan-scam/);
   assert.match((await reader('/about')).text, /<a href="\/scam-help">Scammed\? Do this now<\/a>/);
   assert.match((await reader('/legal-help')).text, /<a class="more" href="\/scam-help"><span>Scammed\? Do this now<\/span>/);
@@ -827,12 +887,18 @@ test('scam first aid: the signed-off English page gives the steps, names who che
     assert.doesNotMatch(strip[0], /bantuan-scam/);
   }
   assert.doesNotMatch((await reader('/explained')).text, /sos-strip/, 'only with stories about scams');
-  assert.match((await reader('/privacy')).text, /On the scam help page we also count how many times the call button is tapped/);
+  // The publication's privacy notice says what that page counts, that it sets no cookie, and where its own account is.
+  assert.match((await reader('/privacy')).text, /On the scam first aid page we also count how many times the call button is tapped, and how many readers answer yes or no to "Did this page help\?"\. These are counts only\. That page asks for no personal data, stores none and sets no cookie\. It has <a href="\/scam-help\/about#privacy">its own account of what it records<\/a>\./);
   const ws = await get('/admin/scam-help');
   assert.match(ws.text, /Signed off by <strong>Aisha Rahman<\/strong> \(Advocate and Solicitor of the High Court of Malaya\) on .*\. Recorded by Test Editor\./);
   assert.doesNotMatch(ws.text.match(/<section class="stack narrow" aria-labelledby="sh-en">.*?<\/section>/s)[0], /action="\/admin\/scam-help\/en\/signoff"/, 'a page that is signed off is not signed off twice');
   assert.match(ws.text, /action="\/admin\/scam-help\/en\/withdraw"/);
-  assert.match((await get('/admin/scam-help/preview/en')).text, /This text is signed off and public\./);
+  const signedPreview = (await get('/admin/scam-help/preview/en')).text;
+  assert.match(signedPreview, /This text is signed off and public\./);
+  // The workspace's copy cannot be answered: an answer belongs to a reader of the public page.
+  assert.equal((signedPreview.match(/<button class="btn" type="submit" name="a" value="(yes|no)" disabled>/g) || []).length, 2);
+  assert.equal((page.text.match(/<button class="btn" type="submit" name="a" value="(yes|no)">/g) || []).length, 2, 'the public page can');
+  assert.match(ws.text, /<a href="\/scam-help" target="_blank" rel="noopener">Public page: \/scam-help<\/a>/);
 });
 
 test('scam first aid: Bahasa Malaysia is signed off separately, and then each page offers the other', async () => {
@@ -869,6 +935,25 @@ test('scam first aid: Bahasa Malaysia is signed off separately, and then each pa
   assert.equal(short.status, 301);
   assert.equal(short.location, '/bantuan-scam');
   assert.match((await reader('/sitemap.xml')).text, /<loc>http:\/\/site\.test\/bantuan-scam<\/loc>/);
+
+  // The same goes for the about-and-privacy page: it is public in Bahasa Malaysia now, and each offers the other.
+  assert.match(ms.text, /<a href="\/bantuan-scam\/tentang#privacy">Apa yang kami rekodkan, selengkapnya<\/a>/);
+  assert.match(ms.text, /<a href="\/bantuan-scam\/tentang#who">Siapa di sebalik halaman ini<\/a>/);
+  const aboutMs = await reader('/bantuan-scam/tentang');
+  assert.equal(aboutMs.status, 200);
+  assert.match(aboutMs.text, /<html lang="ms-MY">/);
+  assert.match(aboutMs.text, /<h1 class="sos__title sos__title--about">Tentang halaman bantuan awal scam, dan privasi anda<\/h1>/);
+  assert.match(aboutMs.text, /Disemak oleh Aisha Rahman, Peguam Bela dan Peguam Cara Mahkamah Tinggi Malaya\. Kali terakhir disemak: <time datetime="\d{4}-\d{2}-\d{2}">[^<]+<\/time>\. Bahasa Malaysia disemak oleh Nurul Huda\./);
+  assert.match(aboutMs.text, /Halaman-halaman ini tidak menggunakan kuki \(cookies\)\./);
+  assert.deepEqual([...aboutMs.text.matchAll(/<h2 class="row__h" id="([a-z]+)">/g)].map((m) => m[1]), ['who', 'checked', 'privacy']);
+  const aboutEn = await reader('/scam-help/about');
+  for (const [page, other, label, lang] of [[aboutEn, '/bantuan-scam/tentang', 'Bahasa Malaysia', 'ms-MY'], [aboutMs, '/scam-help/about', 'English', 'en-MY']]) {
+    assert.match(page.text, new RegExp(`<a class="sos__lang" href="${other}" lang="${lang}" hreflang="${lang}">${label}<span aria-hidden="true">→</span></a>`));
+    assert.match(page.text, /<link rel="alternate" hreflang="en-MY" href="http:\/\/site\.test\/scam-help\/about">/);
+    assert.match(page.text, /<link rel="alternate" hreflang="ms-MY" href="http:\/\/site\.test\/bantuan-scam\/tentang">/);
+    assert.match(page.text, /<link rel="alternate" hreflang="x-default" href="http:\/\/site\.test\/scam-help\/about">/);
+  }
+  assert.match((await reader('/sitemap.xml')).text, /<loc>http:\/\/site\.test\/bantuan-scam\/tentang<\/loc>/);
   // Stories about scams now offer both, each in its own language.
   const strip = (await reader(scamStory)).text.match(/<aside class="wrap sos-strip".*?<\/aside>/s)[0];
   assert.deepEqual([...strip.matchAll(/<a href="([^"]+)"/g)].map((m) => m[1]), ['/scam-help', '/bantuan-scam']);
@@ -876,8 +961,9 @@ test('scam first aid: Bahasa Malaysia is signed off separately, and then each pa
 });
 
 test('scam first aid: every word on the page comes from the signed-off text, and all of that text is shown', async () => {
-  // The lawyer signs off the text in src/scamhelp.js. This checks the page against it in both directions: nothing in the
-  // text is left off the page, and the page says nothing that is not in the text or in the sign-off record.
+  // The lawyer signs off the text in src/scamhelp.js: the page, and its own about-and-privacy page. This checks both
+  // against it in both directions: nothing in the text is left off them, and they say nothing that is not in the text
+  // or in the sign-off record.
   repo.setSetting('contact_email', 'corrections@site.test');
   try {
     const story = visibleText((await reader(scamStory)).text);
@@ -885,24 +971,27 @@ test('scam first aid: every word on the page comes from the signed-off text, and
       const P = scam.PAGES[lang];
       const signed = (await reader(P.path)).text;
       const thanked = (await reader(`${P.path}?thanks=${minuteNow()}`)).text;
-      const shown = `${visibleText(signed)} ${visibleText(thanked)}`;
+      const about = (await reader(P.site.path)).text;
+      const shown = `${visibleText(signed)} ${visibleText(thanked)} ${visibleText(about)}`;
       const strings = [];
-      const walk = (v, key) => {
-        if (typeof v === 'string') strings.push([key, v]);
-        else if (Array.isArray(v)) v.forEach((x) => walk(x, key));
-        else if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) walk(x, k);
+      const walk = (v, key, inSite) => {
+        if (typeof v === 'string') strings.push([key, v, inSite]);
+        else if (Array.isArray(v)) v.forEach((x) => walk(x, key, inSite));
+        else if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) walk(x, k, inSite || k === 'site');
       };
-      walk(P, '');
+      walk(P, '', false);
       // Split a string into the runs of words a reader sees: one per line, without list marks, links reduced to their words.
       const lines = (text) => text.split('\n').map((l) => l.replace(/^- /, '').replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').replace(/\s+/g, ' ').trim()).filter(Boolean);
       const pieces = [];
-      for (const [key, value] of strings) {
+      for (const [key, value, inSite] of strings) {
         if (['path', 'shortPath', 'id', 'lang'].includes(key)) continue; // addresses and markers, checked by other tests
         if (key === 'tel') { assert.ok(signed.includes(`href="tel:${value}"`), `${lang}: ${value} can be tapped`); continue; }
         if (key === 'url') { assert.ok(signed.includes(`href="${value}"`), `${lang}: ${value} is linked`); continue; }
         if (key === 'seoTitle') { assert.ok(signed.includes(`<title>${value} | `), `${lang}: search title`); continue; }
-        if (key === 'description') { assert.ok(signed.includes(`<meta name="description" content="${value}">`), `${lang}: description`); continue; }
+        if (key === 'description') { assert.ok((inSite ? about : signed).includes(`<meta name="description" content="${value}">`), `${lang}: description`); continue; }
         if (key === 'draft') continue; // shown only before sign-off; checked in the first test of this group
+        // Shown only where an address holds no page, when the pages have an address of their own. Checked in the tests of that address.
+        if (key === 'notFound') continue;
         // The English page has no language check to report. The English text holds this label because it is the
         // English that the Bahasa Malaysia label was checked against.
         if (key === 'languageCheckedBy' && lang === scam.REFERENCE_LANG) continue;
@@ -912,12 +1001,24 @@ test('scam first aid: every word on the page comes from the signed-off text, and
           pieces.push(piece);
         }
       }
+      // Everything written for the about-and-privacy page is shown on that page, and the contact section is there
+      // now that the publisher has given an address to write to.
+      const aboutShown = visibleText(about);
+      for (const [key, value, inSite] of strings) {
+        if (!inSite || ['path', 'id', 'description'].includes(key)) continue;
+        for (const piece of lines(value)) assert.ok(aboutShown.includes(piece), `${lang}: "${piece}" belongs on the about-and-privacy page`);
+      }
+      assert.deepEqual([...about.matchAll(/<h2 class="row__h" id="([a-z]+)">/g)].map((m) => m[1]), ['who', 'checked', 'privacy', 'contact']);
+      assert.match(about, /<a href="mailto:corrections@site\.test">corrections@site\.test<\/a>/);
+
       // Now the other way. Take everything inside <main>, remove the text and the sign-off record, and see what is left.
       const record = ['Aisha Rahman', LAWYER.signed_role, MS_ROLE, 'Nurul Huda', 'corrections@site.test'];
-      let rest = visibleText(signed.match(/<main id="main">([\s\S]*)<\/main>/)[1]);
-      for (const piece of [...pieces, ...record].sort((x, y) => y.length - x.length)) rest = rest.split(piece).join(' | ');
-      rest = rest.replace(/\d{1,2} \p{L}+ \d{4}/gu, ' | '); // the date of the sign-off
-      assert.match(rest, /^[\s|.,:→]*$/, `${lang}: the page shows words that are not in the signed-off text`);
+      for (const [name, markup] of [['page', signed], ['about-and-privacy page', about]]) {
+        let rest = visibleText(markup.match(/<main id="main">([\s\S]*)<\/main>/)[1]);
+        for (const piece of [...pieces, ...record].sort((x, y) => y.length - x.length)) rest = rest.split(piece).join(' | ');
+        rest = rest.replace(/\d{1,2} \p{L}+ \d{4}/gu, ' | '); // the date of the sign-off
+        assert.match(rest, /^[\s|.,:→←]*$/, `${lang}: the ${name} shows words that are not in the signed-off text`);
+      }
     }
   } finally {
     repo.setSetting('contact_email', '');
@@ -1046,6 +1147,72 @@ test('scam first aid: opens, call taps and yes or no are counted, and nothing ab
   assert.match(await proxied.text(), /This request came through a proxy, but TRUST_PROXY is not set, so every reader looks like one address\./);
 });
 
+test('scam first aid: the pages set no cookie, and take no notice of the one the publication sets', async () => {
+  q.run('DELETE FROM events');
+  const rows = () => q.all("SELECT path, source, ref_host, new_visit, is_returning FROM events WHERE type = 'pageview' ORDER BY id").map((e) => ({ ...e }));
+  const plain = { new_visit: 0, is_returning: 0 };
+
+  // No address of the pages sends a cookie back, however it is reached and whatever the reader does there.
+  for (const p of ['/scam-help', '/scam-help/', '/bantuan-scam', '/scam-help/about', '/bantuan-scam/tentang', '/scam', '/kena-scam', scam.cardPath('en'), scam.cardPath('ms'), `/scam-help?thanks=${minuteNow()}`, '/scam-help?utm_source=legal-aid-kl']) {
+    const res = await reader(p);
+    assert.ok(res.status < 400, p);
+    assert.equal(res.headers.get('set-cookie'), null, p);
+  }
+  for (const [p, data] of [['/scam-help/count', { a: 'call', l: 'en' }], ['/scam-help/feedback', { a: 'yes', l: 'ms' }]]) {
+    assert.equal((await post(p, data)).headers.get('set-cookie'), null, p);
+  }
+  // Each open is one view. It is never the first page of a visit, because there is no cookie to tell.
+  assert.deepEqual(rows(), [
+    { path: '/scam-help', source: 'direct', ref_host: '', ...plain },
+    { path: '/scam-help', source: 'direct', ref_host: '', ...plain },
+    { path: '/bantuan-scam', source: 'direct', ref_host: '', ...plain },
+    { path: '/scam-help', source: 'legal-aid-kl', ref_host: '', ...plain },
+  ], 'the about pages, the short addresses, the share pictures and the thank-you are not views');
+
+  // A browser that holds the publication's cookie from an earlier day is not a "returning reader" here: the cookie is not read.
+  q.run("DELETE FROM events WHERE type = 'pageview'");
+  const known = await reader('/scam-help', { cookie: 'lg_v=2020-01-01.2020-01-01' });
+  assert.equal(known.headers.get('set-cookie'), null, 'and its dates are left as they were');
+  // Where a reader came from is kept as the name of the site, never the page or the search they made there.
+  await reader('/bantuan-scam', { referer: 'https://www.google.com/search?q=ahmad+bin+ali+kena+scam' });
+  // A reader who came from a story on this site is not a new source.
+  await reader('/scam-help', { referer: `${base}${scamStory}` });
+  assert.deepEqual(rows(), [
+    { path: '/scam-help', source: 'direct', ref_host: '', ...plain },
+    { path: '/bantuan-scam', source: 'search', ref_host: 'www.google.com', ...plain },
+    { path: '/scam-help', source: '', ref_host: '', ...plain },
+  ]);
+  assert.doesNotMatch(JSON.stringify(q.all('SELECT * FROM events')), /ahmad|search\?|2020-01-01/);
+
+  // The rest of the site still sets its cookie, and a view of a scam page in between changes nothing about the visit.
+  const front = await reader('/');
+  const visit = front.headers.get('set-cookie');
+  assert.match(visit, /^lg_v=\d{4}-\d{2}-\d{2}\.\d{4}-\d{2}-\d{2};/);
+  assert.equal((await reader('/scam-help', { cookie: visit.split(';')[0], referer: `${base}/` })).headers.get('set-cookie'), null);
+  await reader('/about', { cookie: visit.split(';')[0], referer: `${base}/scam-help` });
+  assert.deepEqual(rows().slice(3), [
+    { path: '/', source: 'direct', ref_host: '', new_visit: 1, is_returning: 0 },
+    { path: '/scam-help', source: '', ref_host: '', ...plain },
+    { path: '/about', source: '', ref_host: '', new_visit: 0, is_returning: 0 },
+  ]);
+
+  // So the dashboard counts the scam pages apart: their opens are not in its page views, and never in its visits.
+  const { dashboard } = await import('../src/analytics.js');
+  const d = dashboard(30, { apart: ['/scam-help', '/bantuan-scam'] });
+  assert.deepEqual([d.visits, d.views, d.apartViews, d.returningVisits], [1, 2, 4, 0]);
+  assert.deepEqual(d.daily.map((x) => [x.visits, x.views]), [[1, 2]]);
+  assert.deepEqual(d.sources.map((x) => `${x.source} ${x.visits}`), ['direct 1']);
+  assert.deepEqual([dashboard(30).views, dashboard(30).apartViews], [6, 0], 'nothing is left out unless a page is named');
+  const dash = await get('/admin');
+  assert.match(dash.text, /<dt>Visits<\/dt><dd class="stat__n">1<\/dd><dd class="stat__note">2 page views<\/dd>/);
+  assert.match(dash.text, /<dt>Scam first aid opens<\/dt><dd class="stat__n">4<\/dd><dd class="stat__note">Not in the visits or page views above\. That page sets no cookie, so an open cannot be told from a visit\. <a href="\/admin\/scam-help">Its own counts<\/a><\/dd>/);
+  // The page's own screen has all four.
+  const ws = await get('/admin/scam-help');
+  assert.match(ws.text, /<td>\/scam-help<\/td><td class="num">3<\/td>/);
+  assert.match(ws.text, /<td>\/bantuan-scam<\/td><td class="num">1<\/td>/);
+  assert.match(ws.text, /<td>search<\/td><td class="num">1<\/td>/);
+});
+
 test('scam first aid: withdrawing a sign-off, or changing a word, takes that language down at once', async () => {
   // Taking a page down needs a reason, and the record of it is kept.
   const noReason = await adminPost('/admin/scam-help/en/withdraw', { note: '  ' });
@@ -1054,17 +1221,21 @@ test('scam first aid: withdrawing a sign-off, or changing a word, takes that lan
   assert.equal((await reader('/scam-help')).status, 200);
   const down = await adminPost('/admin/scam-help/en/withdraw', { note: 'The centre changed its hours.' });
   assert.equal(down.location, '/admin/scam-help?msg=withdrawn');
-  for (const p of ['/scam-help', '/scam', `/scam-help?thanks=${minuteNow()}`, scam.cardPath('en')]) assert.equal((await reader(p)).status, 404, p);
+  for (const p of ['/scam-help', '/scam', `/scam-help?thanks=${minuteNow()}`, scam.cardPath('en'), '/scam-help/about']) assert.equal((await reader(p)).status, 404, p);
   assert.equal((await post('/scam-help/count', { a: 'call', l: 'en' })).status, 404);
   // The link shown with stories about scams goes too. The Bahasa Malaysia one stays.
   const strip = (await reader(scamStory)).text.match(/<aside class="wrap sos-strip".*?<\/aside>/s)[0];
   assert.deepEqual([...strip.matchAll(/<a href="([^"]+)"/g)].map((m) => m[1]), ['/bantuan-scam']);
   assert.equal((await adminPost('/admin/scam-help/en/withdraw', { note: 'again' })).status, 422, 'there is nothing left to withdraw');
 
-  // The Malay page stays up, and stops offering an English page that is no longer there.
+  // The Malay page stays up, and stops offering an English page that is no longer there. So does its about-and-privacy page.
   const ms = await reader('/bantuan-scam');
   assert.equal(ms.status, 200);
   assert.doesNotMatch(ms.text, /sos__lang|rel="alternate" hreflang/);
+  const msAbout = await reader('/bantuan-scam/tentang');
+  assert.equal(msAbout.status, 200);
+  assert.doesNotMatch(msAbout.text, /sos__lang|rel="alternate" hreflang|href="\/scam-help/);
+  assert.doesNotMatch((await reader('/privacy')).text, /href="\/scam-help/, 'the privacy notice links to the English account only while it is public');
   assert.match((await reader('/about')).text, /<a href="\/bantuan-scam" lang="ms-MY">Kena scam\? Buat ini sekarang<\/a>/);
   assert.doesNotMatch((await reader('/legal-help')).text, /scam-help/);
   const ws = await get('/admin/scam-help');
@@ -1073,6 +1244,7 @@ test('scam first aid: withdrawing a sign-off, or changing a word, takes that lan
   // A sign-off covers one exact text. Here the stored version stands in for an edit to the words.
   q.run("UPDATE page_signoffs SET content_hash = '0123456789ab' WHERE lang = 'ms'");
   assert.equal((await reader('/bantuan-scam')).status, 404);
+  assert.equal((await reader('/bantuan-scam/tentang')).status, 404);
   assert.equal((await reader('/kena-scam')).status, 404);
   assert.doesNotMatch((await reader('/sitemap.xml')).text, /scam-help|bantuan-scam/);
   assert.doesNotMatch((await reader('/about')).text, /bantuan-scam/);

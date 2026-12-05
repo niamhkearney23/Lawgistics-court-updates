@@ -10,6 +10,7 @@ import { lookup } from './constants.js';
  * What is never stored: IP address, user agent, email address, names, or any identifier for a person or device.
  *
  * Returning readers are recognised with a cookie that holds two dates only (first visit, last visit).
+ * The scam first aid pages tell readers they set no cookie, so a view of one neither reads that cookie nor sets it.
  */
 export const VISIT_COOKIE = 'lg_v';
 const BOT = /bot|crawl|spider|slurp|preview|facebookexternalhit|whatsapp|telegram|headless|monitor|curl|wget|python|scrapy|lighthouse/i;
@@ -20,13 +21,17 @@ export function dayIn(tz, d = new Date()) {
 
 const label = (v) => String(v || '').toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 40);
 
-export function classifySource({ utmSource, utmMedium, refHost, ownHost }) {
+const bare = (host) => String(host || '').toLowerCase().replace(/^www\./, '');
+
+/** `sisterHost` is the publication's own address, for a page that lives at an address of its own: a reader sent from there is filed as "lawgistics". */
+export function classifySource({ utmSource, utmMedium, refHost, ownHost, sisterHost = '' }) {
   const s = label(utmSource);
   const m = label(utmMedium);
   if (m === 'email' || s === 'newsletter') return 'newsletter';
   if (s) return s;
-  const h = String(refHost || '').toLowerCase().replace(/^www\./, '').replace(/^l\./, '').replace(/^m\./, '');
-  if (!h || h === String(ownHost || '').replace(/^www\./, '')) return 'direct';
+  if (refHost && sisterHost && bare(refHost) === bare(sisterHost)) return 'lawgistics';
+  const h = bare(refHost).replace(/^l\./, '').replace(/^m\./, '');
+  if (!h || h === bare(ownHost)) return 'direct';
   if (/instagram\.com$/.test(h)) return 'instagram';
   if (/tiktok\.com$/.test(h)) return 'tiktok';
   if (/facebook\.com$|fb\.com$|fb\.me$/.test(h)) return 'facebook';
@@ -61,29 +66,33 @@ export function countable(req, isEditor = false) {
  * Skips bots, signed-in editors, and browsers that send Do Not Track or Global Privacy Control.
  *
  * `path` is the address to file the view under, when the page has one address however it was typed.
- * `partners` is for a page that promises to record nothing about the reader. A link's tags could hold anything,
- * an IC number or a name included. Given a list, a source tag is kept only if it is on the list, and the medium
- * and campaign tags are not read at all.
+ * `partners` is for a page that promises to record nothing about the reader and to set no cookie. A link's tags
+ * could hold anything, an IC number or a name included. Given a list, a source tag is kept only if it is on the
+ * list, the medium and campaign tags are not read at all, and the visit cookie is neither read nor set: the view
+ * is counted as a view, never as the first page of a visit or as a returning reader.
  */
 export function recordPageview({ req, url, cookies, articleId = null, isEditor = false, path = '', partners = null }) {
   if (!countable(req, isEditor)) return null;
   const today = dayIn(config.timezone);
-  const state = visitState(cookies[VISIT_COOKIE], today);
+  const strict = Array.isArray(partners);
+  const state = strict ? { newVisit: false, returning: false, next: null } : visitState(cookies[VISIT_COOKIE], today);
   let refHost = '';
   try {
     if (req.headers.referer) refHost = new URL(req.headers.referer).host.toLowerCase();
   } catch {
     /* ignore */
   }
-  const ownHost = req.headers.host || '';
+  const ownHost = String(req.headers.host || '').toLowerCase();
   const internal = refHost === ownHost;
-  const strict = Array.isArray(partners);
   const tag = (name) => url.searchParams.get(name) || '';
   const utmSource = strict ? (partners.includes(tag('utm_source').toLowerCase()) ? tag('utm_source') : '') : tag('utm_source');
   const utmMedium = strict ? '' : tag('utm_medium');
-  // Attribute a source to the first page of a visit, and to later pages only when they arrive with a tag or an outside referrer.
   const tagged = Boolean(utmSource || utmMedium);
-  const source = state.newVisit || tagged || (refHost && !internal) ? classifySource({ utmSource, utmMedium, refHost, ownHost }) : '';
+  // Attribute a source to the first page of a visit, and to later pages only when they arrive with a tag or an outside
+  // referrer. Without the cookie there is no "first page", so every view is given a source unless it came from this site's own pages.
+  const outside = strict ? !internal : state.newVisit || Boolean(refHost && !internal);
+  const sisterHost = config.scamHelpHost && ownHost === config.scamHelpHost ? config.siteHost : '';
+  const source = tagged || outside ? classifySource({ utmSource, utmMedium, refHost, ownHost, sisterHost }) : '';
   // Every route also answers with a slash on the end. Both spellings are one page, so they are filed as one.
   const filed = path || (url.pathname.length > 1 ? url.pathname.replace(/\/+$/, '') : url.pathname) || '/';
   q.run(
@@ -117,10 +126,18 @@ export function scamHelpCounts(paths, days = 30) {
   };
 }
 
-export function dashboard(days = 30) {
+/**
+ * `apart` lists pages that are counted on a screen of their own and left out of the views here. The scam first aid
+ * pages set no cookie, so a view of one is never a visit. Mixed in, those views would make "page views" mean
+ * something other than the pages opened during the visits beside it.
+ */
+export function dashboard(days = 30, { apart = [] } = {}) {
   const since = dayIn(config.timezone, new Date(Date.now() - (days - 1) * 86400000));
   const one = (sql, ...p) => q.get(sql, ...p);
-  const pv = one(`SELECT COUNT(*) AS views, COALESCE(SUM(new_visit),0) AS visits, COALESCE(SUM(new_visit AND is_returning),0) AS returning_visits FROM events WHERE type = 'pageview' AND day >= ?`, since);
+  const marks = apart.map(() => '?').join(',');
+  const notApart = apart.length ? ` AND path NOT IN (${marks})` : '';
+  const pv = one(`SELECT COUNT(*) AS views, COALESCE(SUM(new_visit),0) AS visits, COALESCE(SUM(new_visit AND is_returning),0) AS returning_visits FROM events WHERE type = 'pageview' AND day >= ?${notApart}`, since, ...apart);
+  const apartViews = apart.length ? one(`SELECT COUNT(*) AS n FROM events WHERE type = 'pageview' AND day >= ? AND path IN (${marks})`, since, ...apart).n : 0;
   const articleViews = one(`SELECT COUNT(*) AS n FROM events WHERE type = 'pageview' AND article_id IS NOT NULL AND day >= ?`, since).n;
   const sinceIso = new Date(Date.now() - days * 86400000).toISOString();
   const subs = one(`SELECT COUNT(*) AS n FROM subscribers WHERE status = 'subscribed' AND COALESCE(confirmed_at, created_at) >= ?`, sinceIso).n;
@@ -137,6 +154,7 @@ export function dashboard(days = 30) {
     days,
     since,
     views: pv.views,
+    apartViews,
     visits: pv.visits,
     returningVisits: pv.returning_visits,
     articleViews,
@@ -162,6 +180,6 @@ export function dashboard(days = 30) {
     priceBands: q.all(`SELECT price_band, COUNT(*) AS n FROM workshop_interest GROUP BY price_band ORDER BY n DESC`),
     // Subscribed readers by the type they chose (public, lawyer, student, business). Counts only.
     audiences: q.all(`SELECT audience, COUNT(*) AS n FROM subscribers WHERE status = 'subscribed' GROUP BY audience ORDER BY n DESC`),
-    daily: q.all(`SELECT day, COALESCE(SUM(new_visit),0) AS visits, COUNT(*) AS views FROM events WHERE type = 'pageview' AND day >= ? GROUP BY day ORDER BY day`, since),
+    daily: q.all(`SELECT day, COALESCE(SUM(new_visit),0) AS visits, COUNT(*) AS views FROM events WHERE type = 'pageview' AND day >= ?${notApart} GROUP BY day ORDER BY day`, since, ...apart),
   };
 }

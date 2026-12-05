@@ -39,3 +39,10 @@ export function html(strings, ...vals) {
 export function jsonLd(obj) {
   return raw(JSON.stringify(obj).replace(/</g, '\\u003c').replace(/>/g, '\\u003e').replace(/&/g, '\\u0026'));
 }
+
+/** A sitemap from [path, last modified] pairs. The date is left out when there is none. */
+export function sitemapXml(origin, entries) {
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${entries
+    .map(([p, mod]) => `  <url><loc>${esc(origin + p)}</loc>${mod ? `<lastmod>${esc(mod)}</lastmod>` : ''}</url>`)
+    .join('\n')}\n</urlset>\n`;
+}

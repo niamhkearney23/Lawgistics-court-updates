@@ -93,23 +93,67 @@ export function clientIp(req) {
   return req.socket.remoteAddress || 'unknown';
 }
 
-/** Small in-memory sliding-window limiter. Enough for a single-process deployment. */
-const buckets = new Map();
-export function rateLimit(key, max, windowMs) {
-  if (config.isTest) return true;
-  const t = Date.now();
-  const hits = (buckets.get(key) || []).filter((h) => t - h < windowMs);
-  if (hits.length >= max) {
-    buckets.set(key, hits);
-    return false;
+/**
+ * Small in-memory sliding-window limiter. Enough for a single-process deployment.
+ *
+ * Its keys hold readers' internet addresses, so nothing is kept longer than it is needed. No window is longer than
+ * LIMIT_WINDOW_MAX, and every LIMIT_SWEEP each key whose requests have all aged out is dropped. An address is
+ * therefore gone from memory within LIMIT_WINDOW_MAX + LIMIT_SWEEP of its last counted request: 15 minutes, the
+ * figure the scam first aid pages give readers. Change these two numbers and that sentence has to change with them.
+ */
+export const LIMIT_WINDOW_MAX = 10 * 60 * 1000;
+export const LIMIT_SWEEP = 5 * 60 * 1000;
+
+export function createLimiter() {
+  const buckets = new Map(); // key -> { hits: times of the requests still inside the window, windowMs }
+  const fresh = (b, t) => b.hits.filter((h) => t - h < b.windowMs);
+  function sweep(t = Date.now()) {
+    for (const [key, b] of buckets) {
+      b.hits = fresh(b, t);
+      if (!b.hits.length) buckets.delete(key);
+    }
   }
-  hits.push(t);
-  buckets.set(key, hits);
-  if (buckets.size > 5000) for (const [k, v] of buckets) if (!v.some((h) => t - h < windowMs)) buckets.delete(k);
-  return true;
+  function allow(key, max, windowMs, t = Date.now()) {
+    const b = { hits: buckets.get(key)?.hits || [], windowMs: Math.min(windowMs, LIMIT_WINDOW_MAX) };
+    b.hits = fresh(b, t);
+    const ok = b.hits.length < max;
+    if (ok) b.hits.push(t);
+    if (b.hits.length) buckets.set(key, b);
+    else buckets.delete(key);
+    if (buckets.size > 5000) sweep(t);
+    return ok;
+  }
+  return { allow, sweep, size: () => buckets.size };
 }
 
-/** POSTs must come from our own pages. Browsers send Origin on cross-site form posts. */
+const limiter = createLimiter();
+setInterval(() => limiter.sweep(), LIMIT_SWEEP).unref();
+
+export function rateLimit(key, max, windowMs) {
+  if (config.isTest) return true;
+  return limiter.allow(key, max, windowMs);
+}
+
+/**
+ * Whether a request was made to the scam first aid address, when that page has an address of its own
+ * (SCAM_HELP_URL). The Host header alone decides: it is the address the reader's browser asked for.
+ * X-Forwarded-Host is never read, because a reader's own software can set it to anything. A proxy in front of the
+ * app must therefore pass the Host header through unchanged.
+ */
+const usualPort = config.scamHelpUrl.startsWith('https:') ? ':443' : ':80';
+export function atHelpAddress(req) {
+  if (!config.scamHelpUrl) return false;
+  let host = String(req.headers.host || '').toLowerCase();
+  if (host.endsWith(usualPort)) host = host.slice(0, -usualPort.length);
+  return host.replace(/\.$/, '') === config.scamHelpHost;
+}
+
+/**
+ * POSTs must come from our own pages. Browsers send Origin on cross-site form posts.
+ *
+ * The publication and the scam first aid address are two sites for this purpose. A page on one cannot post to the
+ * other: the workspace takes nothing from the help address, and the help address takes its counts from its own pages only.
+ */
 export function sameOrigin(req) {
   const origin = req.headers.origin;
   if (!origin) {
@@ -117,8 +161,9 @@ export function sameOrigin(req) {
     return !site || site === 'same-origin' || site === 'none';
   }
   try {
-    const o = new URL(origin);
-    return o.host === req.headers.host || origin === config.siteUrl;
+    if (new URL(origin).host === String(req.headers.host || '').toLowerCase()) return true;
+    // Behind a proxy that rewrites the Host header, the publication's public address is still its own.
+    return origin === config.siteUrl && !atHelpAddress(req);
   } catch {
     return false;
   }

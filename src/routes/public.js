@@ -1,13 +1,12 @@
-import { esc } from '../html.js';
+import { esc, sitemapXml } from '../html.js';
 import { config, mailConfigured } from '../config.js';
 import { TOPIC_BY_SLUG, KINDS } from '../constants.js';
 import * as repo from '../repo.js';
 import * as view from '../views/public.js';
 import { BRAND, SITE_DESCRIPTION } from '../views/layout.js';
 import { HttpError, rateLimit, sameOrigin } from '../http.js';
-import { recordConversion, countable, SCAM_EVENTS } from '../analytics.js';
-import * as scamHelp from '../scamhelp.js';
-import { scamHelpPage } from '../views/scamhelp.js';
+import { recordConversion } from '../analytics.js';
+import { registerScamHelp, registerScamHelpMoved, sitemapEntries as scamSitemapEntries } from './scamhelp.js';
 import { sendMail, confirmationEmail } from '../mailer.js';
 import { plainText } from '../markdown.js';
 import { courtEdit, libraryStats } from '../library.js';
@@ -333,67 +332,9 @@ export function registerPublic(router) {
 
   /* scam first aid */
 
-  // Each language is public only while a lawyer's sign-off of its exact text stands. Until then the address is a 404.
-  // In preview mode the draft is shown, marked as a draft.
-  // Browsers and proxies are told to ask again every time, so a page that is taken down is gone at once.
-  const FRESH = { 'Cache-Control': 'no-cache' };
-  const scamVisible = (lang) => scamHelp.status(lang).live || config.demoMode;
-  // After a reader answers "Did this page help?", the page comes back once with a thank-you in place of the question.
-  // The address carries the minute of the answer and nothing else. A few minutes later the same address is the
-  // ordinary page again, so a link copied from the address bar never opens on "Thank you" for the next person.
-  const minuteNow = () => Math.floor(Date.now() / 60000);
-  const justAnswered = (ctx) => {
-    const stamp = ctx.query.get('thanks') || '';
-    if (!/^\d{6,10}$/.test(stamp)) return false;
-    const age = minuteNow() - Number(stamp);
-    return age >= 0 && age <= 2;
-  };
-  const scamPage = (lang) => (ctx) => {
-    const st = scamHelp.status(lang);
-    if (!st.live && !config.demoMode) return null;
-    const p = scamHelp.PAGES[lang];
-    const others = scamHelp.LANGS.filter((l) => l !== lang && scamVisible(l)).map((l) => ({ lang: l, href: scamHelp.PAGES[l].path }));
-    const thanks = justAnswered(ctx);
-    // An open is filed under the page's one address, however it was typed. A link's tag is kept only if it names a listed partner.
-    const track = st.live && !thanks ? { path: p.path, partners: scamHelp.partners() } : false;
-    return page(scamHelpPage({ lang, signoff: st.live ? st.signoff : null, others, settings: repo.allSettings(), thanks }), { track, headers: FRESH });
-  };
-  for (const lang of scamHelp.LANGS) {
-    const p = scamHelp.PAGES[lang];
-    router.get(p.path, scamPage(lang));
-    // The picture shown when the link is shared. Like the page, it answers only while the sign-off stands.
-    // Its address carries the text version, so an earlier version's picture is a 404.
-    router.get(scamHelp.cardPath(lang), () => {
-      const png = scamVisible(lang) ? scamHelp.shareCard(lang) : null;
-      return png ? { status: 200, headers: { 'Content-Type': 'image/png', ...FRESH }, body: png } : null;
-    });
-    // A short address that is easy to say aloud.
-    router.get(p.shortPath, () => (scamVisible(lang) ? { redirect: p.path, status: scamHelp.status(lang).live ? 301 : 302, headers: FRESH } : null));
-  }
-
-  // Counts for the scam help page. The body carries an action and a language, and nothing about the reader.
-  const scamCount = async (ctx, allowed) => {
-    if (!sameOrigin(ctx.req)) throw new HttpError(403, 'That request did not come from this site.');
-    const form = await ctx.form();
-    const lang = scamHelp.LANGS.includes(form.l) ? form.l : '';
-    if (!lang || !allowed.includes(form.a)) throw new HttpError(400, 'We could not process that.');
-    if (!scamHelp.status(lang).live) return null;
-    const p = scamHelp.PAGES[lang].path;
-    // Too many from one address in a short time are dropped quietly: a reader in a hurry never sees an error.
-    if (countable(ctx.req, Boolean(ctx.session)) && rateLimit(`scam-${form.a}:${ctx.ip}`, form.a === 'call' ? 20 : 4, 10 * 60 * 1000)) {
-      try {
-        recordConversion(SCAM_EVENTS[form.a], { path: p });
-      } catch (err) {
-        console.error('analytics error:', err.message); // a count that cannot be saved must never put an error page in front of this reader
-      }
-    }
-    return p;
-  };
-  router.post('/scam-help/count', async (ctx) => ((await scamCount(ctx, ['call'])) ? { status: 204, body: '' } : null));
-  router.post('/scam-help/feedback', async (ctx) => {
-    const p = await scamCount(ctx, ['yes', 'no']);
-    return p ? { redirect: `${p}?thanks=${minuteNow()}#feedback` } : null;
-  });
+  // The pages are part of this site unless they have been given an address of their own. Then this site only sends readers there.
+  if (config.scamHelpUrl) registerScamHelpMoved(router);
+  else registerScamHelp(router);
 
   /* static pages */
 
@@ -415,16 +356,14 @@ export function registerPublic(router) {
     const urls = [
       ['/', ''], ['/explained', ''], ['/court-edit', ''], ['/for-lawyers', ''], ['/can-they-do-that', ''], ['/newsletter', ''], ['/workshops', ''], ['/legal-help', ''], ['/about', ''], ['/corrections', ''], ['/privacy', ''],
       ...topics().map((t) => [`/topics/${t}`, '']),
-      // The scam help page is listed only in the languages that are public, dated by their sign-off.
-      ...scamHelp.LANGS.map((l) => scamHelp.status(l)).filter((st) => st.live).map((st) => [scamHelp.PAGES[st.lang].path, st.signoff.created_at]),
+      // The scam first aid pages are listed only in the languages that are public, dated by their sign-off.
+      // With an address of their own they are in that address's sitemap, not this one.
+      ...(config.scamHelpUrl ? [] : scamSitemapEntries()),
       // Past sessions are noindexed, so they leave the sitemap too.
       ...repo.publicWorkshops().filter((w) => w.status !== 'confirmed' || view.upcomingWorkshop(w)).map((w) => [`/workshops/${w.slug}`, '']),
       ...repo.publicArticles({ limit: 5000 }).map((a) => [view.articleUrl(a), repo.publicModified(a)]),
     ];
-    const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls
-      .map(([p, mod]) => `  <url><loc>${esc(config.siteUrl + p)}</loc>${mod ? `<lastmod>${esc(mod)}</lastmod>` : ''}</url>`)
-      .join('\n')}\n</urlset>\n`;
-    return { status: 200, headers: { 'Content-Type': 'application/xml; charset=utf-8' }, body: xml };
+    return { status: 200, headers: { 'Content-Type': 'application/xml; charset=utf-8' }, body: sitemapXml(config.siteUrl, urls) };
   });
 
   router.get('/feed.xml', () => {

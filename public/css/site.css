@@ -521,6 +521,10 @@ strong, b { font-weight: 650; }
 .sos__lang:hover { text-decoration-thickness: 2px; }
 .sos__title { font-family: var(--display); font-weight: 400; font-size: clamp(2.6rem, 1.3rem + 5.6vw, 5.4rem); line-height: .95; letter-spacing: -.028em; }
 .sos__intro { margin-top: 1rem; font-family: var(--text); font-size: 1.15rem; line-height: 1.45; color: var(--ink-2); max-width: 36ch; }
+/* its about-and-privacy page: the same frame, set as a plain reading page */
+.sos__title--about { font-size: clamp(2.1rem, 1.55rem + 2.4vw, 3.5rem); line-height: 1.03; letter-spacing: -.02em; max-width: 20ch; text-wrap: balance; }
+.sos__back .more, .sos__end .more { margin-top: 1.1rem; min-height: 2.75rem; }
+.sos__end { padding-bottom: clamp(2rem, 5vw, 3.5rem); }
 /* the call: the largest thing on the page, and a plain telephone link */
 .call { display: grid; gap: .1rem; padding: 1.05rem 1.25rem 1.15rem; background: var(--ink); color: var(--chalk); text-decoration: none; transition: background-color .25s var(--ease); }
 .call:hover { background: var(--ink-2); }
@@ -738,6 +742,8 @@ strong, b { font-weight: 650; }
   .ft__col:nth-child(4) { grid-column: 11 / 13; }
   .ft__col:nth-child(3):last-child { grid-column: 10 / 13; }
   .ft--slim .ft__col { grid-column: 10 / 13; }
+  /* At an address of its own the footer lists the pages by their full names, so the column is wider. */
+  .ft--alone .ft__col { grid-column: 8 / 13; }
 }
 
 @media (min-width: 60rem) {
@@ -776,7 +782,7 @@ strong, b { font-weight: 650; }
 }
 
 @media print {
-  .mh__top, .mh__nav, .nl, .next, .notice, .skip, .toc, .rel, .ft, .fb, .sos__lang, .sos-strip { display: none; }
+  .mh__top, .mh__nav, .nl, .next, .notice, .skip, .toc, .rel, .ft, .fb, .sos__lang, .sos__back, .sos__end, .sos-strip { display: none; }
   body { background: #fff; }
   /* the scam help page prints as a one-page checklist: black on white, nothing inverted */
   .call, .row--warn { background: #fff; color: var(--ink); border: 2px solid var(--ink); }
