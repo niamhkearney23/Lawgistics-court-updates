@@ -1,25 +1,91 @@
 {
   "_about": "Patterns read by BOTH tools/safety.py (drafting, backfill, publish) and tools/build.mjs (the deploy gate), so the two can never disagree. Each entry is a regular expression valid in Python and in JavaScript. 'identity' patterns are a hard stop wherever they match. 'screen' patterns decide whether a judgment is skipped before any model sees it: they are deliberately broad, because a false positive only costs a skipped judgment that a person can still do by hand, while a false negative publishes something the rules forbid.",
   "identity": [
-    {"id": "nric", "flags": "", "re": "\\b\\d{2}(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\\d|3[01])-?\\d{2}-?\\d{4}\\b"},
-    {"id": "nric-label", "flags": "i", "re": "\\b(?:NRIC|MyKad|K/P|I/C|IC)\\s*(?:No\\.?|Number|Nombor)?\\s*[:.]?\\s*[A-Z]?\\d[\\d-]{5,}"},
-    {"id": "passport", "flags": "i", "re": "\\bpassport\\s*(?:no\\.?|number)?\\s*[:.]?\\s*[A-Z]{1,2}\\d{6,8}\\b"}
+    {
+      "id": "nric",
+      "flags": "",
+      "re": "\\b\\d{2}(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\\d|3[01])[-\\s./]{0,3}\\d{2}[-\\s./]{0,3}\\d{4}\\b"
+    },
+    {
+      "id": "nric-label",
+      "flags": "i",
+      "re": "\\b(?:NRIC|MyKad|MyKid|MyPR|K/P|I/C|IC|KP|Kad Pengenalan|No\\.? Pengenalan|identity card|identification card)\\s*(?:(?:No|Number|Nombor)\\.?)?\\s*(?:is|was|:|\\.)?\\s*[A-Z]?\\d[\\d\\s./-]{5,}"
+    },
+    {
+      "id": "passport",
+      "flags": "i",
+      "re": "\\b(?:passport|pasport)\\s*(?:\\(?(?:no|number|nombor)\\.?\\)?)?\\s*(?:is|was|:|\\.)?\\s*[A-Z]{1,2}\\s?\\d(?:\\s?\\d){5,8}\\b"
+    }
   ],
   "screen": {
     "child": [
-      {"id": "child-word", "flags": "i", "re": "\\b(?:child|children|infants?|juveniles?|kanak-?kanak|budak|bayi|belum dewasa|di bawah umur|bawah umur)\\b"},
-      {"id": "minor-noun", "flags": "i", "re": "\\b(?:a|the|of|for|on behalf of|said|young)\\s+minors?\\b(?!\\s+(?:\\w+ly\\s+)?(?:error|lapse|defect|delay|role|shareholder|amendment|misspelling|breach|irregularit\\w*|issue|point|variation|procedural|indirect|omission|mistake|discrepanc\\w*))"},
-      {"id": "child-statute", "flags": "i", "re": "\\b(?:Child Act|Akta Kanak-?Kanak|Child Protection|Court for Children|Mahkamah Bagi Kanak-?Kanak|Juvenile Court)\\b"},
-      {"id": "family-custody", "flags": "i", "re": "\\b(?:custody|guardianship|wardship|adoption|pengangkatan|hak penjagaan|penjagaan anak|welfare of the child)\\b"},
-      {"id": "age-under-18", "flags": "i", "re": "\\b(?:under|below)\\s+(?:the\\s+age\\s+of\\s+)?(?:18|eighteen)\\b"}
+      {
+        "id": "child-word",
+        "flags": "i",
+        "re": "\\b(?:child|children|infants?|juveniles?|juvana|juvenil|kanak[\\s-]?kanak|anak-anak|anak\\s+(?:kecil|angkat|yatim|lelaki|perempuan)|budak|bayi|remaja|belum dewasa|di\\s?bawah umur|bawah umur|minors|next friend|sahabat berwakil|litigation guardian|guardian ad litem|wali litem)\\b"
+      },
+      {
+        "id": "minor-noun",
+        "flags": "i",
+        "re": "\\b(?:a|the|of|for|on behalf of|said|young)\\s+minors?\\b(?!\\s+(?:\\w+ly\\s+)?(?:error|lapse|defect|delay|role|shareholder|amendment|misspelling|breach|irregularit\\w*|issue|point|variation|procedural|indirect|omission|mistake|discrepanc\\w*))"
+      },
+      {
+        "id": "child-statute",
+        "flags": "i",
+        "re": "\\b(?:Child Act|Akta Kanak-?Kanak|Child Protection|Court for Children|Mahkamah Bagi Kanak-?Kanak|Juvenile Court)\\b"
+      },
+      {
+        "id": "family-custody",
+        "flags": "i",
+        "re": "\\b(?:custody|guardianship|wardship|adoption|pengangkatan|hak penjagaan|penjagaan anak|welfare of the child)\\b"
+      },
+      {
+        "id": "age-under-18",
+        "flags": "i",
+        "re": "\\b(?:under|below)\\s+(?:the\\s+age\\s+of\\s+)?(?:18|eighteen)\\b"
+      },
+      {
+        "id": "minor-relation",
+        "flags": "i",
+        "re": "\\bminor\\s+(?:son|daughter|child|children|girl|boy|sibling|siblings|brother|sister|beneficiary|beneficiaries|heir|heirs|applicant|plaintiff)\\b"
+      },
+      {
+        "id": "age-stated",
+        "flags": "i",
+        "re": "\\b(?:aged|berumur|berusia)\\s+(?:[0-9]|1[0-7])\\b(?!\\s*(?:months?|bulan|days?|hari|%|per\\s*cent))|\\b(?:[0-9]|1[0-7])[-\\s]years?[-\\s]old\\b"
+      }
     ],
     "suppression": [
-      {"id": "anonymised", "flags": "i", "re": "\\b(?:anonymi[sz]ed?|anonymity|pseudonym\\w*)\\b"},
-      {"id": "publication-order", "flags": "i", "re": "\\b(?:suppression order|non-publication|publication ban|reporting restriction|gag(?:ging)? order|larangan penerbitan|perintah larangan)\\b"},
-      {"id": "no-publication", "flags": "i", "re": "(?:shall|must|may)\\s+not\\s+be\\s+(?:published|disclosed|revealed|reported)|(?:prohibit|forbid|restrain)\\w*\\s+(?:the\\s+)?(?:publication|reporting|disclosure)\\s+of\\s+(?:the\\s+)?(?:name|identity|particulars)"},
-      {"id": "in-camera", "flags": "i", "re": "\\b(?:in camera|dalam kamar|secara tertutup|closed (?:court|hearing)|held in private)\\b"},
-      {"id": "sealed", "flags": "i", "re": "\\b(?:under seal|sealed (?:judgment|order|file)|confidential judgment|tidak boleh disiarkan|Akta Rahsia Rasmi|Official Secrets Act)\\b"},
-      {"id": "initials-title", "flags": "", "re": "^[A-Z]{1,2}\\.?\\s+v\\s+[A-Z]{1,2}\\.?$"}
+      {
+        "id": "anonymised",
+        "flags": "i",
+        "re": "\\b(?:anonymi[sz](?:ed?|ation|ing)|anonymity|pseudonym\\w*|nama samaran|not\\s+be\\s+identified)\\b"
+      },
+      {
+        "id": "publication-order",
+        "flags": "i",
+        "re": "\\b(?:suppression order|non-publication|publication ban|reporting restriction|gag(?:ging)? order|larangan penerbitan|perintah larangan)\\b"
+      },
+      {
+        "id": "no-publication",
+        "flags": "i",
+        "re": "(?:shall|must|may|should)\\s+not\\s+be\\s+(?:published|disclosed|revealed|reported)|(?:prohibit|forbid|restrain|restrict)\\w*\\s+(?:the\\s+)?(?:publication|reporting|disclosure)\\s+of\\s+(?:the\\s+)?(?:name|identity|particulars)|\\b(?:tidak boleh|dilarang)\\s+(?:diterbitkan|didedahkan|dilaporkan|disiarkan)\\b|\\b(?:publication|reporting)\\s+(?:is\\s+|are\\s+|shall\\s+be\\s+)?restricted\\b"
+      },
+      {
+        "id": "in-camera",
+        "flags": "i",
+        "re": "\\b(?:in camera|dalam kamar|secara tertutup|closed (?:court|hearing)|held in private)\\b"
+      },
+      {
+        "id": "sealed",
+        "flags": "i",
+        "re": "\\b(?:under seal|sealed (?:judgment|order|file)|confidential judgment|tidak boleh disiarkan|Akta Rahsia Rasmi|Official Secrets Act)\\b"
+      },
+      {
+        "id": "initials-title",
+        "flags": "",
+        "re": "^(?:[A-Z]\\.?){1,4}(?:\\s+&\\s+(?:Anor|Ors|Another|Others))?\\s+v\\.?\\s+(?:[A-Z]\\.?){1,4}(?:\\s+&\\s+(?:Anor|Ors|Another|Others))?$"
+      }
     ]
   }
 }

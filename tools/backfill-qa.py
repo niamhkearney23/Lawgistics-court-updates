@@ -92,24 +92,25 @@ def to_draft(item, case, today):
 def import_items(items, live, queue, today=None):
     """Returns (new drafts, left out [(suit, why)], skipped for the ledger [(rec, why)])."""
     today = today or datetime.date.today().isoformat()
-    by_suit = dict((c['suit'], c) for c in live['cases'])
-    queued = set((d['suit'], d.get('kind') or 'case') for d in queue)
+    by_suit = dict((safety.slug(c['suit']), c) for c in live['cases'])
+    queued = set((safety.slug(d['suit']), d.get('kind') or 'case') for d in queue)
     drafts, left_out, screened = [], [], []
     seen = set()
     for item in items:
         suit = item.get('suit', '')
-        case = by_suit.get(suit)
-        if suit in seen:
+        address = safety.slug(suit)
+        case = by_suit.get(address)
+        if address in seen:
             left_out.append((suit, 'listed twice'))
             continue
-        seen.add(suit)
+        seen.add(address)
         if case is None:
             left_out.append((suit, 'no case with this number is live'))
             continue
         if case.get('question') or case.get('answer'):
             left_out.append((suit, 'the live case already has a question and answer'))
             continue
-        if (suit, 'qa-backfill') in queued:
+        if (address, 'qa-backfill') in queued:
             left_out.append((suit, 'already queued'))
             continue
         found = safety.screen(case_screen_text(case), case.get('title', ''))

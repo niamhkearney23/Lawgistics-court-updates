@@ -47,7 +47,7 @@ It warns, without failing, about a missing court or summary, a date it cannot re
 
 ### Search
 
-The box matches a case's own fields: name, case number, court, judge, category, outcome, summary, key point, the plain-English version, question and answer. It does not match link text. Every word you type must match the start of a word in the case, so `ahmad a` finds "Ahmad bin Ali" and `mad` does not match inside "Ahmad". Punctuation separates words, so the case number `WA-23NCvC-106-12.2025` is found by `106`, by `23ncvc 106` and by the whole number. (`ncvc` alone does not match: the word there is `23ncvc`.)
+The box matches a case's own fields: name, case number, court, judge, category, outcome, summary, key point, the plain-English version, question and answer. It does not match link text. Every word you type must match the start of a word in the case, so `ahmad a` finds "Ahmad bin Ali" and `mad` does not match inside "Ahmad". Punctuation separates words, whether it is typed or typographic (a curly apostrophe, an en or em dash, a zero-width space), so `Dato' Dr Ghazali` finds "Dato’ Dr Ghazali" and the case number `WA-23NCvC-106-12.2025` is found by `106`, by `23ncvc 106` and by the whole number. (`ncvc` alone does not match: the word there is `23ncvc`.)
 
 ### The data fields
 
@@ -58,8 +58,8 @@ Each entry in `CU_DATA.cases` has `title`, `suit` (the case number), `court`, `c
 | `question` | What the decision answers: fewer than 12 words, one line, ending in "?". |
 | `answer` | One sentence that answers the question by itself (who, what was decided, why), 14 to 70 words. Never a bare outcome such as "Appeal dismissed." |
 | `qaReviewedBy` | Who checked the question and answer, when that was done separately from the case. |
-| `judgmentUrl` | A direct link to the judgment, only if you have a stable one. Otherwise pages link to the eJudgment search page and say to paste the case number. |
-| `withheld` | A reason. The case then has no page and is left out of the list, the sitemap, `llms.txt` and the related cases. Use it to take a case down without deleting it. |
+| `judgmentUrl` | A direct link to the judgment, only if you have a stable one: one https address on `kehakiman.gov.my`, with no spaces and no sign-in details (the build refuses anything else). Otherwise pages link to the eJudgment search page and say to paste the case number. |
+| `withheld` | A reason. The case then has no page and is left out of the list, the leaderboard, the sitemap, `llms.txt` and the related cases. It hides the case from the site's pages only: the record is still in `assets/data/court-updates.js`, which is served as a file. A case that must not be public at all has to be deleted from that file. |
 
 A case with no question and answer shows its outcome in the "In short" box and carries no `FAQPage` block. A question and answer go live only when `reviewedBy` or `qaReviewedBy` has a name.
 
@@ -68,11 +68,11 @@ A case with no question and answer shows its outcome in the "In short" box and c
 - Every field comes from the judgment itself, never from memory. If the text is unreadable the field is left empty.
 - No NRIC or other identity number, anywhere.
 - Criminal matters are skipped (`SKIP_CATEGORIES` in `tools/daily-updates.py`), and so is anything involving a child and anything under a suppression, anonymity or in-camera order.
-- Only the parties in the case title are named. Everyone else is described by role.
+- Only the parties in the case title are named. Everyone else is described by role. The pages do not promise this, because a program cannot check it: `tools/audit-published.py` flags the likely breaches in what is already live, for a lawyer to look at.
 - "General information only, not legal advice." stays on every page.
 - Nothing is published without a named reviewer. No tool in this repository sets `reviewedBy`.
 
-`tools/safety-patterns.json` holds the identity-number, child and suppression patterns. The build and the Python tools both read it. These checks are mechanical: they catch a pattern, and they cannot tell whether a summary is true. That is the reviewing lawyer's job.
+`tools/safety-patterns.json` holds the identity-number, child and suppression patterns. The build and the Python tools both read it. They cover the usual ways a number is written (NRIC with dashes, spaces or full stops, the Malay labels, a passport written "is" or with a space in the number), English and Malay words for a child, a stated age under 18, a next friend or litigation guardian, and the usual wordings of an anonymity or non-publication order; a title made only of initials is treated as anonymised. These checks are mechanical: they catch a pattern, and they cannot tell whether a summary is true. That is the reviewing lawyer's job.
 
 ## Drafting and publishing
 
@@ -86,6 +86,8 @@ python3 tools/publish-updates.py --deploy                    # writes the data, 
 
 `daily-updates.py` reads the PDFs and, for each one, in this order: skips criminal matters; skips anything that matches the child or suppression screen, before any model sees the text; asks the model for the fields, including `question` and `answer`; empties any field that holds an identity number; empties a question and answer that break their rules and keeps the reason; flags a name that is not a party. `--dry-run` extracts and screens without calling the model. It needs `ANTHROPIC_API_KEY` or the key file at `~/.lawgistics-secrets/.anthropic-key`. `LAWGISTICS_MODEL` overrides the model for one run.
 
+A case is "already live" or "already queued" when its page address matches, not its raw case number, so `WA-25-179-06.2023` and `WA-25-179-06/2023` are one case (a `(1)` suffix makes a different case, as it does on the site). A working file that is damaged, or the wrong kind of JSON, stops the command with a message before anything is written, instead of being replaced by an empty one. A model reply that is not a JSON object, or a field that is not text, is an error or an empty field with a note, never a crash or a stored list.
+
 `publish-updates.py` publishes only drafts whose `reviewedBy` holds a name, and it checks every draft again first. `--approve <case number> ... --by "Your name"` approves the cases you name, without the prompts. There is no "approve everything" form. A draft with an identity number, a broken question or answer, or text that matches the screen is refused with the reason.
 
 `tools/drafts/` holds the working files: `pending.json` (the queue), `skipped.json` (case numbers and the reason a judgment was left out, never any text), `processed.json` (which PDFs have been seen) and `REVIEW.md` (a readable copy of the drafts in the latest run).
@@ -96,6 +98,8 @@ The 106 cases published before `question` and `answer` existed were queued as dr
 
 `python3 tools/backfill-qa.py --status` shows how many are done.
 
+`python3 tools/audit-published.py` is a read-only check of everything already live: identity numbers, text that matches the child or suppression screen, people named who are not in the case title, and a judge named in the text. It changes nothing. Run it with `--strict` to make it exit 1 when anything is flagged. A flag is a place for a lawyer to look, not a finding.
+
 ## Scheduled drafting
 
 `.github/workflows/draft-updates.yml` runs `tools/scheduled-drafts.py` at 06:37 Malaysia time on weekdays, and on demand from the Actions tab. It:
@@ -104,6 +108,8 @@ The 106 cases published before `question` and `answer` existed were queued as dr
 2. drafts at most 20 new ones (the `max_drafts` input changes that for a manual run);
 3. writes the drafts to a new `drafts/<date>-<id>` branch and opens a pull request;
 4. stops there.
+
+A drafts file that is damaged or the wrong kind stops the job before any model call. A run that drafted nothing because every model call failed ends red (`::error::`), so a bad key or an empty balance is noticed; a failed call is tried again next time. A case that earlier left a placeholder (a scan awaiting OCR, or a failed call) gets its real draft in place of the placeholder; an entry a person has touched is never replaced, and the PDF is then recorded as already drafted, not as drafted.
 
 It never pushes to the default branch and never changes the live site. Before it commits, the script checks that it changed only the four files in `tools/drafts/`, that `assets/data/court-updates.js` is byte for byte the same, and that no draft it added or touched carries a reviewer. If any check fails it commits nothing and leaves no branch. While a drafts pull request is open it does nothing, so the same judgments are not drafted twice. A lawyer approves in the branch (`publish-updates.py --review`), commits, and merges. Merging is what publishes, because Netlify then builds the new data.
 
@@ -118,7 +124,7 @@ The PDFs are never committed to this repository. A judgment can involve a child 
    - `JUDGMENTS_REPO`, as `owner/name`
    - `JUDGMENTS_TOKEN`, the token from step 2
 4. In Settings, Actions, General, Workflow permissions, tick "Allow GitHub Actions to create and approve pull requests".
-5. The workflow only runs on schedule from the default branch. After merging, run it once by hand from the Actions tab and read the pull request it opens.
+5. The workflow only runs on schedule from the default branch. After merging, run it once by hand from the Actions tab and read the pull request it opens. If the step that opens the pull request fails (the usual cause is step 4 not being ticked), the job deletes the branch it pushed and says so, so a run after the fix starts clean.
 
 Nothing in the workflow runs until step 3 is done: its first step fails with a message naming the missing secret.
 
@@ -150,7 +156,7 @@ python3 -m unittest discover -s tests -p "test_*.py"   # drafting, publishing, b
 node tools/build.mjs --check                      # the real data builds
 ```
 
-The Python tests need PyMuPDF (`pip install pymupdf`). They use synthetic judgments made on the fly, and the scheduled-job tests run the real script against a throwaway git repository with a stand-in remote and a stand-in `gh`. A guard fails the suite if any test touches the real `tools/drafts/` or the live data file.
+The same question-and-answer fixtures (`tests/fixtures/qa-cases.json`) run in both languages, so the page, the build and the drafting tools cannot disagree about what a valid pair is. The Python tests need PyMuPDF (`pip install pymupdf`). They use synthetic judgments made on the fly, and the scheduled-job tests run the real script against a throwaway git repository with a stand-in remote and a stand-in `gh`. A guard fails the suite if any test touches the real `tools/drafts/` or the live data file.
 
 `tests/browser.mjs` loads every case page, the index and the list at 375 and 1440 pixels wide, checks for console errors and sideways scroll, and exercises search, `?q=` and the card links. It needs Playwright (`NODE_PATH=<folder with playwright> node tests/browser.mjs`). `.github/workflows/ci.yml` runs the first three on every pull request.
 

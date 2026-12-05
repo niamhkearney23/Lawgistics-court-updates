@@ -171,6 +171,45 @@ class Drafting(DraftingBase):
         self.assertEqual(status, 'live')
         self.assertEqual(self.model.calls, 0)
 
+    def test_a_case_number_written_with_a_slash_is_the_same_case_as_one_written_with_a_dot(self):
+        # The file is WA-22NCvC-100-01.2026; the live record writes the same case with "/".
+        status, _, _ = self.one('civil', live={'WA-22NCvC-100-01/2026'})
+        self.assertEqual(status, 'live')
+        self.assertEqual(self.model.calls, 0)
+
+    def test_a_queued_draft_written_another_way_is_not_sent_again(self):
+        done = {'WA-22NCvC-100-01/2026': {'suit': 'WA-22NCvC-100-01/2026', 'summary': 'drafted earlier'}}
+        status, _, _ = self.one('civil', done=done)
+        self.assertEqual(status, 'reused')
+        self.assertEqual(self.model.calls, 0)
+
+    def test_a_suffix_makes_a_different_case_not_the_same_one(self):
+        status, _, _ = self.one('civil', live={'WA-22NCvC-100-01.2026 (1)'})
+        self.assertEqual(status, 'draft')
+
+    def test_a_model_reply_that_is_not_a_json_object_is_an_error_not_a_crash(self):
+        import io
+        real_open, real_sleep = du.urllib.request.urlopen, du.time.sleep
+        du.time.sleep = lambda s: None
+        self.addCleanup(setattr, du.time, 'sleep', real_sleep)
+        self.addCleanup(setattr, du.urllib.request, 'urlopen', real_open)
+        for text in ('["a", "list"]', '"just text"', '3', 'null'):
+            body = json.dumps({'content': [{'type': 'text', 'text': text}], 'stop_reason': 'end_turn'}).encode()
+            du.urllib.request.urlopen = lambda req, timeout=0, body=body: io.BytesIO(body)
+            got, _ = self._summarise('text', 'WA-1-01.2026', 'key')
+            self.assertIn('_error', got, text)
+
+    def test_a_field_that_is_not_text_is_left_empty_and_noted(self):
+        answer = du.stub_model('', {'suit': 'X', 'title': 'Alpha v Beta'})
+        answer['keyPoint'] = ['one', 'two']
+        answer['plain'] = {'a': 1}
+        self.model.answer = answer
+        status, rec, _ = self.one('civil')
+        self.assertEqual(status, 'draft')
+        self.assertFalse(isinstance(rec.get('keyPoint'), (list, dict)))
+        self.assertFalse(isinstance(rec.get('plain'), (list, dict)))
+        self.assertTrue(any('something other than text' in p for p in rec['problems']))
+
     def test_an_already_drafted_case_is_not_sent_again(self):
         done = {'WA-22NCvC-100-01.2026': {'suit': 'WA-22NCvC-100-01.2026', 'summary': 'drafted earlier'}}
         status, _, _ = self.one('civil', done=done)
@@ -239,6 +278,46 @@ def safety_hits(rec):
     import safety
     return [h for _, text in safety.strings_in(dict((k, rec.get(k)) for k in safety.TEXT_FIELDS))
             for h in safety.identity_hits(text)]
+
+
+class DamagedState(DraftingBase):
+    def test_a_damaged_queue_stops_the_run_and_is_not_overwritten(self):
+        os.makedirs(self.drafts, exist_ok=True)
+        path = os.path.join(self.drafts, 'pending.json')
+        with open(path, 'w', encoding='utf-8') as f:
+            f.write('[{"suit": "A-1-01.2026",}]')          # a trailing comma
+        before = slurp(path)
+        with self.assertRaises(du.StateError):
+            du.load_json(path, [], list)
+        self.assertEqual(slurp(path), before)
+
+    def test_the_wrong_kind_of_json_is_refused(self):
+        os.makedirs(self.drafts, exist_ok=True)
+        path = os.path.join(self.drafts, 'processed.json')
+        with open(path, 'w', encoding='utf-8') as f:
+            f.write('[]')
+        with self.assertRaises(du.StateError):
+            du.load_json(path, {}, dict)
+
+    def test_a_file_that_does_not_exist_is_the_default(self):
+        self.assertEqual(du.load_json(os.path.join(self.drafts, 'none.json'), [], list), [])
+
+    def test_a_damaged_queue_stops_the_command_with_a_message_and_writes_nothing(self):
+        os.makedirs(self.drafts, exist_ok=True)
+        path = os.path.join(self.drafts, 'pending.json')
+        with open(path, 'w', encoding='utf-8') as f:
+            f.write('{not json')
+        before = slurp(path)
+        old = sys.argv
+        sys.argv = ['daily-updates.py', self.folder, '--stub-model']
+        try:
+            with self.assertRaises(SystemExit) as cm:
+                du.main()
+        finally:
+            sys.argv = old
+        self.assertIn('pending.json', str(cm.exception))
+        self.assertEqual(slurp(path), before)
+        self.assertFalse(os.path.exists(os.path.join(self.drafts, 'skipped.json')))
 
 
 class WholeRun(DraftingBase):
@@ -356,6 +435,27 @@ class Merge(PublishBase):
         self.assertEqual((rec['reviewedBy'], rec['question'], rec['answer']), ('Niamh', GOOD_Q, GOOD_A))
         self.assertNotIn('draftedBy', rec)
 
+    def test_the_same_case_written_another_way_is_never_added_twice(self):
+        live = copy.deepcopy(self.live)
+        first = live['cases'][0]
+        other = first['suit'].replace('.', '/') if '.' in first['suit'] else first['suit'].replace('/', '.')
+        self.assertNotEqual(other, first['suit'])
+        before = len(live['cases'])
+        added, _, refused, finished = pu.merge(live, [draft(other, reviewedBy='Niamh')])
+        self.assertEqual((added, len(live['cases'])), ([], before))
+        self.assertEqual(finished, [other])               # leaves the queue: it is already live
+
+    def test_two_approved_drafts_for_one_case_add_it_once(self):
+        live = copy.deepcopy(self.live)
+        added, _, _, _ = pu.merge(live, [draft('NEW-2-01.2026', reviewedBy='A'), draft('NEW-2-01/2026', reviewedBy='B')])
+        self.assertEqual(added, ['NEW-2-01.2026'])
+
+    def test_a_case_number_with_no_address_is_refused(self):
+        live = copy.deepcopy(self.live)
+        added, _, refused, _ = pu.merge(live, [draft('///', reviewedBy='A')])
+        self.assertEqual(added, [])
+        self.assertTrue(refused)
+
     def test_working_notes_stay_out_of_the_live_record(self):
         live = copy.deepcopy(self.live)
         pu.merge(live, [draft('NEW-1-01.2026', reviewedBy='Niamh', warnings=['x'], trimmed=True, chars=5, apiError='')])
@@ -460,6 +560,33 @@ class Main(PublishBase):
         self.run_main('--approve', 'NEW-1-01.2026', '--by', 'Niamh')
         self.assertEqual(len(self.queued()), 1)
         self.assertNotIn('NEW-1-01.2026', [c['suit'] for c in pu.read_live()['cases']])
+
+
+class Audit(unittest.TestCase):
+    """tools/audit-published.py: read-only flags over the live data."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.audit = load('audit_published', 'audit-published.py')
+
+    def test_it_flags_a_non_party_name_a_child_matter_and_an_identity_number_and_changes_nothing(self):
+        cases = [
+            draft('A-1-01.2026', title='Alpha Sdn Bhd v Beta Bhd', summary='Mr Rajesh Kumar signed for the buyer.'),
+            draft('A-2-01.2026', summary='The custody of the child was in issue.'),
+            draft('A-3-01.2026', plain='NRIC 850101-14-5678 was used.'),
+            draft('A-4-01.2026'),
+        ]
+        before = copy.deepcopy(cases)
+        out = dict(self.audit.audit(cases))
+        self.assertTrue(any('outside the title' in n for n in out['A-1-01.2026']))
+        self.assertTrue(any('skip screen' in n for n in out['A-2-01.2026']))
+        self.assertTrue(any('identity number' in n for n in out['A-3-01.2026']))
+        self.assertNotIn('A-4-01.2026', out)
+        self.assertEqual(cases, before)
+
+    def test_a_withheld_case_is_reported_as_withheld(self):
+        out = dict(self.audit.audit([draft('A-5-01.2026', withheld='asked by the court')]))
+        self.assertTrue(out['A-5-01.2026'][0].startswith('withheld'))
 
 
 class Backfill(PublishBase):

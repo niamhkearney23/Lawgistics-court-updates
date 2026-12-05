@@ -204,6 +204,26 @@ test('a question and answer reviewed on their own (qaReviewedBy) go live, and sa
 test('the build refuses a judgment link that is not on kehakiman.gov.my', () => {
   failsWith([{ ...base, judgmentUrl: 'https://example.com/judgment.pdf' }], 'kehakiman.gov.my');
   failsWith([{ ...base, judgmentUrl: 'http://ejudgment.kehakiman.gov.my/x' }], 'kehakiman.gov.my');
+  failsWith([{ ...base, judgmentUrl: 'https://ejudgment.kehakiman.gov.my/x y' }], 'kehakiman.gov.my');
+  failsWith([{ ...base, judgmentUrl: 'https://user:pass@ejudgment.kehakiman.gov.my/x' }], 'kehakiman.gov.my');
+});
+
+test('the build refuses the other ways an identity number is written', () => {
+  for (const text of ['NRIC 850101 14 5678', 'Kad Pengenalan No. 850101-14-5678', 'his KP 850101145678', 'Passport No. is A12345678', 'pasport H 1234 5678']) {
+    failsWith([{ ...base, summary: text }], 'identity number');
+  }
+});
+
+test('a bench written "A and B" shows "Judges" and names no single judge', () => {
+  const c = { ...base, coram: 'Ahmad bin Ali J and Ong Chee Kwan J', reviewedBy: 'Niamh' };
+  const html = renderCasePage(c, [c]);
+  assert.ok(html.includes('<dt>Judges</dt>'));
+  assert.equal(ld(html)[1].about.author, undefined);
+});
+
+test('the pages do not claim that only the parties are named', () => {
+  const c = { ...base, reviewedBy: 'Niamh' };
+  assert.ok(!/only for the parties|name only the parties/i.test(renderCasePage(c, [c])));
 });
 
 test('a withheld case has no page and is in neither sitemap.xml nor llms.txt, nor anyone\'s related list', () => {

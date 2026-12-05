@@ -104,8 +104,14 @@ def find_pdfs(inbox):
     return found
 
 
-def read_json(path, default):
-    return du.load_json(path, default)
+def read_json(path, default, expect=None):
+    """A file that does not exist is the default. A file that is damaged, or the
+    wrong kind of JSON, stops the job (Refused) before any model call: carrying
+    on from an empty default would overwrite the real queue or ledger."""
+    try:
+        return du.load_json(path, default, expect)
+    except du.StateError as e:
+        raise Refused(str(e))
 
 
 def write_json(path, obj):
@@ -226,15 +232,26 @@ def check_scope(base_live_hash):
     return sorted(changed)
 
 
+def is_placeholder(d):
+    """A waiting entry that holds no draft yet (a scan flagged for OCR, or a failed
+    model call) and that nobody has reviewed: the only kind of entry this job
+    may replace."""
+    return bool((d.get('needsOcr') or d.get('apiError'))
+                and not (d.get('reviewedBy') or '').strip() and not (d.get('qaReviewedBy') or '').strip())
+
+
 def check_reviewers(before, after, added_suits):
-    """Nobody is named as a reviewer by this job."""
-    prior = dict((d['suit'], d) for d in before)
+    """Nobody is named as a reviewer by this job, and no existing reviewer is changed."""
+    key = lambda d: safety.slug(d['suit']) or d['suit']
+    prior = dict((key(d), d) for d in before)
+    added = set(safety.slug(x) or x for x in added_suits)
     for d in after:
-        old = prior.get(d['suit'])
+        old = prior.get(key(d))
+        mine = key(d) in added
         for k in ('reviewedBy', 'qaReviewedBy'):
-            if old is None and d['suit'] in added_suits and (d.get(k) or '').strip():
+            if mine and (d.get(k) or '').strip():
                 raise Refused('a draft the job added carries %s: %s' % (k, d['suit']))
-            if old is not None and (old.get(k) or '') != (d.get(k) or ''):
+            if old is not None and not mine and (old.get(k) or '') != (d.get(k) or ''):
                 raise Refused('%s changed on an existing draft: %s' % (k, d['suit']))
 
 
@@ -278,7 +295,11 @@ def main(argv=None):
                   % ', #'.join(str(n) for n in waiting))
             return 0
 
-    processed = read_json(PROCESSED, {})
+    # Every working file is read, and checked to be the right kind, before the
+    # first model call is paid for.
+    processed = read_json(PROCESSED, {}, dict)
+    before = read_json(PENDING, [], list)
+    read_json(SKIPPED, [], list)
     pdfs = find_pdfs(inbox)
     fresh, oversize = [], []
     for p in pdfs:
@@ -298,7 +319,6 @@ def main(argv=None):
     batch = fresh
 
     base_live_hash = sha256_text(LIVE)
-    before = read_json(PENDING, [])
     ej = du.load_extractor()
     live = du.published_suits()
     done = dict((d['suit'], d) for d in before)
@@ -323,6 +343,12 @@ def main(argv=None):
     if not (new or ocr or skipped):
         print('  Nothing to propose (%d already published or drafted, %d failed). No branch, no pull request.'
               % (len(res['live']) + len(res['reused']), failed))
+        if failed:
+            # A run that drafted nothing because the model calls failed must not
+            # look like a quiet day: fail the job so somebody is told.
+            print('::error::%d model call(s) failed and nothing could be drafted. Check ANTHROPIC_API_KEY, the account '
+                  'balance and the model name; the judgments will be tried again on the next run.' % failed)
+            return 1
         # Those that reached a final state are read again next time, which costs
         # no model call, because a pull request with nothing to review is noise.
         return 0
@@ -333,13 +359,25 @@ def main(argv=None):
     git('switch', '-c', branch)
     try:
         # pending.json: add the new drafts (and flagged scans); never change an existing one.
-        have = dict((d['suit'], d) for d in before)
+        # A waiting entry is keyed by the case-page address, so the same case
+        # written two ways is one entry. The one thing that is replaced is an
+        # unreviewed placeholder (a scan flagged for OCR, or a failed model call)
+        # when the case now has a real draft.
+        have = dict((safety.slug(d['suit']) or d['suit'], d) for d in before)
         after = list(before)
-        added = []
+        added, queued = [], set()
         for d in new + ocr:
-            if d['suit'] not in have:
+            k = safety.slug(d['suit']) or d['suit']
+            old = have.get(k)
+            if old is None:
                 after.append(d)
-                added.append(d['suit'])
+            elif d.get('summary') and is_placeholder(old):
+                after[[i for i, x in enumerate(after) if x is old][0]] = d
+            else:
+                continue                        # something is already waiting for this case: leave it alone
+            have[k] = d
+            added.append(d['suit'])
+            queued.add(k)
         write_json(PENDING, after)
 
         if skipped:
@@ -350,10 +388,12 @@ def main(argv=None):
             status, rec, why = final.get(os.path.basename(p), ('', None, ''))
             if not status:
                 continue                       # an API failure: try again next run
-            processed[h] = {'file': os.path.basename(p), 'suit': (rec or {}).get('suit', ''),
-                            'result': {'draft': 'drafted', 'ocr': 'needs OCR', 'skipped': 'left out',
-                                       'live': 'already live', 'reused': 'already drafted',
-                                       'unreadable': 'unreadable'}[status], 'on': today}
+            result = {'draft': 'drafted', 'ocr': 'needs OCR', 'skipped': 'left out',
+                      'live': 'already live', 'reused': 'already drafted',
+                      'unreadable': 'unreadable'}[status]
+            if status in ('draft', 'ocr') and (safety.slug((rec or {}).get('suit')) or (rec or {}).get('suit')) not in queued:
+                result = 'already drafted'      # an entry for this case was already waiting; this one was not queued
+            processed[h] = {'file': os.path.basename(p), 'suit': (rec or {}).get('suit', ''), 'result': result, 'on': today}
         write_json(PROCESSED, dict(sorted(processed.items())))
 
         with open(REVIEW, 'w', encoding='utf-8') as f:
@@ -401,8 +441,21 @@ def main(argv=None):
                 'are in `tools/drafts/REVIEW.md` on this branch. A lawyer approves with '
                 '`python3 tools/publish-updates.py --review`, then merges; merging is what publishes.'
                 % (len(added) - len(ocr), len(ocr), len(skipped)))
-        out = run_gh(['api', '-X', 'POST', 'repos/%s/pulls' % slug, '-f', 'title=%s' % title,
-                      '-f', 'head=%s' % branch, '-f', 'base=%s' % base, '-f', 'body=%s' % body, '--jq', '.html_url'])
+        try:
+            out = run_gh(['api', '-X', 'POST', 'repos/%s/pulls' % slug, '-f', 'title=%s' % title,
+                          '-f', 'head=%s' % branch, '-f', 'base=%s' % base, '-f', 'body=%s' % body, '--jq', '.html_url'])
+        except BaseException as e:
+            # The branch is on the remote with no pull request, and the same
+            # judgments would be drafted again next run. Take the branch back
+            # down so a re-run starts clean (git refuses a second push of the
+            # same branch name), and say what usually causes this.
+            removed = git('push', remote, '--delete', 'refs/heads/%s' % branch, check=False, capture=True)
+            git('switch', base, check=False)
+            git('branch', '-D', branch, check=False)
+            raise Refused('the branch was pushed but the pull request could not be opened (%s). The pushed branch was deleted, '
+                          'so nothing is left half done. If the message says the token cannot create pull requests, tick '
+                          '"Allow GitHub Actions to create and approve pull requests" in Settings, Actions, General, '
+                          'Workflow permissions, then run the job again.' % str(e).strip()[:300])
         print('  Opened pull request: %s' % out.strip())
     git('switch', base)
     return 0
@@ -411,6 +464,6 @@ def main(argv=None):
 if __name__ == '__main__':
     try:
         sys.exit(main())
-    except Refused as e:
+    except (Refused, du.StateError) as e:
         print('  STOPPED: %s' % e, file=sys.stderr)
         sys.exit(1)

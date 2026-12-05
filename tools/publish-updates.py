@@ -107,12 +107,12 @@ def show(d):
     print('  %s%s' % (d['suit'], '   (question and answer for a case already live)' if kind_of(d) == 'qa-backfill' else ''))
     print('=' * 68)
     for k in ('title', 'court', 'coram', 'dateRaw', 'category'):
-        print('  %-9s %s' % (k + ':', d.get(k) or '(empty)'))
+        print('  %-9s %s' % (k + ':', str(d.get(k) or '(empty)')))
     if kind_of(d) != 'qa-backfill':
         for k in ('outcome', 'keyPoint', 'plain', 'summary'):
-            print('\n  %s:\n    %s' % (k.upper(), (d.get(k) or '(empty)').replace('\n', '\n    ')))
+            print('\n  %s:\n    %s' % (k.upper(), str(d.get(k) or '(empty)').replace('\n', '\n    ')))
     for k in ('question', 'answer'):
-        print('\n  %s:\n    %s' % (k.upper(), (d.get(k) or '(empty)').replace('\n', '\n    ')))
+        print('\n  %s:\n    %s' % (k.upper(), str(d.get(k) or '(empty)').replace('\n', '\n    ')))
     if d.get('qaSource'):
         print('\n  The question and answer were drafted from: %s.' % d['qaSource'])
         for q in d.get('qaBasis') or []:
@@ -157,9 +157,9 @@ def approve(drafts, suits, who):
     who = (who or '').strip()
     if not who:
         sys.exit('  --approve needs --by "Your name": the reviewer is recorded on the page.')
-    by_suit = dict((d['suit'], d) for d in drafts)
+    by_suit = dict((safety.slug(d['suit']), d) for d in drafts)
     for s in suits:
-        d = by_suit.get(s)
+        d = by_suit.get(safety.slug(s))
         if not d:
             print('  %s: not in the queue' % s)
             continue
@@ -178,7 +178,10 @@ def merge(live, drafts):
     a question and answer, [(suit, why)] refused, and the suits to take out of
     the queue (merged, or can never merge).
     """
-    by_suit = dict((c.get('suit'), c) for c in live['cases'])
+    # Keyed by the case-page address, not the raw case number: "WA-25-179-06/2023"
+    # and "WA-25-179-06.2023" are one case and one page. (A "(1)" suffix makes a
+    # different case, as it does in the build.)
+    by_suit = dict((safety.slug(c.get('suit')), c) for c in live['cases'] if safety.slug(c.get('suit')))
     added, qa_added, refused, finished = [], [], [], []
     for d in drafts:
         if not d.get('reviewedBy') or d.get('needsOcr'):
@@ -187,7 +190,11 @@ def merge(live, drafts):
         if why:
             refused.append((d['suit'], '; '.join(why)))
             continue
-        existing = by_suit.get(d['suit'])
+        address = safety.slug(d.get('suit'))
+        if not address:
+            refused.append((d.get('suit', ''), 'the case number gives no page address'))
+            continue
+        existing = by_suit.get(address)
         if kind_of(d) == 'qa-backfill':
             if existing is None:
                 refused.append((d['suit'], 'no case with this number is live'))
@@ -210,7 +217,7 @@ def merge(live, drafts):
                 rec[k] = d[k]
         rec['reviewedBy'] = d['reviewedBy']
         live['cases'].append(rec)
-        by_suit[d['suit']] = rec
+        by_suit[address] = rec
         added.append(d['suit'])
         finished.append(d['suit'])
     live['cases'].sort(key=lambda c: c.get('date') or '', reverse=True)

@@ -107,7 +107,8 @@ def find_parties(head):
             nm = clean(lines[j])
         nm = re.sub(r'[\[(]\s*(No\.?\s*)?(K/P|Syarikat|NRIC)[^\])]*[\])]', '', nm, flags=re.I)
         nm = clean(nm)
-        if len(nm) > 2 and not re.fullmatch(r'(?i)(ANTARA|DAN|AND|BETWEEN)', nm):
+        # A party may be known only by initials ("AB", "A.B."): keep short names that are initials.
+        if (len(nm) > 2 or re.fullmatch(r'(?:[A-Z]\.?\s?){1,4}', nm)) and not re.fullmatch(r'(?i)(ANTARA|DAN|AND|BETWEEN)', nm):
             if nm.lower() not in (x.lower() for x in names):
                 names.append(nm)
     return names

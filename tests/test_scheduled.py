@@ -44,6 +44,9 @@ log = os.environ['FAKE_GH_LOG']
 with open(log, 'a') as f:
     f.write(json.dumps(sys.argv[1:]) + '\\n')
 args = sys.argv[1:]
+if 'POST' in args and os.environ.get('FAKE_GH_FAIL'):
+    sys.stderr.write('Resource not accessible by integration')
+    sys.exit(1)
 if 'POST' in args:
     print('https://github.com/owner/site/pull/42')
 else:
@@ -192,6 +195,44 @@ class Scheduled(unittest.TestCase):
         self.assertIn('Nothing here is live', review)
         self.assertIn('WA-22NCvC-100-01.2026', review)
         self.assertIn('publish-updates.py --review', review)
+
+    def test_a_pull_request_that_cannot_be_opened_leaves_no_branch_behind(self):
+        r = self.job('--push', '--open-pr', FAKE_GH_FAIL='1')
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        self.assertIn('Allow GitHub Actions to create and approve pull requests', r.stderr)
+        self.assertEqual(self.branches(), [])                       # the pushed branch was taken down again
+        self.assertEqual(sh('git', '-C', self.work, 'branch', '--list', 'drafts/*').stdout.strip(), '')
+        self.assertEqual(sh('git', '-C', self.work, 'rev-parse', '--abbrev-ref', 'HEAD').stdout.strip(), 'main')
+        # So the same judgments can be drafted again once the setting is fixed.
+        again = self.job('--push', '--open-pr')
+        self.assertEqual(again.returncode, 0, again.stdout + again.stderr)
+        self.assertEqual(len(self.branches()), 1)
+
+    def test_a_damaged_queue_stops_the_job_before_any_model_call(self):
+        os.makedirs(os.path.join(self.work, 'tools', 'drafts'))
+        pending = os.path.join(self.work, 'tools', 'drafts', 'pending.json')
+        with open(pending, 'w') as f:
+            f.write('[{"suit": "A-1-01.2026",}]')
+        sh('git', '-C', self.work, 'add', '-A')
+        sh('git', '-C', self.work, 'commit', '-q', '-m', 'damaged queue')
+        before = self.file_hash(pending)
+        r = self.job('--push', '--open-pr')
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        self.assertIn('pending.json', r.stderr)
+        self.assertEqual(self.file_hash(pending), before)
+        self.assertEqual(self.branches(), [])
+        self.assertEqual([c for c in self.gh_calls() if 'POST' in c], [])
+
+    def test_a_ledger_of_the_wrong_kind_stops_the_job(self):
+        os.makedirs(os.path.join(self.work, 'tools', 'drafts'))
+        with open(os.path.join(self.work, 'tools', 'drafts', 'processed.json'), 'w') as f:
+            f.write('[]')
+        sh('git', '-C', self.work, 'add', '-A')
+        sh('git', '-C', self.work, 'commit', '-q', '-m', 'wrong ledger')
+        r = self.job('--push')
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        self.assertIn('processed.json', r.stderr)
+        self.assertEqual(self.branches(), [])
 
     def test_without_push_nothing_leaves_the_machine(self):
         r = self.job()
@@ -356,6 +397,61 @@ class Guards(unittest.TestCase):
         after = [{'suit': 'OLD-1', 'summary': 'x', 'reviewedBy': ''}]
         with self.assertRaises(self.sched.Refused):
             self.sched.check_reviewers(before, after, set())
+
+    def commit_queue(self, entries):
+        queue = os.path.join(self.work, 'tools', 'drafts')
+        os.makedirs(queue, exist_ok=True)
+        with open(os.path.join(queue, 'pending.json'), 'w') as f:
+            json.dump(entries, f)
+        sh('git', '-C', self.work, 'add', '-A')
+        sh('git', '-C', self.work, 'commit', '-q', '-m', 'queue')
+        self.head = sh('git', '-C', self.work, 'rev-parse', 'HEAD').stdout.strip()
+
+    def pending_on_branch(self):
+        sh('git', '-C', self.work, 'switch', '-q', 'main')
+        branch = sh('git', '-C', self.work, 'branch', '--list', 'drafts/*').stdout.strip().lstrip('* ')
+        return json.loads(sh('git', '-C', self.work, 'show', '%s:tools/drafts/pending.json' % branch).stdout)
+
+    def test_a_failed_placeholder_is_replaced_by_the_real_draft_and_not_forgotten(self):
+        # An earlier run could not reach the model and queued a placeholder. The
+        # PDF is new to this run (not in processed.json), so it is drafted properly.
+        self.commit_queue([{'suit': 'WA-22NCvC-100-01.2026', 'title': 'Alpha v Beta', 'apiError': 'timeout', 'reviewedBy': ''}])
+        self.assertEqual(self.run_job(), 0)
+        queue = self.pending_on_branch()
+        mine = [d for d in queue if self.sched.safety.slug(d['suit']) == self.sched.safety.slug('WA-22NCvC-100-01.2026')]
+        self.assertEqual(len(mine), 1)
+        self.assertTrue(mine[0].get('summary'))
+        self.assertNotIn('apiError', mine[0])
+        self.assertEqual(mine[0].get('reviewedBy', ''), '')
+        processed = json.loads(sh('git', '-C', self.work, 'show', '%s:tools/drafts/processed.json'
+                                  % sh('git', '-C', self.work, 'branch', '--list', 'drafts/*').stdout.strip().lstrip('* ')).stdout)
+        results = dict((v['suit'], v['result']) for v in processed.values())
+        self.assertEqual(results['WA-22NCvC-100-01.2026'], 'drafted')
+
+    def test_a_reviewed_entry_is_never_replaced_and_the_pdf_is_not_recorded_as_drafted(self):
+        keep = {'suit': 'WA-22NCvC-100-01.2026', 'title': 'Alpha v Beta', 'apiError': 'old', 'reviewedBy': 'Niamh'}
+        self.commit_queue([keep])
+        self.assertEqual(self.run_job(), 0)
+        queue = self.pending_on_branch()
+        self.assertEqual([d for d in queue if d['suit'] == keep['suit']], [keep])
+        branch = sh('git', '-C', self.work, 'branch', '--list', 'drafts/*').stdout.strip().lstrip('* ')
+        processed = json.loads(sh('git', '-C', self.work, 'show', '%s:tools/drafts/processed.json' % branch).stdout)
+        results = dict((v['suit'], v['result']) for v in processed.values())
+        self.assertEqual(results['WA-22NCvC-100-01.2026'], 'already drafted')
+
+    def test_when_every_model_call_fails_the_job_fails_loudly_and_opens_nothing(self):
+        self.sched.du.stub_model = lambda text, rec: {'_error': 'boom'}
+        import io, contextlib
+        only = os.path.join(self.tmp, 'only-civil')
+        os.makedirs(only)
+        civil = pdf_fixtures.make_folder(os.path.join(self.tmp, 'all'))['civil']
+        shutil.copy(civil, only)
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            code = self.sched.main(['--inbox', only, '--stub-model'])
+        self.assertEqual(code, 1)
+        self.assertIn('::error::', out.getvalue())
+        self.assert_untouched()
 
     def test_existing_drafts_in_the_queue_are_left_exactly_as_they_were(self):
         queue = os.path.join(self.work, 'tools', 'drafts')

@@ -20,6 +20,7 @@ What these checks are, and are not:
 import json
 import os
 import re
+import unicodedata
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
@@ -37,6 +38,21 @@ SCREEN = dict((cat, [(e['id'], _compile(e)) for e in entries])
 
 
 # ---------------------------------------------------------------- identity --
+
+def slug(suit):
+    """The case-page address of a case number. The SAME rule as slug() in
+    assets/js/case-lib.js, so "WA-25-179-06.2023" and "WA-25-179-06/2023" are one
+    case here exactly as they are one page there. Use it to decide whether a
+    judgment is already live or already queued; never compare raw case numbers."""
+    s = unicodedata.normalize('NFKD', str(suit or ''))
+    s = re.sub('[\u0300-\u036f]', '', s).lower()
+    return re.sub(r'[^a-z0-9]+', '-', s).strip('-')
+
+
+def slugs(suits):
+    """The set of addresses for some case numbers (an empty address is dropped)."""
+    return set(x for x in (slug(s) for s in suits) if x)
+
 
 def identity_hits(text):
     """[(pattern id, matched text)] for anything that looks like an identity number."""

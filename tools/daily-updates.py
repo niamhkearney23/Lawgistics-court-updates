@@ -194,7 +194,10 @@ def summarise(text, suit, key):
                 raise ValueError('reply hit the token limit before finishing')
             raw = blocks[0]['text'].strip()
             raw = re.sub(r'^```(?:json)?|```$', '', raw, flags=re.M).strip()
-            return json.loads(raw), trimmed
+            parsed = json.loads(raw)
+            if not isinstance(parsed, dict):
+                raise ValueError('the reply was JSON but not an object with the fields asked for')
+            return parsed, trimmed
         except Exception as e:
             if attempt == 2:
                 return {'_error': str(e)}, trimmed
@@ -245,13 +248,14 @@ def process(path, ej, live, done, key, dry=False, stub=False):
 
     if rec['category'] in SKIP_CATEGORIES:
         return 'skipped', rec, 'criminal'
-    if rec['suit'] in live:
+    here = safety.slug(rec['suit'])
+    if here and here in safety.slugs(live):
         return 'live', rec, ''
 
     # Already drafted successfully? Do not send it again. Re-running used to
     # spend the API on every judgment and then discard the result, because the
     # merge only adds suits it has not seen.
-    prior = done.get(rec['suit'])
+    prior = next((v for k, v in done.items() if here and safety.slug(k) == here), None)
     if prior and prior.get('summary') and not prior.get('apiError'):
         return 'reused', rec, ''
 
@@ -287,8 +291,14 @@ def process(path, ej, live, done, key, dry=False, stub=False):
         return 'skipped', rec, 'the model reported: ' + excluded
 
     for k in DRAFT_KEYS:
-        if got.get(k):
-            rec[k] = got[k]
+        v = got.get(k)
+        if isinstance(v, str):
+            if v.strip():
+                rec[k] = v
+        elif v not in (None, '', [], {}):
+            # A list or number where text was asked for: leave the field empty
+            # and say so, rather than store something the site cannot show.
+            rec.setdefault('problems', []).append('The model gave something other than text for %s, so it was left empty.' % k)
     rec['draftedBy'] = 'stub (test only)' if stub else MODEL
     rec['draftedOn'] = datetime.date.today().isoformat()
     if trimmed:
@@ -339,14 +349,27 @@ def run(paths, ej, live, done, key, dry=False, stub=False, log=print, max_calls=
     return out
 
 
-def load_json(path, default):
-    if os.path.exists(path):
-        try:
-            with open(path, encoding='utf-8') as f:
-                return json.load(f)
-        except Exception:
-            return default
-    return default
+class StateError(Exception):
+    """A working file is damaged. Nothing is written until a person has looked."""
+
+
+def load_json(path, default, expect=None):
+    """Read a working file. A file that does not exist gives `default`. A file
+    that exists but is not valid JSON, or is not the shape the caller needs
+    (`expect`, e.g. list or dict), raises StateError: carrying on from `default`
+    would overwrite the real queue or ledger with an empty one."""
+    if not os.path.exists(path):
+        return default
+    name = os.path.relpath(path, ROOT) if path.startswith(ROOT) else path
+    try:
+        with open(path, encoding='utf-8') as f:
+            obj = json.load(f)
+    except (OSError, ValueError) as e:
+        raise StateError('%s cannot be read as JSON (%s). Nothing was changed. Fix or restore the file first.' % (name, e))
+    if expect is not None and not isinstance(obj, expect):
+        raise StateError('%s is not the expected kind of JSON (wanted a %s, found a %s). Nothing was changed.'
+                         % (name, expect.__name__, type(obj).__name__))
+    return obj
 
 
 def dump_json(path, obj):
@@ -360,7 +383,7 @@ def record_skips(skipped, log_path=None):
     can still handle them by hand. It holds the case number and the reason
     category, never any text from the judgment."""
     log_path = log_path or os.path.join(DRAFTS, 'skipped.json')
-    ledger = load_json(log_path, [])
+    ledger = load_json(log_path, [], list)
     seen = set((e.get('suit'), e.get('reason')) for e in ledger)
     today = datetime.date.today().isoformat()
     for rec, why in skipped:
@@ -387,7 +410,10 @@ def main():
     # Drafts already in the queue, so a re-run repairs the failures and leaves
     # the rest alone.
     dest = os.path.join(DRAFTS, 'pending.json')
-    existing = load_json(dest, [])
+    try:
+        existing = load_json(dest, [], list)
+    except StateError as e:
+        sys.exit('  ' + str(e))
     done = dict((d['suit'], d) for d in existing)
 
     pdfs = sorted(f for f in os.listdir(folder) if f.lower().endswith('.pdf'))
@@ -403,9 +429,11 @@ def main():
               % (len(drafts), len(res['live']), len(res['skipped'])))
         return
 
-    by_suit = dict((d['suit'], d) for d in existing)
-    by_suit.update(dict((d['suit'], d) for d in drafts))   # re-runs repair
-    existing = list(by_suit.values())
+    # Keyed by the case-page address, so the same case written two ways ("/" and
+    # "." in the number) is one queue entry that a re-run repairs, not two.
+    by_key = dict((safety.slug(d['suit']) or d['suit'], d) for d in existing)
+    by_key.update(dict((safety.slug(d['suit']) or d['suit'], d) for d in drafts))   # re-runs repair
+    existing = list(by_key.values())
     dump_json(dest, existing)
     if res['skipped']:
         record_skips(res['skipped'])
