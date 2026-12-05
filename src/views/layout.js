@@ -18,9 +18,13 @@ export const NEWSLETTER_NAME = 'The Lawgistics Brief';
 export const SITE_DESCRIPTION =
   'Malaysian court decisions explained simply for employees, tenants, homebuyers, consumers, families and small business owners, with The Court Edit for lawyers. Not legal advice.';
 
-/** The wordmark: the name in Libre Caslon Display, a black square, and the country in tracked capitals. */
+/**
+ * The wordmark: the name in Libre Caslon Display, a black square, and the country in tracked capitals.
+ * The space before the country is not drawn (the wordmark is a flex row). It makes the text read "Lawgistics Malaysia",
+ * so the link's visible words match its name for people who use voice control.
+ */
 export function wordmark({ small = false, tag = 'a' } = {}) {
-  const inner = html`<span class="wordmark__name">Lawgistics</span><span class="wordmark__sq" aria-hidden="true"></span><span class="wordmark__country">Malaysia</span>`;
+  const inner = html`<span class="wordmark__name">Lawgistics</span><span class="wordmark__sq" aria-hidden="true"></span> <span class="wordmark__country">Malaysia</span>`;
   return tag === 'a' ? html`<a class="wordmark${small ? ' wordmark--sm' : ''}" href="/" aria-label="Lawgistics Malaysia, front page">${inner}</a>` : html`<span class="wordmark${small ? ' wordmark--sm' : ''}">${inner}</span>`;
 }
 
