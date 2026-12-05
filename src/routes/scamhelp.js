@@ -93,8 +93,8 @@ export function registerScamHelp(router) {
       return png ? { status: 200, headers: { 'Content-Type': 'image/png', ...FRESH }, body: png } : null;
     });
 
-    // A short address that is easy to say aloud.
-    router.get(p.shortPath, () => (visible(lang) ? { redirect: p.path, status: scamHelp.status(lang).live ? 301 : 302, headers: FRESH } : null));
+    // A short address that is easy to say aloud. A link's tag is carried along, so a partner can be given the short address.
+    router.get(p.shortPath, (ctx) => (visible(lang) ? { redirect: p.path + ctx.url.search, status: scamHelp.status(lang).live ? 301 : 302, headers: FRESH } : null));
   }
 
   // Counts for the page. The body carries an action and a language, and nothing about the reader.

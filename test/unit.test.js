@@ -345,6 +345,34 @@ test('the privacy text gives the time a reader\'s address can stay in memory, an
   assert.equal(long.size(), 0);
 });
 
+test('the limiter forgets a reader on its own timer, within 15 minutes of their last request', (t) => {
+  // The promise is made to a reader who may never come back, so it cannot rest on anyone asking about their address
+  // again. Here nothing is asked and nothing is swept by hand. Only the clock moves.
+  const MIN = 60000;
+  t.mock.timers.enable({ apis: ['setInterval', 'Date'], now: 1_000_000_000_000 });
+  const limiter = createLimiter();
+  t.mock.timers.tick(1); // the worst moment to arrive: just after a sweep
+  assert.equal(limiter.allow('scam-call:203.0.113.9', 20, 10 * MIN), true);
+  assert.equal(limiter.allow('signup:203.0.113.9', 5, 24 * 60 * MIN), true, 'a caller that asks for a day is given ten minutes');
+  assert.equal(limiter.size(), 2);
+  // (The test clock jumps to the end of a step before it runs what fell due, so each sweep is stepped to on its own.)
+  t.mock.timers.tick(5 * MIN - 1); // the sweep at five minutes
+  t.mock.timers.tick(5 * MIN); // the sweep at ten: the requests are a millisecond short of ten minutes old
+  assert.equal(limiter.size(), 2, 'the ten-minute sweep comes a millisecond too soon to drop it');
+  t.mock.timers.tick(5 * MIN - 1);
+  assert.equal(limiter.size(), 2, 'one millisecond short of the next sweep it is still held');
+  t.mock.timers.tick(1);
+  assert.equal(limiter.size(), 0, 'at the 15-minute sweep it is gone, with nobody asking');
+
+  // A request that is refused is not remembered, so being refused does not keep a reader's address any longer.
+  const busy = createLimiter();
+  assert.equal(busy.allow('scam-yes:203.0.113.9', 1, 10 * MIN), true);
+  t.mock.timers.tick(9 * MIN);
+  assert.equal(busy.allow('scam-yes:203.0.113.9', 1, 10 * MIN), false);
+  t.mock.timers.tick(1 * MIN);
+  assert.equal(busy.size(), 0, 'gone ten minutes after the request that was let through');
+});
+
 test('the scam help page links only to web addresses and site paths, and its numbers are plain digits', () => {
   for (const lang of scam.LANGS) {
     const page = scam.PAGES[lang];

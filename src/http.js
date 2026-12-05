@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
-import { config } from './config.js';
+import { config, nameOf } from './config.js';
 import { Safe } from './html.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -123,11 +123,13 @@ export function createLimiter() {
     if (buckets.size > 5000) sweep(t);
     return ok;
   }
+  // This timer is what keeps the promise for a reader who never comes back: nothing else would look at their key again.
+  // It belongs to the limiter, so that no limiter exists without it. It does not keep the server running.
+  setInterval(() => sweep(), LIMIT_SWEEP).unref();
   return { allow, sweep, size: () => buckets.size };
 }
 
 const limiter = createLimiter();
-setInterval(() => limiter.sweep(), LIMIT_SWEEP).unref();
 
 export function rateLimit(key, max, windowMs) {
   if (config.isTest) return true;
@@ -138,14 +140,13 @@ export function rateLimit(key, max, windowMs) {
  * Whether a request was made to the scam first aid address, when that page has an address of its own
  * (SCAM_HELP_URL). The Host header alone decides: it is the address the reader's browser asked for.
  * X-Forwarded-Host is never read, because a reader's own software can set it to anything. A proxy in front of the
- * app must therefore pass the Host header through unchanged.
+ * app must therefore pass the name in the Host header through unchanged.
+ *
+ * It is the name that decides, on whatever port the request arrived. The scam first aid name never shows the
+ * publication or the workspace, even if the server can be reached on a second port or a proxy adds one to the header.
  */
-const usualPort = config.scamHelpUrl.startsWith('https:') ? ':443' : ':80';
 export function atHelpAddress(req) {
-  if (!config.scamHelpUrl) return false;
-  let host = String(req.headers.host || '').toLowerCase();
-  if (host.endsWith(usualPort)) host = host.slice(0, -usualPort.length);
-  return host.replace(/\.$/, '') === config.scamHelpHost;
+  return Boolean(config.scamHelpUrl) && nameOf(req.headers.host) === config.scamHelpName;
 }
 
 /**
@@ -162,8 +163,8 @@ export function sameOrigin(req) {
   }
   try {
     if (new URL(origin).host === String(req.headers.host || '').toLowerCase()) return true;
-    // Behind a proxy that rewrites the Host header, the publication's public address is still its own.
-    return origin === config.siteUrl && !atHelpAddress(req);
+    // Behind a proxy that changes the Host header (adds a port to it, say), each site's public address is still its own.
+    return origin === (atHelpAddress(req) ? config.scamHelpUrl : config.siteUrl);
   } catch {
     return false;
   }

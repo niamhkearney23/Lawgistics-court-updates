@@ -58,8 +58,8 @@ Data lives in `DATA_DIR` (default `./data`): one SQLite database and an `uploads
 By default the scam first aid page is part of this site, at `/scam-help`. It can instead have its own address, for example `https://help.example.my`. It is still this one application and this one database. There is no second deployment.
 
 1. Point the name at this application, with HTTPS.
-2. Set `SCAM_HELP_URL=https://help.example.my` and restart. The server refuses to start if the address is not `https://` in production, has anything after the host, or is the same as `SITE_URL`.
-3. Make sure the proxy in front of the app passes the `Host` header through unchanged. The app tells the two addresses apart by that header and nothing else. It never reads `X-Forwarded-Host`, which a reader's own software can set. Sign in and read the dashboard's launch list: it says if the header is being changed.
+2. Set `SCAM_HELP_URL=https://help.example.my` and restart. The server refuses to start if the address is not `https://` in production, has anything after the host, or is on the same name as `SITE_URL`. The same name on another port is refused too: a browser sends a name's cookies to every port of it, so the workspace's sign-in cookie would reach the page that tells readers it has none.
+3. Make sure the proxy in front of the app passes the name in the `Host` header through unchanged. The app tells the two addresses apart by the name in that header and nothing else. It never reads `X-Forwarded-Host`, which a reader's own software can set. A port added to the name does no harm: the help name shows these pages only, on whatever port a request arrives. Sign in and read the dashboard's launch list: it says if the name is being changed.
 
 Do this before the first sign-off if you can. Nothing is public then, so nothing can break while the name and the setting are out of step.
 

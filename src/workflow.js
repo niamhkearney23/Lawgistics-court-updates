@@ -1,4 +1,5 @@
 import { STAGES, SOURCE_TYPES, DECISION_SOURCE_TYPES, RECORD_TYPES, lookup } from './constants.js';
+import { nameOf } from './config.js';
 
 /** Allowed moves. Every forward move is a single step; nothing skips a check. */
 const FORWARD = lookup({
@@ -246,12 +247,12 @@ export function proxyCheck(seen, set) {
 
 /**
  * The scam first aid pages can have an address of their own. The app tells that address from the publication's by
- * the Host header of each request. `seen` is the Host of the request that opened the workspace. If it is not the
- * publication's own host, a proxy in front of the app is probably rewriting it, and then the scam first aid
- * address would show the publication instead of the page.
+ * the name in the Host header of each request. `seen` is the Host of the request that opened the workspace. If its
+ * name is not the publication's own, a proxy in front of the app is probably rewriting it, and then the scam first
+ * aid address would show the publication instead of the page. A port added to the name does no harm: the name decides.
  */
 export function hostCheck(seen, siteHost, helpHost) {
   const label = `Scam first aid has its own address (${helpHost}), and the server can tell it from the publication's`;
-  if (String(seen || '').toLowerCase() === siteHost) return { ok: true, label, how: '' };
+  if (nameOf(seen) === nameOf(siteHost)) return { ok: true, label, how: '' };
   return { ok: false, label, how: `The server was asked for "${seen || 'no host'}" when you opened this page, not ${siteHost}. If ${siteHost} is the address you typed, the proxy in front of the app is changing the Host header, and ${helpHost} will show the publication instead of the scam first aid page. Set the proxy to pass the Host header through unchanged, then open ${helpHost} and check that it shows the scam first aid page and nothing else.` };
 }

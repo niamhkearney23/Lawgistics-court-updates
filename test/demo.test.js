@@ -50,7 +50,7 @@ test('preview mode: an unsigned scam help page is shown as a draft, and is kept 
     assert.match(page.text, /<strong>Preview\.<\/strong> Sample content awaiting editorial review\. Nothing here has been published\./);
     // Search engines are told not to list it, and it carries no record of a review for them to read.
     assert.match(page.text, /<meta name="robots" content="noindex, nofollow">/);
-    assert.doesNotMatch(page.text, /application\/ld\+json|rel="alternate" hreflang/);
+    assert.doesNotMatch(page.text, /application\/ld\+json|rel="alternate" hreflang|og:locale:alternate/);
     assert.equal(page.headers.get('cache-control'), 'no-cache');
     // The question is shown as it will look, and cannot be answered.
     assert.equal((page.text.match(/<button class="btn" type="submit" name="a" value="(yes|no)" disabled>/g) || []).length, 2, `${lang}: both buttons are off`);
@@ -66,7 +66,7 @@ test('preview mode: an unsigned scam help page is shown as a draft, and is kept 
     assert.doesNotMatch(about.text, /Checked by|Disemak oleh/);
     assert.match(about.text, /<strong>Preview\.<\/strong> Sample content awaiting editorial review\. Nothing here has been published\./);
     assert.match(about.text, /<meta name="robots" content="noindex, nofollow">/);
-    assert.doesNotMatch(about.text, /application\/ld\+json|rel="alternate" hreflang/);
+    assert.doesNotMatch(about.text, /application\/ld\+json|rel="alternate" hreflang|og:locale:alternate/);
     assert.equal(about.headers.get('cache-control'), 'no-cache');
     assert.equal(about.headers.get('set-cookie'), null);
     // The short address goes to the draft for now. It must not be remembered as permanent.

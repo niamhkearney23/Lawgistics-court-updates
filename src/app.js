@@ -46,10 +46,15 @@ export function createApp() {
       });
 
   async function handle(req, res) {
-    const url = new URL(req.url, 'http://local');
-    const pathname = url.pathname;
     const help = atHelpAddress(req);
     const pages = pagesFor(help);
+    let url;
+    try {
+      url = new URL(req.url, 'http://local');
+    } catch {
+      return send(res, 404, pages.notFound()); // an address that cannot be read, such as "//", holds no page
+    }
+    const pathname = url.pathname;
 
     if (req.method === 'GET' || req.method === 'HEAD') {
       if (pathname.startsWith('/assets/')) {

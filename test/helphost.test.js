@@ -92,6 +92,8 @@ test('the setting is read as an address and nothing more', () => {
   assert.equal(config.scamHelpUrl, 'http://help.site.test');
   assert.equal(config.scamHelpHost, HELP);
   assert.equal(config.siteHost, SITE);
+  // The name is what tells the two sites apart, so each is read as a name too.
+  assert.deepEqual([config.scamHelpName, config.siteName], [HELP, SITE]);
   assert.equal(scam.origin(), 'http://help.site.test');
   assert.equal(scam.linkTo('/scam-help'), 'http://help.site.test/scam-help');
 });
@@ -133,6 +135,7 @@ test('once signed off, the help address shows the page with nothing of the publi
   const short = await help('/scam');
   assert.equal(short.status, 301);
   assert.equal(short.location, '/scam-help');
+  assert.equal((await help('/scam?utm_source=legal-aid-kl')).location, '/scam-help?utm_source=legal-aid-kl', 'the short address can be given to a partner too');
 
   const page = await help('/scam-help');
   assert.equal(page.status, 200);
@@ -225,12 +228,15 @@ test('nothing else of the publication can be opened at the help address', async 
     assert.doesNotMatch(here.text, /Front page|Search the case library|feed\.xml/, p);
   }
   // Signing in is not possible there, and neither is any of the publication's forms.
-  for (const [p, form] of [['/admin/login', { email: 'editor@site.test', password: 'a-long-test-password' }], ['/newsletter', { email: 'reader@example.test' }], ['/legal-help', { name: 'x' }]]) {
+  const forms = [['/admin/login', { email: 'editor@site.test', password: 'a-long-test-password' }], ['/newsletter/subscribe', { email: 'reader@example.test', consent: '1' }], ['/legal-help', { name: 'x' }], ['/workshops/interest', { email: 'reader@example.test' }]];
+  for (const [p, form] of forms) {
     const res = await help(p, { method: 'POST', form });
     assert.equal(res.status, 404, p);
     assert.equal(res.headers['set-cookie'], undefined, p);
   }
   assert.equal(q.get('SELECT COUNT(*) AS n FROM subscribers').n, 0);
+  // Those are the addresses the publication's own forms post to: there, each one answers.
+  for (const [p] of forms) assert.notEqual((await site(p, { method: 'POST', form: {} })).status, 404, p);
   // A wrong method gets the same plain treatment.
   const wrong = await help('/scam-help', { method: 'POST', form: { a: 'yes' } });
   assert.equal(wrong.status, 405);
@@ -241,12 +247,45 @@ test('nothing else of the publication can be opened at the help address', async 
 test('the two addresses are told apart by the Host header alone', async () => {
   // However the help address is spelt, it is the help address.
   for (const host of ['HELP.site.test', 'help.site.test:80', 'help.site.test.']) assert.equal((await ask(host, '/about')).status, 404, host);
+  // The name decides, on whatever port the request arrived. If the server can be reached on a second port, or a
+  // proxy adds one to the header, the help name still holds these pages only: never the publication, and never the
+  // workspace's sign-in.
+  for (const host of ['help.site.test:8080', 'help.site.test:443', 'help.site.test:3000', 'HELP.SITE.TEST.:8080', 'help.site.test:']) {
+    const signIn = await ask(host, '/admin/login');
+    assert.equal(signIn.status, 404, host);
+    assert.match(signIn.text, /There is no page at this address\./, host);
+    assert.doesNotMatch(signIn.text, /type="password"|name="_csrf"/, host);
+    assert.equal(signIn.headers['set-cookie'], undefined, host);
+    for (const p of ['/about', '/admin', scamStory, `/media/${UPLOAD}`, '/feed.xml']) assert.equal((await ask(host, p)).status, 404, `${host}${p}`);
+    const page = await ask(host, '/scam-help');
+    assert.equal(page.status, 200, host);
+    assert.match(page.text, /<link rel="canonical" href="http:\/\/help\.site\.test\/scam-help">/, host);
+    assert.equal(page.headers['set-cookie'], undefined, host);
+    assert.equal((await ask(host, '/admin/login', { method: 'POST', form: { email: 'editor@site.test', password: 'a-long-test-password' } })).status, 404, host);
+  }
   // A header that a reader's own software can add does not choose the site.
   assert.equal((await ask(SITE, '/about', { headers: { 'x-forwarded-host': HELP } })).status, 200);
   assert.match((await ask(HELP, '/scam-help', { headers: { 'x-forwarded-host': SITE } })).text, /<link rel="canonical" href="http:\/\/help\.site\.test\/scam-help">/);
-  // Any other name the server is reached by is the publication, as it always was.
-  assert.equal((await ask('127.0.0.1', '/about')).status, 200);
-  assert.equal((await ask('other.site.test', '/about')).status, 200);
+  // Any other name the server is reached by is the publication, as it always was. That includes a name that only
+  // starts or ends like the help address's, and the publication's own name on another port.
+  for (const host of ['127.0.0.1', 'other.site.test', 'xhelp.site.test', 'help.site.test.evil.test', 'help.site.test..', 'site.test:8080', '']) {
+    assert.equal((await ask(host, '/about')).status, 200, host);
+    assert.equal((await ask(host, '/scam-help')).location, 'http://help.site.test/scam-help', host);
+  }
+});
+
+test('an address that cannot be read is "not found" on both sites, not a fault', async (t) => {
+  const logged = t.mock.method(console, 'error', () => {});
+  for (const p of ['//', '///', '//?x=1']) {
+    const here = await help(p);
+    assert.equal(here.status, 404, p);
+    assert.match(here.text, /There is no page at this address\./, p);
+    assert.deepEqual(hrefs(here.text).filter((h) => !/^(#main|\/assets\/)/.test(h)), ['/scam-help'], p);
+    const there = await site(p);
+    assert.equal(there.status, 404, p);
+    assert.match(there.text, /Front page/, p);
+  }
+  assert.equal(logged.mock.callCount(), 0, 'nothing is written to the log as an error');
 });
 
 test('a page address typed in capital letters still arrives', async () => {
@@ -262,6 +301,7 @@ test('a page address typed in capital letters still arrives', async () => {
     assert.equal(res.text, '', typed);
   }
   assert.equal((await help('/scam')).location, '/scam-help', 'and from there to the page');
+  assert.equal((await help('/scam?utm_source=legal-aid-kl')).location, '/scam-help?utm_source=legal-aid-kl', 'with the partner tag still on it');
   assert.equal(counted(), before, 'being sent on is not an open');
   // The publication's old address for the page is read the same way, and then sends the reader on.
   const old = await site('/SCAM');
@@ -364,6 +404,31 @@ test('counts are taken at the help address, without a cookie, and say where a re
   assert.equal(events().length, 8);
 });
 
+test('however the help address is spelt on the way in, its counts and its sources are read the same way', async () => {
+  // A proxy may add the port to the Host header, a reader may type a dot on the end, and a phone may capitalise the
+  // name. `origin` is what the reader's browser says of itself in each case.
+  for (const [host, origin] of [['help.site.test:80', 'http://help.site.test'], ['help.site.test:8080', 'http://help.site.test'], ['help.site.test.', 'http://help.site.test.'], ['HELP.site.test', 'http://help.site.test']]) {
+    q.run('DELETE FROM events');
+    // An open that came from the publication is filed as coming from it. A move from the page's own about page is
+    // not a source at all, and the help address is never named as an outside site that sent a reader to itself.
+    await ask(host, '/scam-help', { headers: { referer: `http://site.test${scamStory}` } });
+    await ask(host, '/scam-help', { headers: { referer: `${origin}/scam-help/about` } });
+    assert.deepEqual(views().map((v) => [v.source, v.ref_host]), [['lawgistics', 'site.test'], ['', '']], host);
+    // The call button and the question work.
+    assert.equal((await ask(host, '/scam-help/count', { method: 'POST', form: { a: 'call', l: 'en' }, headers: { origin } })).status, 204, host);
+    const answer = await ask(host, '/scam-help/feedback', { method: 'POST', form: { a: 'no', l: 'en' }, headers: { origin } });
+    assert.equal(answer.status, 303, host);
+    assert.match(answer.location, /^\/scam-help\?thanks=\d{8}#feedback$/, host);
+    assert.deepEqual(events().slice(2), ['scam_call_997 /scam-help', 'scam_helped_no /scam-help'], host);
+    // The publication, and any other site, still cannot send one.
+    for (const from of ['http://site.test', 'https://evil.test', 'http://help.site.test.evil.test']) {
+      assert.equal((await ask(host, '/scam-help/count', { method: 'POST', form: { a: 'call', l: 'en' }, headers: { origin: from } })).status, 403, `${host} from ${from}`);
+    }
+    assert.equal(events().length, 4, host);
+  }
+  q.run('DELETE FROM events');
+});
+
 test('the workspace stays on the publication and shows where the page lives', async () => {
   const login = await site('/admin/login', { method: 'POST', form: { email: 'editor@site.test', password: 'a-long-test-password' } });
   assert.equal(login.status, 303);
@@ -386,6 +451,11 @@ test('the workspace stays on the publication and shows where the page lives', as
   const csrf = ws.text.match(/name="_csrf" value="([^"]+)"/)[1];
   const crossed = await site('/admin/scam-help/partners', { method: 'POST', form: { _csrf: csrf, partners: 'someone-else' }, headers: { cookie: session, origin: 'http://help.site.test' } });
   assert.equal(crossed.status, 403);
+  // Nor when a proxy has added a port to the publication's name, which is when the app falls back on its settings.
+  assert.equal((await ask('site.test:80', '/admin/scam-help/partners', { method: 'POST', form: { _csrf: csrf, partners: 'someone-else' }, headers: { cookie: session, origin: 'http://help.site.test' } })).status, 403);
+  assert.deepEqual(scam.partners(), ['legal-aid-kl']);
+  // The editor's own post still goes through behind such a proxy.
+  assert.equal((await ask('site.test:80', '/admin/scam-help/partners', { method: 'POST', form: { _csrf: csrf, partners: 'legal-aid-kl' }, headers: { cookie: session, origin: 'http://site.test' } })).status, 303);
   assert.deepEqual(scam.partners(), ['legal-aid-kl']);
   const own = await site('/admin/scam-help/partners', { method: 'POST', form: { _csrf: csrf, partners: 'legal-aid-kl, klinik-bantuan' }, headers: { cookie: session } });
   assert.equal(own.status, 303);
@@ -405,6 +475,8 @@ test('the workspace stays on the publication and shows where the page lives', as
   const dash = await site('/admin', signedIn);
   assert.match(dash.text, /Scam first aid has its own address \(help\.site\.test\), and the server can tell it from the publication&#39;s/);
   assert.doesNotMatch(dash.text, /will show the publication instead of the scam first aid page/);
+  // A port added to the name does no harm, because the name decides. That is not a fault to report.
+  for (const host of ['site.test:80', 'site.test:8080', 'SITE.test.']) assert.doesNotMatch((await ask(host, '/admin', signedIn)).text, /will show the publication instead of the scam first aid page/, host);
   const rewritten = await ask('10.0.0.5:3000', '/admin', signedIn);
   assert.match(rewritten.text, /The server was asked for &quot;10\.0\.0\.5:3000&quot; when you opened this page, not site\.test\. If site\.test is the address you typed, the proxy in front of the app is changing the Host header, and help\.site\.test will show the publication instead of the scam first aid page\./);
 });
@@ -484,8 +556,15 @@ test('a help address that cannot work stops the server before it starts', () => 
     env: { PATH: process.env.PATH, NODE_ENV: 'production', SITE_URL: 'https://site.test', SESSION_SECRET: 'x'.repeat(40), DATA_DIR: path.join(dir, 'never-opened'), PORT: '0', ...env },
   });
   for (const [value, problem] of [
-    ['https://site.test', /SCAM_HELP_URL must be a different address from SITE_URL\. Leave it empty to keep the scam first aid page on the main site\./],
-    ['https://SITE.test/', /SCAM_HELP_URL must be a different address from SITE_URL/],
+    ['https://site.test', /SCAM_HELP_URL must be on a different name from SITE_URL, such as help\.example\.my beside example\.my\. A different port on the same name is not enough\. Leave it empty to keep the scam first aid page on the main site\./],
+    ['https://SITE.test/', /SCAM_HELP_URL must be on a different name from SITE_URL/],
+    // A dot on the end, or another port, is still the publication's own name: a browser would send the workspace's cookie there.
+    ['https://site.test.', /SCAM_HELP_URL must be on a different name from SITE_URL/],
+    ['https://site.test:8443', /SCAM_HELP_URL must be on a different name from SITE_URL/],
+    // A sign-in name or a password has no place in it, with or without the other.
+    ['https://user@help.site.test', /SCAM_HELP_URL must be a web address with nothing after the host/],
+    ['https://:secret@help.site.test', /SCAM_HELP_URL must be a web address with nothing after the host/],
+    ['https://./', /SCAM_HELP_URL must be a web address with nothing after the host/],
     ['https://help.site.test/scam-help', /SCAM_HELP_URL must be a web address with nothing after the host, for example https:\/\/help\.example\.my\./],
     ['help.site.test', /SCAM_HELP_URL must be a web address with nothing after the host/],
     ['http://help.site.test', /SCAM_HELP_URL must be an https:\/\/ origin in production\./],
@@ -496,4 +575,12 @@ test('a help address that cannot work stops the server before it starts', () => 
     assert.match(run.stderr, problem, value);
   }
   assert.equal(fs.existsSync(path.join(dir, 'never-opened')), false, 'it stops before it opens a database');
+
+  // A dot typed on the end of a good name is not a different address. It is dropped when the setting is read, so the
+  // address is still recognised and the pages' links to themselves do not carry it.
+  const read = spawnSync(process.execPath, ['--input-type=module', '-e', "const { config, validateConfig } = await import('./src/config.js'); console.log(JSON.stringify([config.scamHelpUrl, config.scamHelpHost, config.scamHelpName, validateConfig()]));"], {
+    cwd: root, encoding: 'utf8', timeout: 20000,
+    env: { PATH: process.env.PATH, NODE_ENV: 'production', SITE_URL: 'https://site.test', SESSION_SECRET: 'x'.repeat(40), SCAM_HELP_URL: 'https://Help.Site.test./' },
+  });
+  assert.deepEqual(JSON.parse(read.stdout), ['https://help.site.test', 'help.site.test', 'help.site.test', []]);
 });

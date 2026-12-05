@@ -911,6 +911,8 @@ test('scam first aid: the signed-off English page gives the steps, names who che
   assert.equal(short.status, 301);
   assert.equal(short.location, '/scam-help');
   assert.equal(short.headers.get('cache-control'), 'no-cache');
+  // A link's tag is carried along, so a partner can be given the short address and still be counted.
+  assert.equal((await reader('/scam?utm_source=legal-aid-kl')).location, '/scam-help?utm_source=legal-aid-kl');
   // An address typed in capitals, as a poster may print it, still arrives. Only these pages' addresses are read that way.
   const shouted = await reader('/SCAM?utm_source=legal-aid-kl');
   assert.equal(shouted.status, 301);
@@ -1288,6 +1290,15 @@ test('scam first aid: the pages set no cookie, and take no notice of the one the
   assert.deepEqual(d.daily.map((x) => [x.visits, x.views]), [[1, 2]]);
   assert.deepEqual(d.sources.map((x) => `${x.source} ${x.visits}`), ['direct 1']);
   assert.deepEqual([dashboard(30).views, dashboard(30).apartViews], [6, 0], 'nothing is left out unless a page is named');
+  // Before the page stopped setting a cookie, an open of it could be recorded as the first page of a visit. Such a
+  // row is counted apart like the rest. It is not a visit, so it is not listed among the places visits came from:
+  // those shares would add up to more than all the visits there were.
+  const old = q.run("INSERT INTO events(type, path, source, ref_host, utm_campaign, new_visit, is_returning, day, created_at) VALUES('pageview','/scam-help','facebook','','',1,0,?,?)", d.daily[0].day, new Date().toISOString());
+  const withOld = dashboard(30, { apart: ['/scam-help', '/bantuan-scam'] });
+  assert.deepEqual([withOld.visits, withOld.views, withOld.apartViews], [1, 2, 5]);
+  assert.deepEqual(withOld.sources.map((x) => `${x.source} ${x.visits}`), ['direct 1']);
+  assert.equal(withOld.sources.reduce((n, x) => n + x.visits, 0), withOld.visits, 'the sources add up to the visits');
+  q.run('DELETE FROM events WHERE id = ?', old.lastInsertRowid);
   const dash = await get('/admin');
   assert.match(dash.text, /<dt>Visits<\/dt><dd class="stat__n">1<\/dd><dd class="stat__note">2 page views<\/dd>/);
   assert.match(dash.text, /<dt>Scam first aid opens<\/dt><dd class="stat__n">4<\/dd><dd class="stat__note">Not in the visits or page views above\. That page sets no cookie, so an open cannot be told from a visit\. <a href="\/admin\/scam-help">Its own counts<\/a><\/dd>/);

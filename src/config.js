@@ -15,11 +15,19 @@ function hops(v) {
   return Number.isInteger(n) && n > 0 && n <= 5 ? n : 0;
 }
 
-/** A web address reduced to its origin, such as "https://help.example.my", or '' if it is not a plain http(s) address with no path. */
+/**
+ * A web address reduced to its origin, such as "https://help.example.my", or '' if it is not a plain http(s) address
+ * with no path. A dot on the end of the name ("help.example.my.") is the same address, and is dropped: every link the
+ * pages make to themselves is built from this, and so is the test of which address a request was made to.
+ */
 function origin(v) {
   try {
     const u = new URL(String(v || '').trim());
-    return /^https?:$/.test(u.protocol) && u.pathname === '/' && !u.search && !u.hash && !u.username ? u.origin : '';
+    if (!/^https?:$/.test(u.protocol) || u.pathname !== '/' || u.search || u.hash || u.username || u.password) return '';
+    const name = u.hostname.replace(/\.$/, '');
+    if (!name) return '';
+    u.hostname = name;
+    return u.origin;
   } catch {
     return '';
   }
@@ -33,6 +41,12 @@ const hostOf = (url) => {
   }
 };
 
+/**
+ * A host as a name alone: lower case, without a port, without a dot on the end. "Help.Example.my.:8080" is
+ * "help.example.my". A browser keeps cookies by name, whatever the port, so the name is what makes two addresses two sites.
+ */
+export const nameOf = (host) => String(host || '').trim().toLowerCase().replace(/:\d*$/, '').replace(/\.$/, '');
+
 const siteUrl = (env.SITE_URL || `http://localhost:${env.PORT || 3000}`).replace(/\/$/, '');
 const scamHelpSetting = (env.SCAM_HELP_URL || '').trim();
 const scamHelpUrl = origin(scamHelpSetting);
@@ -44,10 +58,12 @@ export const config = {
   host: env.HOST || '0.0.0.0',
   siteUrl,
   siteHost: hostOf(siteUrl),
+  siteName: nameOf(hostOf(siteUrl)),
   // The scam first aid page can have a web address of its own, such as https://help.example.my. That address then shows
   // the scam first aid pages and nothing else, and the main site sends readers there. Empty: the page lives on the main site.
   scamHelpUrl,
   scamHelpHost: hostOf(scamHelpUrl),
+  scamHelpName: nameOf(hostOf(scamHelpUrl)),
   scamHelpSetting,
   dataDir: path.resolve(env.DATA_DIR || './data'),
   sessionSecret: env.SESSION_SECRET || '',
@@ -92,8 +108,10 @@ export function validateConfig() {
   if (config.scamHelpSetting && !config.scamHelpUrl) {
     problems.push('SCAM_HELP_URL must be a web address with nothing after the host, for example https://help.example.my.');
   }
-  if (config.scamHelpUrl && config.scamHelpHost === config.siteHost) {
-    problems.push('SCAM_HELP_URL must be a different address from SITE_URL. Leave it empty to keep the scam first aid page on the main site.');
+  // The same name on another port is not enough. A browser sends a name's cookies to every port of it, so the
+  // workspace's sign-in cookie would be sent to the scam first aid address, which promises its readers there is none.
+  if (config.scamHelpUrl && config.scamHelpName === config.siteName) {
+    problems.push('SCAM_HELP_URL must be on a different name from SITE_URL, such as help.example.my beside example.my. A different port on the same name is not enough. Leave it empty to keep the scam first aid page on the main site.');
   }
   if (config.admin.password && config.admin.password.length < 12) {
     problems.push('ADMIN_PASSWORD must be at least 12 characters.');

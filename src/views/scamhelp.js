@@ -61,7 +61,7 @@ function helps(places, page) {
  * When they have an address of their own, nothing of the publication can be opened from them: the footer lists
  * these pages and no others, in words that are part of the signed text. `langs` are the languages a reader can open.
  */
-function frame({ lang, langs, preview, current }) {
+function frame({ lang, langs, preview, current, open = false }) {
   const page = PAGES[lang];
   const to = preview ? PREVIEW : PUBLIC;
   return {
@@ -73,7 +73,8 @@ function frame({ lang, langs, preview, current }) {
     // Shared links show the headline and the number, not the publication's general card.
     og: {
       ...(shareCard(lang) ? { image: cardPath(lang), imageAlt: `${page.title} ${page.call.verb} ${page.call.number.text}, ${page.call.who}.`, imageWidth: 1200, imageHeight: 630 } : {}),
-      localeAlternates: langs.filter((l) => l !== lang).map((l) => HTML_LANG[l]),
+      // The other language is named only by a page that is public. A draft says nothing of the kind, as with its other tags.
+      localeAlternates: open ? langs.filter((l) => l !== lang).map((l) => HTML_LANG[l]) : [],
     },
     standalone: config.scamHelpUrl
       ? {
@@ -234,7 +235,7 @@ export function scamHelpPage({ lang, signoff = null, langs = [lang], settings = 
 
   const open = !draft && !preview;
   return layout({
-    ...frame({ lang, langs, preview, current: 'page' }),
+    ...frame({ lang, langs, preview, current: 'page', open }),
     path: page.path,
     title: page.seoTitle,
     description: page.description,
@@ -287,7 +288,7 @@ export function scamAboutPage({ lang, signoff = null, langs = [lang], settings =
 
   const open = !draft && !preview;
   return layout({
-    ...frame({ lang, langs, preview, current: 'about' }),
+    ...frame({ lang, langs, preview, current: 'about', open }),
     path: site.path,
     title: site.title,
     description: site.description,

@@ -1,5 +1,6 @@
 import { q, now } from './db.js';
-import { config } from './config.js';
+import { config, nameOf } from './config.js';
+import { atHelpAddress } from './http.js';
 import { lookup } from './constants.js';
 
 /**
@@ -21,7 +22,7 @@ export function dayIn(tz, d = new Date()) {
 
 const label = (v) => String(v || '').toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 40);
 
-const bare = (host) => String(host || '').toLowerCase().replace(/^www\./, '');
+const bare = (host) => String(host || '').toLowerCase().replace(/^www\./, '').replace(/\.$/, '');
 
 /** `sisterHost` is the publication's own address, for a page that lives at an address of its own: a reader sent from there is filed as "lawgistics". */
 export function classifySource({ utmSource, utmMedium, refHost, ownHost, sisterHost = '' }) {
@@ -82,8 +83,11 @@ export function recordPageview({ req, url, cookies, articleId = null, isEditor =
   } catch {
     /* ignore */
   }
-  const ownHost = String(req.headers.host || '').toLowerCase();
-  const internal = refHost === ownHost;
+  // At the scam first aid address the Host header may be spelt several ways (a port a proxy added, a dot on the end).
+  // They are one site, read here the way the rest of the app reads them, so its own pages are never an outside source.
+  const atHelp = atHelpAddress(req);
+  const ownHost = atHelp ? config.scamHelpHost : String(req.headers.host || '').toLowerCase();
+  const internal = atHelp ? nameOf(refHost) === config.scamHelpName : refHost === ownHost;
   const tag = (name) => url.searchParams.get(name) || '';
   const utmSource = strict ? (partners.includes(tag('utm_source').toLowerCase()) ? tag('utm_source') : '') : tag('utm_source');
   const utmMedium = strict ? '' : tag('utm_medium');
@@ -91,7 +95,7 @@ export function recordPageview({ req, url, cookies, articleId = null, isEditor =
   // Attribute a source to the first page of a visit, and to later pages only when they arrive with a tag or an outside
   // referrer. Without the cookie there is no "first page", so every view is given a source unless it came from this site's own pages.
   const outside = strict ? !internal : state.newVisit || Boolean(refHost && !internal);
-  const sisterHost = config.scamHelpHost && ownHost === config.scamHelpHost ? config.siteHost : '';
+  const sisterHost = atHelp ? config.siteHost : '';
   const source = tagged || outside ? classifySource({ utmSource, utmMedium, refHost, ownHost, sisterHost }) : '';
   // Every route also answers with a slash on the end. Both spellings are one page, so they are filed as one.
   const filed = path || (url.pathname.length > 1 ? url.pathname.replace(/\/+$/, '') : url.pathname) || '/';
@@ -175,7 +179,9 @@ export function dashboard(days = 30, { apart = [] } = {}) {
        WHERE e.type = 'pageview' AND e.day >= ? GROUP BY a.id ORDER BY views DESC LIMIT 8`,
       since,
     ),
-    sources: q.all(`SELECT source, COUNT(*) AS visits FROM events WHERE type = 'pageview' AND new_visit = 1 AND day >= ? GROUP BY source ORDER BY visits DESC`, since),
+    // The pages counted apart are left out here as well. A view of one is never a visit now, but one recorded before
+    // that rule was, and would be listed among the sources of visits it is no longer counted in.
+    sources: q.all(`SELECT source, COUNT(*) AS visits FROM events WHERE type = 'pageview' AND new_visit = 1 AND day >= ?${notApart} GROUP BY source ORDER BY visits DESC`, since, ...apart),
     signupPaths: q.all(`SELECT path, COUNT(*) AS n FROM events WHERE type = 'newsletter_signup' AND day >= ? GROUP BY path ORDER BY n DESC LIMIT 8`, since),
     priceBands: q.all(`SELECT price_band, COUNT(*) AS n FROM workshop_interest GROUP BY price_band ORDER BY n DESC`),
     // Subscribed readers by the type they chose (public, lawyer, student, business). Counts only.
