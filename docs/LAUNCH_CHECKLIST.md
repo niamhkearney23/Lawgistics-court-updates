@@ -39,7 +39,7 @@ The publication is written for the public and for lawyers. Lawgistics also runs 
 - [ ] A Node.js 22.13+ host with a **persistent disk** for `DATA_DIR`. A serverless or static host will not keep data.
 - [ ] The public domain, with HTTPS. Set `SITE_URL`.
 - [ ] `SESSION_SECRET` (32+ random characters), `ADMIN_EMAIL`, `ADMIN_PASSWORD` (12+ characters), `ADMIN_NAME`.
-- [ ] `TRUST_PROXY=1` if the host puts a proxy in front of the app, so rate limits see real addresses.
+- [ ] `TRUST_PROXY` set to the number of proxies in front of the app: `1` for a host's own proxy, `2` if a CDN such as Cloudflare sits in front of that. Rate limits use it to tell readers apart. After the first deploy, sign in and read the dashboard's launch list: it says if the number looks wrong.
 - [ ] A backup of the data folder, at least daily.
 - [ ] `DEMO_MODE` unset. The server refuses to start in production with it on.
 
@@ -88,17 +88,17 @@ The page is at `/scam-help` (English) and `/bantuan-scam` (Bahasa Malaysia). Unt
   - The lines under "What to say" to the bank. They were drafted for this page and are not an official script.
   - Which support line to name under "If this has shaken you", and whether each service agrees to be listed.
   - Contact details for the ombudsman and the legal aid bodies, which the page names without an address.
-- [ ] **Change the text in `src/scamhelp.js`, not in the workspace.** Every change gives a new text version, and that language stays down until the new version is signed off. Remove a point from `REVIEW_NOTES` once it is settled.
-- [ ] **Redraw the share card if the headline changes.** The picture shown when the link is shared carries the label, the headline, the call button and the name under the number. After changing any of those, run `node scripts/scam-share-cards.mjs` (it needs Playwright on the machine that runs it). Until then the page falls back to the publication's general card, and a test fails.
+- [ ] **Change the text in `src/scamhelp.js`, not in the workspace.** Every change gives a new text version, and that language stays down until the new version is signed off. A change to the English also takes the Bahasa Malaysia page down, because the Bahasa Malaysia was checked against the English: it needs checking against the new English and a sign-off of its own. Remove a point from `REVIEW_NOTES` once it is settled.
+- [ ] **Redraw the share picture before the sign-off, if the headline changed.** The picture shown when the link is shared carries the label, the headline, the call button and the name under the number. After changing any of those, run `node scripts/scam-share-cards.mjs` (it needs Playwright on the machine that runs it). It redraws only the pictures whose words changed. The picture is part of the text version, and the workspace shows it to whoever signs off. Redrawing a picture after a sign-off takes that language down until it is signed off again.
 - [ ] **Keep the lawyer's approval.** An editor records the sign-off by typing the lawyer's name, and the system records which editor did so and when. That is a record, not proof of identity. Keep the lawyer's written approval, such as an email, for each text version. Record the sign-off on the day the lawyer approves: the page shows the day of the record as the date it was last checked, and the 90 days run from it.
 - [ ] **Who is the publisher.** The page says "Published by Lawgistics Malaysia". Confirm that is right for this service, or name the firm.
 - [ ] **Professional rules.** A lawyer is named on a public page as having checked general information. Confirm with them that this is consistent with the publicity rules that apply to them.
 - [ ] **Privacy notice.** Once the page is public, the notice gains a paragraph about the page's counts. Have it read with the rest of the notice, and decide whether the notice needs a Bahasa Malaysia version now that there is a Bahasa Malaysia page.
 - [ ] **Where it runs.** The page is part of this application, so it needs the host in section 3. It cannot be placed on the static lawgistics.my site as it stands.
 - [ ] **Who rechecks it.** The dashboard lists a recheck as "To do" 90 days after a sign-off. The page stays up meanwhile and shows the date it was last checked. To take a page down at once, use "Withdraw the sign-off" and give the reason.
-- [ ] **Partner links.** Give each partner its own link, for example `/scam-help?utm_source=partner-name`, so the workspace shows how many readers each one sent.
+- [ ] **Partner links.** To see how many readers a partner sends, list a short name for the partner in the workspace under Scam help, then give them the link shown there, for example `/scam-help?utm_source=legal-aid-kl`. Use the organisation's name, never a person's. A tag that is not on the list is not stored, so nothing typed into a link can identify a reader.
 
-What the counts mean: opens are counted on the server. A tap on the call button is counted only when the reader's browser runs scripts, so the real number is at least the number shown. A tap opens the phone's dialler; the site cannot know whether the call was made.
+What the counts mean: opens are counted on the server. A tap on the call button is counted only when the reader's browser runs scripts, so some calls are missed. A tap opens the phone's dialler; the site cannot know whether the call was made. A script could also add to the numbers. Read them as a rough guide.
 
 ## Before introductions to lawyers are enabled
 This is off by default. There is no referral-fee or fee-sharing feature in the system.

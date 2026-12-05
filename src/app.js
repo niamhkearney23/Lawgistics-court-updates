@@ -73,7 +73,7 @@ export function createApp() {
     const status = result.status || 200;
     if (result.track && status === 200 && req.method === 'GET') {
       try {
-        const next = recordPageview({ req, url, cookies, articleId: result.track.articleId || null, isEditor: Boolean(session) });
+        const next = recordPageview({ req, url, cookies, articleId: result.track.articleId || null, isEditor: Boolean(session), path: result.track.path || '', partners: result.track.partners || null });
         if (next) headers['Set-Cookie'] = cookie(VISIT_COOKIE, next, { maxAge: 180 * 86400, httpOnly: true });
       } catch (err) {
         console.error('analytics error:', err.message); // never let measurement break a page

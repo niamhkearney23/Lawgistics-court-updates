@@ -59,8 +59,13 @@ export function countable(req, isEditor = false) {
 /**
  * Record a page view. Returns a cookie value to set, or null.
  * Skips bots, signed-in editors, and browsers that send Do Not Track or Global Privacy Control.
+ *
+ * `path` is the address to file the view under, when the page has one address however it was typed.
+ * `partners` is for a page that promises to record nothing about the reader. A link's tags could hold anything,
+ * an IC number or a name included. Given a list, a source tag is kept only if it is on the list, and the medium
+ * and campaign tags are not read at all.
  */
-export function recordPageview({ req, url, cookies, articleId = null, isEditor = false }) {
+export function recordPageview({ req, url, cookies, articleId = null, isEditor = false, path = '', partners = null }) {
   if (!countable(req, isEditor)) return null;
   const today = dayIn(config.timezone);
   const state = visitState(cookies[VISIT_COOKIE], today);
@@ -72,14 +77,18 @@ export function recordPageview({ req, url, cookies, articleId = null, isEditor =
   }
   const ownHost = req.headers.host || '';
   const internal = refHost === ownHost;
+  const strict = Array.isArray(partners);
+  const tag = (name) => url.searchParams.get(name) || '';
+  const utmSource = strict ? (partners.includes(tag('utm_source').toLowerCase()) ? tag('utm_source') : '') : tag('utm_source');
+  const utmMedium = strict ? '' : tag('utm_medium');
   // Attribute a source to the first page of a visit, and to later pages only when they arrive with a tag or an outside referrer.
-  const tagged = Boolean(url.searchParams.get('utm_source') || url.searchParams.get('utm_medium'));
-  const source = state.newVisit || tagged || (refHost && !internal)
-    ? classifySource({ utmSource: url.searchParams.get('utm_source'), utmMedium: url.searchParams.get('utm_medium'), refHost, ownHost })
-    : '';
+  const tagged = Boolean(utmSource || utmMedium);
+  const source = state.newVisit || tagged || (refHost && !internal) ? classifySource({ utmSource, utmMedium, refHost, ownHost }) : '';
+  // Every route also answers with a slash on the end. Both spellings are one page, so they are filed as one.
+  const filed = path || (url.pathname.length > 1 ? url.pathname.replace(/\/+$/, '') : url.pathname) || '/';
   q.run(
     `INSERT INTO events(type, path, article_id, source, ref_host, utm_campaign, new_visit, is_returning, day, created_at) VALUES('pageview',?,?,?,?,?,?,?,?,?)`,
-    url.pathname.slice(0, 200), articleId, source, internal ? '' : refHost.slice(0, 100), label(url.searchParams.get('utm_campaign')),
+    filed.slice(0, 200), articleId, source, internal ? '' : refHost.slice(0, 100), strict ? '' : label(tag('utm_campaign')),
     state.newVisit ? 1 : 0, state.returning ? 1 : 0, today, now(),
   );
   return state.next;

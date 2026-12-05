@@ -338,23 +338,37 @@ export function registerPublic(router) {
   // Browsers and proxies are told to ask again every time, so a page that is taken down is gone at once.
   const FRESH = { 'Cache-Control': 'no-cache' };
   const scamVisible = (lang) => scamHelp.status(lang).live || config.demoMode;
+  // After a reader answers "Did this page help?", the page comes back once with a thank-you in place of the question.
+  // The address carries the minute of the answer and nothing else. A few minutes later the same address is the
+  // ordinary page again, so a link copied from the address bar never opens on "Thank you" for the next person.
+  const minuteNow = () => Math.floor(Date.now() / 60000);
+  const justAnswered = (ctx) => {
+    const stamp = ctx.query.get('thanks') || '';
+    if (!/^\d{6,10}$/.test(stamp)) return false;
+    const age = minuteNow() - Number(stamp);
+    return age >= 0 && age <= 2;
+  };
   const scamPage = (lang) => (ctx) => {
     const st = scamHelp.status(lang);
     if (!st.live && !config.demoMode) return null;
+    const p = scamHelp.PAGES[lang];
     const others = scamHelp.LANGS.filter((l) => l !== lang && scamVisible(l)).map((l) => ({ lang: l, href: scamHelp.PAGES[l].path }));
-    const thanks = ctx.query.get('thanks') === '1';
-    return page(scamHelpPage({ lang, signoff: st.live ? st.signoff : null, others, settings: repo.allSettings(), thanks }), { track: st.live && !thanks, headers: FRESH });
+    const thanks = justAnswered(ctx);
+    // An open is filed under the page's one address, however it was typed. A link's tag is kept only if it names a listed partner.
+    const track = st.live && !thanks ? { path: p.path, partners: scamHelp.partners() } : false;
+    return page(scamHelpPage({ lang, signoff: st.live ? st.signoff : null, others, settings: repo.allSettings(), thanks }), { track, headers: FRESH });
   };
   for (const lang of scamHelp.LANGS) {
     const p = scamHelp.PAGES[lang];
     router.get(p.path, scamPage(lang));
     // The picture shown when the link is shared. Like the page, it answers only while the sign-off stands.
+    // Its address carries the text version, so an earlier version's picture is a 404.
     router.get(scamHelp.cardPath(lang), () => {
       const png = scamVisible(lang) ? scamHelp.shareCard(lang) : null;
       return png ? { status: 200, headers: { 'Content-Type': 'image/png', ...FRESH }, body: png } : null;
     });
     // A short address that is easy to say aloud.
-    router.get(p.shortPath, () => (scamHelp.status(lang).live ? { redirect: p.path, status: 301, headers: FRESH } : null));
+    router.get(p.shortPath, () => (scamVisible(lang) ? { redirect: p.path, status: scamHelp.status(lang).live ? 301 : 302, headers: FRESH } : null));
   }
 
   // Counts for the scam help page. The body carries an action and a language, and nothing about the reader.
@@ -367,14 +381,18 @@ export function registerPublic(router) {
     const p = scamHelp.PAGES[lang].path;
     // Too many from one address in a short time are dropped quietly: a reader in a hurry never sees an error.
     if (countable(ctx.req, Boolean(ctx.session)) && rateLimit(`scam-${form.a}:${ctx.ip}`, form.a === 'call' ? 20 : 4, 10 * 60 * 1000)) {
-      recordConversion(SCAM_EVENTS[form.a], { path: p });
+      try {
+        recordConversion(SCAM_EVENTS[form.a], { path: p });
+      } catch (err) {
+        console.error('analytics error:', err.message); // a count that cannot be saved must never put an error page in front of this reader
+      }
     }
     return p;
   };
   router.post('/scam-help/count', async (ctx) => ((await scamCount(ctx, ['call'])) ? { status: 204, body: '' } : null));
   router.post('/scam-help/feedback', async (ctx) => {
     const p = await scamCount(ctx, ['yes', 'no']);
-    return p ? { redirect: `${p}?thanks=1#feedback` } : null;
+    return p ? { redirect: `${p}?thanks=${minuteNow()}#feedback` } : null;
   });
 
   /* static pages */

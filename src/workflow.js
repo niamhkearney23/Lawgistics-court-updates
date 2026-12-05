@@ -204,6 +204,12 @@ export function signoffState(signoff, currentHash, nowDate = new Date()) {
   return { live: true, state: days > RECHECK_DAYS ? 'recheck_due' : 'live' };
 }
 
+/** Whether a typed name holds a web address, an email address or a run of digits long enough to be a telephone number. */
+export function carriesContact(value) {
+  const v = String(value || '');
+  return /:\/\/|www\.|@|\.(com|my|net|org|co|info|biz)\b/i.test(v) || v.replace(/[\s().+-]/g, '').search(/\d{7,}/) !== -1;
+}
+
 /**
  * Decide whether a sign-off may be recorded.
  * input: { signedBy, signedRole, languageCheckedBy, hash, points, confirm }
@@ -213,8 +219,27 @@ export function checkSignoff(input, currentHash, { needsLanguageCheck = false } 
   if (!String(input.signedBy || '').trim()) p.push('Name the lawyer who checked this text. Readers are shown the name.');
   if (!String(input.signedRole || '').trim()) p.push('Say what the lawyer is, for example "Advocate and Solicitor of the High Court of Malaya". Readers are shown this.');
   if (needsLanguageCheck && !String(input.languageCheckedBy || '').trim()) p.push('Name the person who checked the Bahasa Malaysia against the English.');
+  // These words are printed on a page a lawyer has signed off line by line. They must not become a way to add a line.
+  if ([input.signedBy, input.signedRole, input.languageCheckedBy].some(carriesContact)) p.push('Give names and what the lawyer is, and nothing else. Readers are shown these words, so they cannot hold a web address, an email address or a telephone number.');
   if (!input.points) p.push('Confirm that every point listed under "Check before sign-off" has been settled.');
   if (!input.confirm) p.push('Tick the approval statement.');
   if (input.hash !== currentHash) p.push('The text has changed since this page was opened. Read the current text, then sign it off.');
   return { ok: p.length === 0, problems: p };
+}
+
+/**
+ * Whether TRUST_PROXY matches the proxies in front of the server, judged from the editor's own request.
+ * Set too low, or higher than the number of proxies, every reader looks like one address, and one busy reader can
+ * use up the limit on sign-ups, enquiries and counts for everybody. Set with no proxy at all, a reader's own
+ * software can name any address it likes and no limit holds.
+ */
+export function proxyCheck(seen, set) {
+  const label = 'Reader addresses are told apart, so rate limits apply to one reader at a time';
+  // A reader's software can add made-up entries, never remove real ones. So a request with fewer entries than
+  // TRUST_PROXY proves the setting is too high; one with more may only mean the editor's own network added one.
+  if (set === 0 && seen > 0) return { ok: false, label, how: "This request came through a proxy, but TRUST_PROXY is not set, so every reader looks like one address. Set TRUST_PROXY=1 on the server, or 2 if a CDN sits in front of the host's own proxy." };
+  if (set > 0 && seen === 0) return { ok: false, label, how: `TRUST_PROXY is ${set}, but this request did not come through a proxy that adds X-Forwarded-For. While it is set, a reader's own software could send a made-up address and dodge the rate limits. Unset TRUST_PROXY, or check that the proxy adds the header.` };
+  if (set > seen) return { ok: false, label, how: `TRUST_PROXY is ${set}, but this request came through ${seen === 1 ? 'one proxy' : `${seen} proxies`}, so every reader looks like one address. Set it to the number of proxies in front of the app, which is at most ${seen}.` };
+  if (seen > set) return { ok: false, optional: true, label, how: `This request carried ${seen} forwarded addresses and TRUST_PROXY is ${set}. That is normal if your own network adds one. If a CDN sits in front of the host's own proxy, set TRUST_PROXY=${set + 1}.` };
+  return { ok: true, label, how: '' };
 }

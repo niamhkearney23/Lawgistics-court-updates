@@ -1,7 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { fileURLToPath } from 'node:url';
 
 process.env.NODE_ENV = 'test';
+// Nothing in this file needs a database. The data folder is pointed at a place where none can be opened (a path
+// under this file), so a stray read fails here and never opens, or creates, the developer's own database.
+process.env.DATA_DIR = `${fileURLToPath(import.meta.url)}/no-database`;
 const { checkTransition, parseRecord, requiredAutoFlags, checkWorkshopConfirm, reliesOnSecondary } = await import('../src/workflow.js');
 const { visitState, classifySource } = await import('../src/analytics.js');
 const { renderText, fitSentences, plainText } = await import('../src/markdown.js');
@@ -189,8 +193,10 @@ test('carousel slides are recognised by their heading in either language', () =>
 
 /* ---------- scam first aid ---------- */
 
-const { signoffState, checkSignoff, RECHECK_DAYS } = await import('../src/workflow.js');
+const { signoffState, checkSignoff, carriesContact, proxyCheck, RECHECK_DAYS } = await import('../src/workflow.js');
 const scam = await import('../src/scamhelp.js');
+const { clientIp } = await import('../src/http.js');
+const { config } = await import('../src/config.js');
 
 test('a sign-off covers one exact text: it lapses when the text changes or it is withdrawn', () => {
   const now = new Date('2026-12-05T04:00:00Z');
@@ -229,6 +235,21 @@ test('a sign-off needs a named lawyer, what they are, both confirmations and the
   assert.match(checkSignoff(ok, 'abc123', { needsLanguageCheck: true }).problems[0], /checked the Bahasa Malaysia/);
   assert.equal(checkSignoff({ ...ok, languageCheckedBy: 'Nurul Huda' }, 'abc123', { needsLanguageCheck: true }).ok, true);
   assert.equal(checkSignoff({}, 'abc123', { needsLanguageCheck: true }).problems.length, 6);
+});
+
+test('the names shown under a sign-off cannot carry a web address, an email address or a telephone number', () => {
+  const ok = { signedBy: 'Aisha Rahman', signedRole: 'Advocate and Solicitor of the High Court of Malaya', hash: 'abc123', points: true, confirm: true };
+  for (const fine of ['Aisha Rahman', 'Dr. Tan Mei Ling', 'Messrs. Tan & Co., Advocates and Solicitors', 'Peguam Bela dan Peguam Cara Mahkamah Tinggi Malaya', 'Called to the Bar in 2015', "Nur 'Ain binti Yusof", '']) {
+    assert.equal(carriesContact(fine), false, fine);
+  }
+  for (const bad of ['Aisha Rahman, www.example.test', 'see https://example.test', 'aisha@example.test', 'Aisha Rahman 012-345 6789', 'Call +60 3 7627 2929', 'tanlaw.com.my']) {
+    assert.equal(carriesContact(bad), true, bad);
+  }
+  for (const over of [{ signedBy: 'Aisha Rahman 0123456789' }, { signedRole: 'Advocate. See tanlaw.com.my' }, { languageCheckedBy: 'nurul@example.test' }]) {
+    const res = checkSignoff({ ...ok, languageCheckedBy: 'Nurul Huda', ...over }, 'abc123', { needsLanguageCheck: true });
+    assert.equal(res.ok, false);
+    assert.match(res.problems.join(' '), /cannot hold a web address, an email address or a telephone number/);
+  }
 });
 
 test('the scam help page carries the same steps, numbers and links in both languages', () => {
@@ -279,7 +300,7 @@ test('the scam help page links only to web addresses and site paths, and its num
 test('any change to what a reader sees changes the text version', () => {
   for (const lang of scam.LANGS) {
     assert.match(scam.contentHash(lang), /^[0-9a-f]{12}$/);
-    assert.equal(scam.hashOf(structuredClone(scam.PAGES[lang])), scam.contentHash(lang), 'the same text gives the same version');
+    assert.equal(scam.versionOf(lang, structuredClone(scam.PAGES)), scam.contentHash(lang), 'the same text gives the same version');
   }
   assert.notEqual(scam.contentHash('en'), scam.contentHash('ms'));
   const edits = [
@@ -289,12 +310,37 @@ test('any change to what a reader sees changes the text version', () => {
     (p) => { p.pledge += ' '; },
     (p) => { p.sections[0].sources.pop(); },
     (p) => { p.ui.feedback.yes = 'Yes!'; },
+    // The line shown with stories about scams, and the line under the call button, are part of the text too.
+    (p) => { p.teaser.line = p.teaser.line.replace('997', '999'); },
+    (p) => { delete p.call.otherPhone; },
   ];
   for (const edit of edits) {
-    const copy = structuredClone(scam.PAGES.en);
-    edit(copy);
-    assert.notEqual(scam.hashOf(copy), scam.contentHash('en'));
+    const copy = structuredClone(scam.PAGES);
+    edit(copy.en);
+    assert.notEqual(scam.versionOf('en', copy), scam.contentHash('en'));
   }
+});
+
+test('the Bahasa Malaysia sign-off covers the English it was checked against, and every sign-off covers its share picture', () => {
+  // Correct a word of the English. Both versions change, so both pages come down until each is signed off again:
+  // the Bahasa Malaysia was approved as a match for an English text that no longer exists.
+  const en = structuredClone(scam.PAGES);
+  en.en.about.change = en.en.about.change.replace('follow them', 'do as they say');
+  assert.notEqual(scam.versionOf('en', en), scam.contentHash('en'));
+  assert.notEqual(scam.versionOf('ms', en), scam.contentHash('ms'));
+  // Correct a word of the Bahasa Malaysia. The English page is untouched.
+  const ms = structuredClone(scam.PAGES);
+  ms.ms.about.change += ' ';
+  assert.equal(scam.versionOf('en', ms), scam.contentHash('en'));
+  assert.notEqual(scam.versionOf('ms', ms), scam.contentHash('ms'));
+
+  // The picture is shown to the public under the same sign-off. Redrawn or missing, it is a new version of its own language only.
+  const cards = { en: scam.shareCard('en'), ms: scam.shareCard('ms') };
+  for (const lang of scam.LANGS) assert.equal(scam.versionOf(lang, scam.PAGES, cards), scam.contentHash(lang));
+  const redrawn = { ...cards, en: Buffer.concat([cards.en, Buffer.from([0])]) };
+  assert.notEqual(scam.versionOf('en', scam.PAGES, redrawn), scam.contentHash('en'));
+  assert.equal(scam.versionOf('ms', scam.PAGES, redrawn), scam.contentHash('ms'));
+  assert.notEqual(scam.versionOf('ms', scam.PAGES, { ...cards, ms: null }), scam.contentHash('ms'));
 });
 
 test('points for the lawyer are filed under a real section, and a page that cannot be checked is not public', () => {
@@ -303,8 +349,66 @@ test('points for the lawyer are filed under a real section, and a page that cann
     assert.ok(ids.has(key), `"${key}" is a section of the page`);
     assert.ok(Array.isArray(notes) && notes.length && notes.every((n) => typeof n === 'string' && n.trim()), key);
   }
-  // No database is open in this file, so the sign-off cannot be read. The answer must be "not public", never an error.
+  // No database can be opened in this file, so the sign-off cannot be read. The answer must be "not public", never an error.
+  assert.throws(() => scam.status('en'));
   assert.deepEqual(scam.liveLangs(), []);
+  // The same goes for the list of partner names: if it cannot be read, no link's tag is trusted.
+  assert.deepEqual(scam.partners(), []);
+});
+
+test('a partner name is lower-case words and hyphens, so it can never be a number or an address', () => {
+  assert.deepEqual(scam.parsePartners('Legal-Aid-KL\nbar-council, whatsapp  bar-council'), { names: ['legal-aid-kl', 'bar-council', 'whatsapp'], rejected: [], tooMany: false });
+  const res = scam.parsePartners('901231-14-5678 klinik2 a ahmad@mail.test http://x.test ok-name');
+  assert.deepEqual(res.names, ['ok-name']);
+  assert.deepEqual(res.rejected, ['901231-14-5678', 'klinik2', 'a', 'ahmad@mail.test', 'http://x.test']);
+  assert.deepEqual(scam.parsePartners(''), { names: [], rejected: [], tooMany: false });
+  const many = scam.parsePartners(Array.from({ length: scam.MAX_PARTNERS + 1 }, (_, i) => `partner-${String.fromCharCode(97 + (i % 26))}${String.fromCharCode(97 + Math.floor(i / 26))}`).join('\n'));
+  assert.equal(many.tooMany, true);
+  assert.equal(many.names.length, scam.MAX_PARTNERS);
+});
+
+test('the reader\'s address for rate limits is the one our own proxy wrote, never one the reader sent', () => {
+  const req = (xff) => ({ headers: xff === undefined ? {} : { 'x-forwarded-for': xff }, socket: { remoteAddress: '10.0.0.1' } });
+  const was = config.trustProxy;
+  try {
+    config.trustProxy = 0;
+    assert.equal(clientIp(req('1.2.3.4')), '10.0.0.1', 'with no proxy of ours, the header is whatever the sender typed');
+    config.trustProxy = 1;
+    assert.equal(clientIp(req('203.0.113.9')), '203.0.113.9');
+    // A made-up first entry changes nothing: the proxy still adds the real address at the end.
+    assert.equal(clientIp(req('1.1.1.1, 203.0.113.9')), '203.0.113.9');
+    assert.equal(clientIp(req('9.9.9.9, 8.8.8.8 ,203.0.113.9')), '203.0.113.9');
+    assert.equal(clientIp(req(undefined)), '10.0.0.1');
+    config.trustProxy = 2;
+    assert.equal(clientIp(req('1.1.1.1, 203.0.113.9, 172.16.0.5')), '203.0.113.9', 'a CDN in front of the host\'s proxy');
+    assert.equal(clientIp(req('203.0.113.9')), '10.0.0.1', 'fewer entries than proxies: fall back to the connection');
+  } finally {
+    config.trustProxy = was;
+  }
+});
+
+test('the dashboard says when the proxy setting does not match the request it is looking at', () => {
+  assert.equal(proxyCheck(0, 0).ok, true);
+  assert.equal(proxyCheck(1, 1).ok, true);
+  assert.equal(proxyCheck(2, 2).ok, true);
+  const unset = proxyCheck(1, 0);
+  assert.equal(unset.ok, false);
+  assert.equal(Boolean(unset.optional), false);
+  assert.match(unset.how, /TRUST_PROXY is not set, so every reader looks like one address\. Set TRUST_PROXY=1/);
+  const tooHigh = proxyCheck(1, 2);
+  assert.equal(tooHigh.ok, false);
+  assert.equal(Boolean(tooHigh.optional), false);
+  assert.match(tooHigh.how, /TRUST_PROXY is 2, but this request came through one proxy/);
+  // Set with no proxy in front, the app would believe whatever address a reader's software sends.
+  const noProxy = proxyCheck(0, 1);
+  assert.equal(noProxy.ok, false);
+  assert.equal(Boolean(noProxy.optional), false);
+  assert.match(noProxy.how, /TRUST_PROXY is 1, but this request did not come through a proxy that adds X-Forwarded-For\. While it is set, a reader's own software could send a made-up address and dodge the rate limits\. Unset TRUST_PROXY/);
+  // More entries than proxies may only mean the editor's own network added one, so this is shown as advice.
+  const more = proxyCheck(2, 1);
+  assert.equal(more.ok, false);
+  assert.equal(more.optional, true);
+  assert.match(more.how, /set TRUST_PROXY=2/);
 });
 
 test('a share card is used only if it was drawn with the page\'s current headline, number and name', async () => {
@@ -316,7 +420,8 @@ test('a share card is used only if it was drawn with the page\'s current headlin
     assert.ok(Buffer.isBuffer(png), `The ${lang} share card is missing or shows older words. Run: node scripts/scam-share-cards.mjs`);
     assert.equal(png.subarray(0, 8).toString('hex'), '89504e470d0a1a0a');
     assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [1200, 630]);
-    assert.equal(scam.cardPath(lang), `${scam.PAGES[lang].path}/share.png`);
+    // The address carries the text version, so a re-signed page never reuses an address a chat app has stored a picture for.
+    assert.equal(scam.cardPath(lang), `${scam.PAGES[lang].path}/share-${scam.contentHash(lang)}.png`);
   }
   // A card drawn with other words is refused, and so is a folder with no cards in it.
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cards-'));

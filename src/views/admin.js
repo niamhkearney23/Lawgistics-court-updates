@@ -25,6 +25,7 @@ const MESSAGES = lookup({
   demoted: 'Saved. The workshop is no longer complete, so it has gone back to "proposed" and is not open for booking.',
   signedoff: 'Sign-off recorded. That language of the scam help page is now public.',
   withdrawn: 'Sign-off withdrawn. That language of the scam help page is no longer public.',
+  partners: 'Partner names saved.',
 });
 
 export function adminLayout({ title, body, user, csrf, active = '', msg = '', problems = [] }) {

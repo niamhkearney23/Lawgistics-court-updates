@@ -1,10 +1,14 @@
 /**
  * Draws the picture that appears when a link to the scam first aid page is shared, one per language.
  *
- *   node scripts/scam-share-cards.mjs
+ *   node scripts/scam-share-cards.mjs          redraws the cards whose words have changed
+ *   node scripts/scam-share-cards.mjs --all    redraws every card
  *
- * Run it again whenever the page's label, headline, call button or the name under the number changes. The server
- * will not use a card whose words differ from the page's current text, and a test fails until the cards are redrawn.
+ * Run it whenever the page's label, headline, call button or the name under the number changes. The server will
+ * not use a card whose words differ from the page's current text, and a test fails until the cards are redrawn.
+ *
+ * A picture is part of what a lawyer signs off. A redrawn picture gives its language a new text version, so that
+ * page comes down until it is signed off again. For that reason a card whose words have not changed is left alone.
  *
  * It needs Playwright with Chromium on the machine that runs it (`npm install --no-save playwright`, then
  * `npx playwright install chromium`). The site itself does not need either.
@@ -60,9 +64,22 @@ h1 { align-self: flex-start; margin-top: -10px; font-family: var(--display); fon
 }
 
 fs.mkdirSync(CARD_DIR, { recursive: true });
+const all = process.argv.includes('--all');
+let before = {};
+try {
+  before = JSON.parse(fs.readFileSync(path.join(CARD_DIR, 'text.json'), 'utf8'));
+} catch {
+  before = {}; // no cards drawn yet
+}
+const kept = (lang) => !all && JSON.stringify(before[lang]) === JSON.stringify(cardText(lang)) && fs.existsSync(path.join(CARD_DIR, `${lang}.png`));
 const browser = await chromium.launch();
 const drawn = {};
 for (const lang of LANGS) {
+  drawn[lang] = cardText(lang);
+  if (kept(lang)) {
+    console.log(`${lang}: words unchanged, picture kept`);
+    continue;
+  }
   const page = await browser.newPage({ viewport: { width: 1200, height: 630 }, deviceScaleFactor: 1 });
   await page.setContent(card(lang), { waitUntil: 'load' });
   await page.evaluate(() => document.fonts.ready);
@@ -80,8 +97,7 @@ for (const lang of LANGS) {
   const file = path.join(CARD_DIR, `${lang}.png`);
   await page.screenshot({ path: file, type: 'png' });
   await page.close();
-  drawn[lang] = cardText(lang);
-  console.log(`${lang}: ${path.relative(root, file)}, headline at ${fit.px}px, ${fs.statSync(file).size} bytes`);
+  console.log(`${lang}: ${path.relative(root, file)} redrawn, headline at ${fit.px}px, ${fs.statSync(file).size} bytes. This language needs a new sign-off.`);
 }
 await browser.close();
 // The words each picture was drawn with. The server compares these with the page before it uses a card.

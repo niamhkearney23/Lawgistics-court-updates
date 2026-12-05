@@ -4,7 +4,7 @@ import { config } from '../config.js';
 import { dayIn } from '../analytics.js';
 import { fmtDateTime } from '../format.js';
 import { RECHECK_DAYS } from '../workflow.js';
-import { PAGES, HTML_LANG, LANG_NAME, REVIEW_NOTES, pageSources, shareCard, cardPath } from '../scamhelp.js';
+import { PAGES, HTML_LANG, LANG_NAME, REVIEW_NOTES, REFERENCE_LANG, pageSources, shareCard, cardPath } from '../scamhelp.js';
 import { layout } from './layout.js';
 import { webPage, row } from './public.js';
 import { adminLayout, csrfField } from './admin.js';
@@ -60,6 +60,7 @@ export function scamHelpPage({ lang, signoff = null, others = [], settings = {},
           <span class="call__num">${page.call.number.text}</span>
           <span class="call__who">${page.call.who}</span>
         </a>
+        ${page.call.otherPhone ? html`<p class="sos__alt sos__alt--mark">${page.call.otherPhone}</p>` : ''}
         <p class="sos__alt">${page.call.fallback}</p>
       </div>
     </div>
@@ -74,6 +75,8 @@ export function scamHelpPage({ lang, signoff = null, others = [], settings = {},
     heading: s.heading,
     id: s.id,
     cls: `row--sos${s.id === 'second' ? ' row--warn' : ''}`,
+    // "Step 1" is part of what the heading means, so it sits inside it.
+    inHeading: true,
     body: html`${s.body ? prose(s.body) : ''}
       ${s.say ? html`<div class="say"><h3 class="say__h">${s.say.heading}</h3><ul>${s.say.lines.map((l) => html`<li><q>${l.quote}</q>${l.then ? html` <span>${l.then}</span>` : ''}</li>`)}</ul></div>` : ''}
       ${s.after ? prose(s.after) : ''}
@@ -158,7 +161,11 @@ function stateLine(st) {
   const who = s ? html`<strong>${s.signed_by}</strong>${s.signed_role ? ` (${s.signed_role})` : ''}` : '';
   if (st.state === 'none') return html`No sign-off has been recorded. The public sees a "page not found" at this address.`;
   if (st.state === 'withdrawn') return html`Taken down on ${fmtDateTime(s.withdrawn_at)} by ${s.withdrawn_by}: ${s.withdrawn_note}`;
-  if (st.state === 'changed') return html`The text has changed since ${who} signed it off on ${fmtDateTime(s.created_at)}. The page is down until the new text has its own sign-off.`;
+  if (st.state === 'changed') {
+    return st.lang === REFERENCE_LANG
+      ? html`The text or its share picture has changed since ${who} signed it off on ${fmtDateTime(s.created_at)}. The page is down until the new text has its own sign-off.`
+      : html`This text, its share picture, or the English it was checked against has changed since ${who} signed it off on ${fmtDateTime(s.created_at)}. The page is down until it has been checked against the current English and signed off again.`;
+  }
   if (st.state === 'recheck_due') return html`Signed off by ${who} on ${fmtDateTime(s.created_at)}, more than ${RECHECK_DAYS} days ago. The page stays up and shows that date. Read it against its sources again and record a new sign-off.`;
   return html`Signed off by ${who} on ${fmtDateTime(s.created_at)}. Recorded by ${s.recorded_by}.`;
 }
@@ -176,7 +183,7 @@ function notesFor(lang) {
   return groups;
 }
 
-export function scamHelpAdminPage({ user, csrf, statuses, history, counts, msg, problems = [], values = {} }) {
+export function scamHelpAdminPage({ user, csrf, statuses, history, counts, partners = [], msg, problems = [], values = {} }) {
   const block = (st) => {
     const page = PAGES[st.lang];
     const state = STATE[st.state];
@@ -186,6 +193,13 @@ export function scamHelpAdminPage({ user, csrf, statuses, history, counts, msg, 
       <h2 id="sh-${st.lang}">${LANG_NAME[st.lang]} <span class="pill pill--${state.pill}">${state.label}</span></h2>
       <p>${stateLine(st)}</p>
       <p class="row row--gap"><a class="btn btn--quiet" href="/admin/scam-help/preview/${st.lang}" target="_blank" rel="noopener">Read the exact text</a>${st.live ? html`<a href="${page.path}" target="_blank" rel="noopener">Public page: ${page.path}</a>` : ''}<span class="small muted">Text version <code>${st.hash}</code></span></p>
+
+      <h3>Also covered by this sign-off</h3>
+      <p class="small">The line shown with stories about scams: <q${st.lang === REFERENCE_LANG ? '' : raw(` lang="${HTML_LANG[st.lang]}"`)}><strong>${page.teaser.lead}</strong> ${page.teaser.line}</q></p>
+      ${shareCard(st.lang)
+        ? html`<figure class="cardshot"><img src="/admin/scam-help/card/${st.lang}?v=${st.hash}" width="1200" height="630" loading="lazy" alt="${page.title} ${page.call.verb} ${page.call.number.text}, ${page.call.who}."><figcaption class="small muted">The picture shown when a link to the page is shared. If it is redrawn, the page comes down until it is signed off again.</figcaption></figure>`
+        : html`<p class="small"><strong>No share picture.</strong> The picture on file was drawn with other words, so it is not used. Redraw it with <code>node scripts/scam-share-cards.mjs</code> before the sign-off: a new picture changes the text version.</p>`}
+      ${st.lang === REFERENCE_LANG ? '' : html`<p class="small">The ${LANG_NAME[REFERENCE_LANG]} text this page was checked against. If a word of the ${LANG_NAME[REFERENCE_LANG]} changes, this page comes down until it has been checked against the new ${LANG_NAME[REFERENCE_LANG]} and signed off again.</p>`}
 
       <details${st.live ? '' : raw(' open')}>
         <summary><strong>Check before sign-off</strong></summary>
@@ -198,17 +212,18 @@ export function scamHelpAdminPage({ user, csrf, statuses, history, counts, msg, 
             <input type="hidden" name="hash" value="${st.hash}">
             <h3>Record a sign-off</h3>
             <label>Lawyer who checked this text <span class="hint">Shown to readers on the page.</span><input type="text" name="signed_by" maxlength="200" value="${v.signed_by || ''}"></label>
-            <label>What they are <span class="hint">Shown to readers. For example: Advocate and Solicitor of the High Court of Malaya.</span><input type="text" name="signed_role" maxlength="200" value="${v.signed_role || ''}"></label>
+            <label>What they are <span class="hint">${st.lang === 'ms' ? 'Shown to readers on the Bahasa Malaysia page, so write it in Bahasa Malaysia. For example: Peguam Bela dan Peguam Cara Mahkamah Tinggi Malaya.' : 'Shown to readers. For example: Advocate and Solicitor of the High Court of Malaya.'}</span><input type="text" name="signed_role" maxlength="200" value="${v.signed_role || ''}"></label>
             ${st.lang === 'ms' ? html`<label>Who checked the Bahasa Malaysia against the English <span class="hint">Shown to readers. It can be the same person.</span><input type="text" name="language_checked_by" maxlength="200" value="${v.language_checked_by || ''}"></label>` : ''}
             <label class="check"><input type="checkbox" name="points" value="1"> <span>Every point listed under "Check before sign-off" has been settled: confirmed against its source, or corrected in the text.</span></label>
             <label class="check"><input type="checkbox" name="confirm" value="1"> <span>${signoffStatement(st.lang)}</span></label>
-            <p class="small muted">The sign-off covers text version <code>${st.hash}</code> only. If a word of the page changes, the page comes down until the new text is signed off.</p>
+            <p class="small muted">The sign-off covers text version <code>${st.hash}</code> only. If a word of the page changes, or its share picture is redrawn, the page comes down until the new text is signed off.</p>
             <p><button class="btn" type="submit">Sign off and make public</button></p>
           </form>`}
 
       ${current
         ? html`<form method="post" action="/admin/scam-help/${st.lang}/withdraw" class="stack" data-confirm="Take the ${LANG_NAME[st.lang]} page down now?">${csrfField(csrf)}
             <h3>Take the page down</h3>
+            <p class="small muted">Each language is taken down on its own. If the reason applies to both, take both down.</p>
             <label>Why <span class="hint">Kept with the record. For example: a phone number has changed.</span><input type="text" name="note" maxlength="600"></label>
             <p><button class="btn btn--quiet" type="submit">Withdraw the sign-off</button></p>
           </form>`
@@ -225,14 +240,27 @@ export function scamHelpAdminPage({ user, csrf, statuses, history, counts, msg, 
 
     <section>
       <h2>What the page has counted</h2>
-      <p class="muted small">The last ${counts.days} days. Counts only: no names, addresses or devices. A tap is counted only when the reader's browser runs scripts, so the real number of calls started is at least this.</p>
+      <p class="muted small">The last ${counts.days} days. Counts only: no names, addresses or devices. A tap is counted only when the reader's browser runs scripts, so some calls are missed. A script could also add to these numbers. Read them as a rough guide.</p>
       <div class="scroll"><table><thead><tr><th>Page</th><th class="num">Opens</th><th class="num">Taps on the call button</th><th class="num">Helped: yes</th><th class="num">Helped: no</th></tr></thead><tbody>
         ${counts.pages.map((p) => html`<tr><td>${p.path}</td><td class="num">${p.opens}</td><td class="num">${p.calls}</td><td class="num">${p.yes}</td><td class="num">${p.no}</td></tr>`)}
       </tbody></table></div>
       ${counts.sources.length
-        ? html`<h3>Where readers came from</h3><div class="scroll"><table><thead><tr><th>Source</th><th class="num">Opens</th></tr></thead><tbody>${counts.sources.map((s) => html`<tr><td>${s.source}</td><td class="num">${s.visits}</td></tr>`)}</tbody></table></div>
-            <p class="muted small">Give each partner its own link, such as <code>${PAGES.en.path}?utm_source=partner-name</code>, to see how many readers each one sends.</p>`
+        ? html`<h3>Where readers came from</h3><div class="scroll"><table><thead><tr><th>Source</th><th class="num">Opens</th></tr></thead><tbody>${counts.sources.map((s) => html`<tr><td>${s.source}</td><td class="num">${s.visits}</td></tr>`)}</tbody></table></div>`
         : ''}
+    </section>
+
+    <section class="stack narrow" aria-labelledby="sh-partners">
+      <h2 id="sh-partners">Partner links</h2>
+      <p class="muted small">To see how many readers a partner sends, list a short name for the partner here and give them the link shown below. Use the organisation's name, never a person's. A link's tag is stored only if it is on this list, so nothing typed into a link can identify a reader.</p>
+      <form method="post" action="/admin/scam-help/partners" class="stack">${csrfField(csrf)}
+        <label>Partner names <span class="hint">One on each line. Lower-case letters and hyphens only, for example legal-aid-kl. No numbers.</span><textarea name="partners" rows="4" spellcheck="false">${(values.partners ?? partners.join('\n'))}</textarea></label>
+        <p><button class="btn btn--quiet" type="submit">Save partner names</button></p>
+      </form>
+      ${partners.length
+        ? html`<div class="scroll scroll--wide"><table><thead><tr><th>Partner</th>${statuses.map((st) => html`<th>${LANG_NAME[st.lang]} link</th>`)}</tr></thead><tbody>
+            ${partners.map((name) => html`<tr><td>${name}</td>${statuses.map((st) => html`<td><code>${config.siteUrl}${PAGES[st.lang].path}?utm_source=${name}</code></td>`)}</tr>`)}
+          </tbody></table></div>`
+        : html`<p class="empty">No partner names yet. Visits are still counted, by where the reader came from.</p>`}
     </section>
 
     <section>

@@ -72,10 +72,23 @@ export function parseForm(buf) {
   return out;
 }
 
+/** The addresses in X-Forwarded-For, in the order the proxies added them. */
+export function forwardedFor(req) {
+  return String(req.headers['x-forwarded-for'] || '').split(',').map((s) => s.trim()).filter(Boolean);
+}
+
+/**
+ * The address a request came from, for rate limits. It is never stored.
+ * Each proxy adds the address it received the request from to the end of X-Forwarded-For. With TRUST_PROXY=1 the
+ * last entry was written by our own proxy and is the reader's address; with 2, the one before it. Anything further
+ * to the left was sent by the reader's own software and can say whatever it likes, so it is never used: otherwise
+ * anyone could dodge every rate limit by sending a different made-up address each time.
+ */
 export function clientIp(req) {
   if (config.trustProxy) {
-    const fwd = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim();
-    if (fwd) return fwd;
+    const fwd = forwardedFor(req);
+    const own = fwd[fwd.length - config.trustProxy];
+    if (own) return own;
   }
   return req.socket.remoteAddress || 'unknown';
 }

@@ -8,7 +8,7 @@ import { fmtDate, fmtDayMonth, fmtWeekday, fmtTime, rm } from '../format.js';
 import { areaUrl } from '../library.js';
 import { publicModified } from '../repo.js';
 import { mediaSize } from '../imagesize.js';
-import { liveLangs, PAGES as SCAM_PAGES } from '../scamhelp.js';
+import { liveLangs, PAGES as SCAM_PAGES, HTML_LANG as SCAM_LANG } from '../scamhelp.js';
 
 export const CONSENT_NEWSLETTER =
   'I agree to receive the Lawgistics Malaysia newsletter by email and to my email address being stored for that purpose. I can unsubscribe at any time.';
@@ -509,8 +509,14 @@ function indexRow(a, n) {
  * on one of them. It appears only while the page is public.
  */
 function scamHelpStrip() {
-  if (!liveLangs().includes('en')) return '';
-  return html`<aside class="wrap sos-strip" aria-label="Scam first aid"><a href="${SCAM_PAGES.en.path}"><span class="sq sq--ink" aria-hidden="true"></span><b>Just been scammed?</b> <span>Call 997, then your bank. The first steps, on one page.</span><span class="sos-strip__arrow" aria-hidden="true">→</span></a></aside>`;
+  // One line for each language that is public, in that language. The words come from the page's own text, so the
+  // lawyer who signed the page off has read them.
+  const live = liveLangs();
+  if (!live.length) return '';
+  return html`<aside class="wrap sos-strip" aria-label="Scam first aid">${live.map((l) => {
+    const p = SCAM_PAGES[l];
+    return html`<a href="${p.path}"${l === 'en' ? '' : raw(` lang="${SCAM_LANG[l]}" hreflang="${SCAM_LANG[l]}"`)}><span class="sq sq--ink" aria-hidden="true"></span><b>${p.teaser.lead}</b> <span>${p.teaser.line}</span><span class="sos-strip__arrow" aria-hidden="true">→</span></a>`;
+  })}</aside>`;
 }
 
 function pager(path, page, hasMore) {
@@ -918,11 +924,17 @@ function pageHead({ label = '', title, intro = '', sq = 'ink' }) {
   </header>`;
 }
 
-/** A Swiss two-column row: a small label on the left, content on the right. */
-export function row({ label, heading, id, body, cls = '' }) {
+/**
+ * A Swiss two-column row: a small label on the left, content on the right.
+ * `inHeading` puts the label inside the heading, for a label that is part of what the heading means ("Step 1",
+ * then "Call 997"). A reader who moves through the page by its headings then hears both.
+ */
+export function row({ label, heading, id, body, cls = '', inHeading = false }) {
   return html`<section class="row ${cls}" aria-labelledby="${id}">
     <div class="wrap row__grid">
-      <div class="row__label"><p class="label label--quiet">${label}</p><h2 class="row__h" id="${id}">${heading}</h2></div>
+      <div class="row__label">${inHeading
+        ? html`<h2 class="row__h" id="${id}"><span class="label label--quiet">${label}</span> ${heading}</h2>`
+        : html`<p class="label label--quiet">${label}</p><h2 class="row__h" id="${id}">${heading}</h2>`}</div>
       <div class="row__body">${body}</div>
     </div>
   </section>`;
@@ -1169,7 +1181,7 @@ export function legalHelpPage({ settings, values = {}, problems = [] }) {
         label: 'Where to turn', heading: 'Places that can help', id: 'lh-places',
         body: html`<ol class="places">${HELP_PLACES.map(([name, what]) => html`<li><b>${name}</b><span>${what}</span></li>`)}</ol>
           <p class="hint">Eligibility rules and claim limits change. Check with each body directly. If you have a deadline, such as a court date or a time limit to bring a claim, speak to a lawyer promptly.</p>
-          ${liveLangs().includes('en') ? html`<p class="row__more"><a class="more" href="${SCAM_PAGES.en.path}"><span>Just been scammed? Do this now</span><span class="more__arrow" aria-hidden="true">→</span></a></p>` : ''}`,
+          ${liveLangs().includes('en') ? html`<p class="row__more"><a class="more" href="${SCAM_PAGES.en.path}"><span>${SCAM_PAGES.en.title.replace(/\.$/, '')}</span><span class="more__arrow" aria-hidden="true">→</span></a></p>` : ''}`,
       })}
       ${row({
         label: 'Enquiries', heading: 'Ask to be put in touch with a lawyer', id: 'lh-form', cls: 'row--form',

@@ -3,13 +3,13 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { config, mailConfigured } from '../config.js';
 import { q } from '../db.js';
-import { HttpError, rateLimit, sameOrigin, cookie } from '../http.js';
+import { HttpError, rateLimit, sameOrigin, cookie, forwardedFor } from '../http.js';
 import { SESSION_COOKIE, login, logout, csrfOk, userCount } from '../auth.js';
 import * as repo from '../repo.js';
 import * as view from '../views/admin.js';
 import { articlePage, articleUrl } from '../views/public.js';
 import { PROMISE, SITE_NAME } from '../views/layout.js';
-import { checkTransition, checkWorkshopConfirm, helpOpen, checkSignoff } from '../workflow.js';
+import { checkTransition, checkWorkshopConfirm, helpOpen, checkSignoff, proxyCheck } from '../workflow.js';
 import { STATUSES, SOCIAL_FORMATS, LANGS, AUDIENCES } from '../constants.js';
 import { generateTemplateDrafts } from '../social.js';
 import { generateAiDrafts } from '../ai.js';
@@ -53,7 +53,7 @@ function editor(ctx, a, extra = {}) {
   });
 }
 
-function readiness() {
+function readiness(req) {
   const s = repo.allSettings();
   const live = q.get(`SELECT COUNT(*) AS n FROM articles WHERE status = 'published' AND is_demo = 0`).n;
   return [
@@ -63,6 +63,7 @@ function readiness() {
     { ok: mailConfigured(), label: 'Email sending configured (confirmation emails, double opt-in)', how: 'Set MAIL_PROVIDER, RESEND_API_KEY and MAIL_FROM on the server, and verify the sending domain.' },
     { ok: config.siteUrl.startsWith('https://'), label: 'Site address uses https', how: 'Set SITE_URL to the public https:// address.' },
     { ok: !config.demoMode, label: 'Preview mode off', how: 'Unset DEMO_MODE on the production server.' },
+    proxyCheck(forwardedFor(req).length, config.trustProxy),
     { ok: Boolean(s.independence_statement), optional: true, label: 'Independence statement written', how: 'Optional. Shown on About and For lawyers once written in Settings. Until then those pages make no promise about independence.' },
     { ok: helpOpen(s), optional: true, label: 'Legal help enquiries open, with the recipient and their connection to Lawgistics named', how: 'Optional. Until then the page lists public bodies only.' },
     // Not yet signed off is a choice. Public but overdue for its recheck, or down because the text changed, is work to do.
@@ -98,7 +99,7 @@ export function registerAdmin(router) {
 
   router.get('/admin', guard((ctx) => {
     const counts = Object.fromEntries(q.all('SELECT status, COUNT(*) AS n FROM articles GROUP BY status').map((r) => [r.status, r.n]));
-    return { status: 200, body: view.dashboardPage({ user: ctx.user, csrf: ctx.csrf, d: dashboard(30), counts, readiness: readiness(), msg: ctx.query.get('msg') }) };
+    return { status: 200, body: view.dashboardPage({ user: ctx.user, csrf: ctx.csrf, d: dashboard(30), counts, readiness: readiness(ctx.req), msg: ctx.query.get('msg') }) };
   }));
 
   /* articles */
@@ -383,7 +384,7 @@ export function registerAdmin(router) {
   };
   const scamAdmin = (ctx, extra = {}) => scamHelpAdminPage({
     user: ctx.user, csrf: ctx.csrf, statuses: scamHelp.LANGS.map((l) => scamHelp.status(l)), history: repo.signoffHistory(scamHelp.PAGE),
-    counts: scamHelpCounts(scamHelp.LANGS.map((l) => scamHelp.PAGES[l].path)), msg: ctx.query.get('msg'), ...extra,
+    counts: scamHelpCounts(scamHelp.LANGS.map((l) => scamHelp.PAGES[l].path)), partners: scamHelp.partners(), msg: ctx.query.get('msg'), ...extra,
   });
   router.get('/admin/scam-help', guard((ctx) => ({ status: 200, body: scamAdmin(ctx) })));
 
@@ -400,6 +401,23 @@ export function registerAdmin(router) {
       }),
     };
   }));
+
+  // The share picture, so that whoever signs the page off sees it. The public address answers only while the page is public.
+  router.get('/admin/scam-help/card/:lang', guard((ctx) => {
+    const png = scamHelp.shareCard(scamLang(ctx));
+    return png ? { status: 200, headers: { 'Content-Type': 'image/png' }, body: png } : null;
+  }));
+
+  // Names for partner links. Only a name on this list is ever stored from a link's tag.
+  router.post('/admin/scam-help/partners', guard((ctx) => {
+    const res = scamHelp.parsePartners(ctx.body.partners);
+    const problems = [];
+    if (res.rejected.length) problems.push(`These cannot be used as partner names: ${res.rejected.slice(0, 8).join(', ')}. Use lower-case letters and hyphens only, for example legal-aid-kl. No numbers, so that a name can never be a phone or IC number.`);
+    if (res.tooMany) problems.push(`List at most ${scamHelp.MAX_PARTNERS} partner names.`);
+    if (problems.length) return { status: 422, body: scamAdmin(ctx, { problems, values: { partners: String(ctx.body.partners || '').slice(0, 2000) } }) };
+    repo.setSetting(scamHelp.PARTNERS_KEY, res.names.join(','));
+    return { redirect: '/admin/scam-help?msg=partners' };
+  }, { post: true }));
 
   router.post('/admin/scam-help/:lang/signoff', guard((ctx) => {
     const lang = scamLang(ctx);

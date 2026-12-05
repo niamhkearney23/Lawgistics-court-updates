@@ -8,6 +8,12 @@ const isTest = env.NODE_ENV === 'test';
 function bool(v) {
   return v === '1' || v === 'true';
 }
+/** How many proxies of our own sit between the internet and this server: 0 for none, 1 for a host's proxy, 2 with a CDN in front of that. */
+function hops(v) {
+  if (v === 'true') return 1;
+  const n = Number(v);
+  return Number.isInteger(n) && n > 0 && n <= 5 ? n : 0;
+}
 
 export const config = {
   isProd,
@@ -23,7 +29,7 @@ export const config = {
     name: env.ADMIN_NAME || 'Editor',
   },
   demoMode: bool(env.DEMO_MODE),
-  trustProxy: bool(env.TRUST_PROXY),
+  trustProxy: hops(env.TRUST_PROXY),
   mail: {
     provider: (env.MAIL_PROVIDER || 'none').toLowerCase(),
     resendKey: env.RESEND_API_KEY || '',

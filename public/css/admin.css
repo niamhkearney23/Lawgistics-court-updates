@@ -168,6 +168,9 @@ th:last-child, td:last-child { padding-right: 0; }
 th { font-size: .8rem; font-weight: 600; color: var(--muted); white-space: nowrap; vertical-align: bottom; }
 .num { text-align: right; white-space: nowrap; }
 .scroll--wide table { min-width: 46rem; }
+/* the scam help page's share picture, shown to whoever signs the page off */
+.cardshot { display: grid; gap: .4rem; max-width: 30rem; }
+.cardshot img { display: block; width: 100%; height: auto; border: 1px solid var(--line); }
 .cell-title { min-width: 15rem; }
 .cell-title a { font-family: var(--serif); font-size: 1.1rem; line-height: 1.25; letter-spacing: -.005em; color: var(--ink); text-decoration: none; }
 .cell-title a:hover { text-decoration: underline; }

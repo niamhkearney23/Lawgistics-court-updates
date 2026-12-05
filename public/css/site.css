@@ -529,6 +529,8 @@ strong, b { font-weight: 650; }
 .call__num { font-family: var(--sans); font-weight: 750; font-size: clamp(4.6rem, 2.4rem + 11vw, 7.6rem); line-height: .86; letter-spacing: -.045em; font-variant-numeric: lining-nums tabular-nums; margin-left: -.04em; }
 .call__who { margin-top: .55rem; padding-top: .6rem; border-top: 1px solid color-mix(in srgb, var(--chalk) 35%, transparent); font-size: .95rem; font-weight: 550; line-height: 1.3; }
 .sos__alt { margin-top: .8rem; font-size: .92rem; line-height: 1.45; color: var(--ink-2); max-width: 40ch; }
+/* the one line a reader may need before the call: ink, with the same side rule as "What to say" */
+.sos__alt--mark { padding-left: .8rem; color: var(--ink); box-shadow: inset 3px 0 0 var(--ink); }
 /* the promise, and who checked the page */
 .pledge { background: var(--paper); border-bottom: 1px solid var(--rule); }
 .pledge__in { display: grid; gap: .45rem; padding-block: 1.05rem 1.1rem; }
@@ -578,6 +580,7 @@ strong, b { font-weight: 650; }
 .sos-strip a { display: flex; flex-wrap: wrap; align-items: baseline; gap: .2rem .6rem; padding: .9rem 1.1rem; border: 1px solid var(--ink); background: var(--paper); font-family: var(--text); font-size: 1.08rem; line-height: 1.35; text-decoration: none; transition: background-color .25s var(--ease), color .25s var(--ease); }
 .sos-strip a:hover { background: var(--ink); color: var(--chalk); }
 .sos-strip a:hover .sq { background: var(--chalk); }
+.sos-strip a + a { border-top: 0; }
 .sos-strip b { font-weight: 650; }
 .sos-strip .sq { margin-right: .1rem; }
 .sos-strip__arrow { margin-left: auto; font-family: var(--sans); }
@@ -782,7 +785,8 @@ strong, b { font-weight: 650; }
   .row--warn .prose li::before { background: var(--ink); }
   .row--sos { padding: 1rem 0; break-inside: avoid; }
   /* On paper a link cannot be followed, so the address is printed after it. */
-  .row--sos .prose a[href^="http"]::after { content: ' (' attr(href) ')'; font-family: var(--sans); font-size: .8em; overflow-wrap: anywhere; }
+  .row--sos .prose a[href^="http"]::after, .row--sos .sources a[href^="http"]::after { content: ' (' attr(href) ')'; font-family: var(--sans); font-size: .8em; overflow-wrap: anywhere; }
+  .sos__alt--mark { box-shadow: none; padding-left: 0; font-weight: 650; }
 }
 
 /* For lawyers: the latest court updates, as plain lines with their marker. */
