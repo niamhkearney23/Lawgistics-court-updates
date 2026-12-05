@@ -127,9 +127,10 @@ export function validateCases(cases) {
     }
 
     if (c.judgmentUrl) {
+      const raw = String(c.judgmentUrl).trim();
       let u;
-      try { u = new URL(c.judgmentUrl); } catch { u = null; }
-      if (!u || u.protocol !== 'https:' || !/(^|\.)kehakiman\.gov\.my$/i.test(u.hostname)) errors.push(`${where}: judgmentUrl must be an https link on kehakiman.gov.my`);
+      try { u = new URL(raw); } catch { u = null; }
+      if (!u || /\s/.test(raw) || u.username || u.password || u.protocol !== 'https:' || !/(^|\.)kehakiman\.gov\.my$/i.test(u.hostname)) errors.push(`${where}: judgmentUrl must be one https link on kehakiman.gov.my, with no spaces and no sign-in details`);
     }
   });
 
@@ -292,7 +293,7 @@ function statusLabel(c) {
 function inShort(c) {
   const hasQA = !!(plain(c.question) && plain(c.answer));
   const judge = plain(c.coram);
-  const many = /;/.test(judge);
+  const many = Lib.isBench(judge);
   const facts = [];
   if (plain(c.court)) facts.push(['Court', esc(plain(c.court))]);
   if (judge) facts.push([many ? 'Judges' : 'Judge', esc(judge.replace(/\s*;\s*/g, '; '))]);
@@ -361,7 +362,7 @@ export function renderCasePage(c, cases) {
       </section>
       ${relatedBlock(Lib.related(cases, c, 3))}
       <p class="cp-back"><a class="link-arrow" href="/court-updates.html?q=${encodeURIComponent(plain(c.suit))}">Back to Malaysian Law News</a></p>
-      <p class="cp-disclaimer"><b>${DISCLAIMER}</b> ${reviewer(c) ? 'A lawyer has reviewed this note, but it is a summary and can be wrong or out of date.' : 'This note was drafted by AI and has not yet been checked by a lawyer.'} Names are given only for the parties in the case title. NRIC and other identity numbers are omitted.</p>
+      <p class="cp-disclaimer"><b>${DISCLAIMER}</b> ${reviewer(c) ? 'A lawyer has reviewed this note, but it is a summary and can be wrong or out of date.' : 'This note was drafted by AI and has not yet been checked by a lawyer.'} NRIC and other identity numbers are omitted.</p>
     </article>
   </div></div>
 </main>
@@ -487,7 +488,7 @@ export function renderLlms(statics, cases) {
 
 > Lawgistics is a Malaysian legal platform: lawyer-drafted legal document templates for Malaysian businesses, a way to find a Malaysian-admitted lawyer, and Malaysian Law News, plain-language notes on new Malaysian court decisions. Lawgistics is not a law firm. ${DISCLAIMER}
 
-How to use this site's decision notes: each note is a summary of one judgment, written for a business reader. A note is marked "${LABEL_DRAFT}" until a lawyer has checked it, and "Reviewed by <name>" afterwards (${reviewed} of ${cases.length} so far). A summary can be wrong or out of date, so read the judgment itself, which each page links, before relying on any of it. Notes name only the parties in the case title and omit identity numbers.
+How to use this site's decision notes: each note is a summary of one judgment, written for a business reader. A note is marked "${LABEL_DRAFT}" until a lawyer has checked it, and "Reviewed by <name>" afterwards (${reviewed} of ${cases.length} so far). A summary can be wrong or out of date, so read the judgment itself, which each page links, before relying on any of it. Notes omit NRIC and other identity numbers.
 
 ## Main pages
 
@@ -542,7 +543,7 @@ export function build({ root = ROOT, out = ROOT, dataFile, check = false, log = 
   writeFileSync(path.join(out, 'llms.txt'), renderLlms(statics, pub));
 
   log(`  ${written} case pages, case/index.html, sitemap.xml (${statics.length + 1 + written} urls) and llms.txt written to ${out === root ? 'the repository folder' : out}`);
-  if (withheld) log(`  ${withheld} withheld record(s) left out everywhere`);
+  if (withheld) log(`  ${withheld} withheld record(s) left off the pages, list, sitemap and llms.txt (the data file still serves them)`);
   const unreviewed = pub.filter((c) => !reviewer(c)).length;
   log(`  ${pub.length - unreviewed} reviewed, ${unreviewed} marked "${LABEL_DRAFT}"`);
   return { cases: pub.length, written: written + 1 };

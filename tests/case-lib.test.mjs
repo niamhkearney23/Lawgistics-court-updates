@@ -94,3 +94,62 @@ test('question and answer rules (shared fixtures, also run by the Python tests)'
     }
   }
 });
+
+test('words: typographic punctuation and invisible characters separate words', () => {
+  assert.deepEqual(Lib.words('Dato’ Dr Ghazali'), ['dato', 'dr', 'ghazali']);
+  assert.deepEqual(Lib.words('Ahmad—Ali'), ['ahmad', 'ali']);
+  assert.deepEqual(Lib.words('2019–2020'), ['2019', '2020']);
+  assert.deepEqual(Lib.words('“Acme” v Beta'), ['acme', 'v', 'beta']);
+  assert.deepEqual(Lib.words('Ahmad​Ali'), ['ahmad', 'ali']);
+});
+
+test('search: a curly apostrophe in the data is found by a straight one, and the other way round', () => {
+  const rows = [{ suit: 'X-1', title: 'Dato’ Dr Ghazali v Beta Sdn Bhd', court: '', coram: '', category: '', summary: '' }];
+  const idx = Lib.buildIndex(rows);
+  assert.equal(Lib.search(idx, "Dato' Dr Ghazali").length, 1);
+  assert.equal(Lib.search(idx, 'dato’ dr').length, 1);
+});
+
+test('singleJudge: the forms the data really uses', () => {
+  const one = (s) => Lib.singleJudge(s);
+  assert.deepEqual(one('Alice Loke Yee Ching, Judge, High Court Kuala Lumpur'), { name: 'Alice Loke Yee Ching', rank: 'Judge' });
+  assert.deepEqual(one('Manira binti Mohd Nor, Judicial Commissioner (Pesuruhjaya Kehakiman)'), { name: 'Manira binti Mohd Nor', rank: 'Judicial Commissioner' });
+  assert.deepEqual(one('Moses Susayan J'), { name: 'Moses Susayan', rank: 'Judge' });
+  assert.deepEqual(one('Moses Susayan, J'), { name: 'Moses Susayan', rank: 'Judge' });
+  assert.deepEqual(one('JC Noradura binti Hamzah'), { name: 'Noradura binti Hamzah', rank: 'Judicial Commissioner' });
+  assert.deepEqual(one('Noradura binti Hamzah (High Court Judge)'), { name: 'Noradura binti Hamzah', rank: 'Judge' });
+  assert.deepEqual(one('Ahmad bin Ali'), { name: 'Ahmad bin Ali', rank: '' });   // a lone name, no rank claimed
+});
+
+test('singleJudge: a bench, a registrar or anything unclear gives no judge', () => {
+  const none = (s) => Lib.singleJudge(s);
+  assert.equal(none('Ahmad bin Ali J and Ong Chee Kwan J'), null);
+  assert.equal(none('Ahmad bin Ali & Ong Chee Kwan, JJCA'), null);
+  assert.equal(none('Ahmad bin Ali, JCA and Ong Chee Kwan, JCA'), null);
+  assert.equal(none('Ahmad bin Ali J\nOng Chee Kwan J'), null);
+  assert.equal(none('Aida binti Ismail, Senior Assistant Registrar'), null);
+  assert.equal(none('Aida binti Ismail, Deputy Registrar'), null);
+});
+
+test('isBench: more than one judge sat', () => {
+  assert.equal(Lib.isBench('Ahmad bin Ali J and Ong Chee Kwan J'), true);
+  assert.equal(Lib.isBench('A, JCA; B, JCA; C, JCA'), true);
+  assert.equal(Lib.isBench('Noradura binti Hamzah, Judicial Commissioner'), false);
+  assert.equal(Lib.isBench(''), false);
+});
+
+test('judgmentUrl: trimmed, and only a clean https link on kehakiman.gov.my counts as the case\'s own', () => {
+  const base = { suit: 'X-1', title: 'A v B' };
+  assert.equal(Lib.hasOwnJudgmentUrl(Object.assign({ judgmentUrl: '  https://ejudgment.kehakiman.gov.my/x?id=1  ' }, base)), true);
+  assert.equal(Lib.judgmentUrl(Object.assign({ judgmentUrl: '  https://ejudgment.kehakiman.gov.my/x?id=1  ' }, base)), 'https://ejudgment.kehakiman.gov.my/x?id=1');
+  assert.equal(Lib.hasOwnJudgmentUrl(Object.assign({ judgmentUrl: 'http://ejudgment.kehakiman.gov.my/x' }, base)), false);
+  assert.equal(Lib.hasOwnJudgmentUrl(Object.assign({ judgmentUrl: 'https://evil.example/x' }, base)), false);
+  assert.equal(Lib.hasOwnJudgmentUrl(base), false);
+});
+
+test('answer: a company suffix ends a sentence only when the next word starts a new one', () => {
+  assert.deepEqual(Lib.validateAnswer('The court held that the buyer must pay the balance of the price because the contract made it due on completion against Beta Foods Sdn Bhd.'), []);
+  const two = Lib.validateAnswer('The court held that the buyer must pay the balance because the contract made it due on completion with Beta Foods Sdn Bhd. Costs were also awarded to the seller and the appeal was dismissed.');
+  assert.ok(two.join(' ').toLowerCase().includes('one sentence'), JSON.stringify(two));
+  assert.equal(Lib.validateAnswer('The court held that Acme Co. Ltd. could keep the deposit because the buyer failed to pay the balance on the date the agreement set.').length, 0);
+});

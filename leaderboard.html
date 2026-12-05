@@ -76,11 +76,13 @@
 <script src="assets/js/store.js"></script>
 <script src="assets/js/site.js"></script>
 <script src="assets/data/court-updates.js"></script>
+<script src="assets/js/case-lib.js"></script>
 <script>
 var LB_DATA = CU_DATA;
 (function(){
   "use strict";
-  var cases=LB_DATA.cases||[];
+  // A withheld case stays out of the leaderboard as it does everywhere else.
+  var cases=(LB_DATA.cases||[]).filter(function(c){ return window.CaseLib ? window.CaseLib.isPublic(c) : !c.withheld; });
   function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];}); }
 
   function courtName(c){

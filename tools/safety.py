@@ -122,8 +122,14 @@ def possible_non_party_names(text, title, coram=''):
 # ------------------------------------------------- question and answer rules --
 
 _ABBREV = re.compile(
-    r"\b(?:Sdn|Bhd|Dr|Dato|Datuk|Datin|Tan Sri|Tun|Mr|Mrs|Ms|Ltd|Co|Corp|Inc|Pte|Anor|Ors|No|Nos|vs|v|ss|s|Pt|Bro|Hj|Hjh|"
+    r"\b(?:Sdn|Dr|Dato|Datuk|Datin|Tan Sri|Tun|Mr|Mrs|Ms|No|Nos|vs|v|ss|s|Pt|Bro|Hj|Hjh|"
     r"Bin|Binti|Encik|Puan|Cik|Prof|Ex p|St|Jr|Sr|Fed|Ct|App|Cap|Art|Ord|Sec|Reg|Rule|para|paras|etc|e\.g|i\.e)\.", re.I)
+# Company suffixes: their full stop can also END a sentence ("... against Beta Foods
+# Sdn Bhd."), unless another suffix or a lower-case word follows ("Acme Co. Ltd.").
+# The same rule as sentenceCount in assets/js/case-lib.js.
+_SUFFIX = re.compile(r"\b(?:Bhd|Ltd|Co|Corp|Inc|Pte|Anor|Ors)\.", re.I)
+_SUFFIX_WORDS = frozenset(('bhd', 'ltd', 'co', 'corp', 'inc', 'pte', 'sdn', 'anor', 'ors',
+                           'berhad', 'limited', 'plc', 'v', 'vs'))
 _BARE_OUTCOME = re.compile(
     r"^(?:the\s+)?(?:appeal|application|claim|action|suit|petition|motion|summons|case)s?"
     r"(?:\s+(?:was|were|is|are|has been|have been))?\s+"
@@ -134,8 +140,18 @@ def word_count(s):
     return len(re.findall(r'\S+', str(s or '').strip()))
 
 
+def _suffix_ends_sentence(rest):
+    if not rest.strip():
+        return True
+    m = re.match(r'\s+([A-Z"\'(\u2018\u201c]\S*)', rest)
+    if not m:
+        return False
+    return re.sub(r'[^A-Za-z]', '', m.group(1)).lower() not in _SUFFIX_WORDS
+
+
 def sentence_count(text):
     s = _ABBREV.sub(lambda m: m.group(0).replace('.', '\u2024'), str(text))
+    s = _SUFFIX.sub(lambda m: m.group(0) if _suffix_ends_sentence(m.string[m.end():]) else m.group(0).replace('.', '\u2024'), s)
     s = re.sub(r'(\d)\.(\d)', '\\1\u2024\\2', s)
     s = re.sub(r'\b([A-Z])\.', '\\1\u2024', s)
     return len(re.findall(r'[.!?]+(?=\s+[A-Z"\'(\u2018\u201c]|\s*$)', s))

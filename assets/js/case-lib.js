@@ -38,10 +38,14 @@
     return s.toLowerCase();
   }
 
-  // The words of a string: runs of letters and digits. Punctuation, slashes,
-  // hyphens, full stops and apostrophes all separate words, so the case number
-  // "WA-22NCvC-456-07.2025" is the five words wa, 22ncvc, 456, 07 and 2025.
-  var WORD = /[a-z0-9À-￿]+/g;
+  // The words of a string: runs of letters, digits and combining marks.
+  // Everything else separates words: hyphens and dashes (ASCII or typographic),
+  // full stops, slashes, apostrophes and quotation marks (straight or curly),
+  // the ellipsis and zero-width spaces. So the case number "WA-22NCvC-456-07.2025"
+  // is the five words wa, 22ncvc, 456, 07 and 2025, and "claimed\u2014criticism"
+  // is two words.
+  var WORD;
+  try { WORD = new RegExp('[\\p{L}\\p{N}\\p{M}]+', 'gu'); } catch (e) { WORD = /[a-z0-9\u00c0-\u024f]+/g; } // very old engines: Latin letters only
   function words(s) { return fold(s).match(WORD) || []; }
 
   // "WA-22NCvC-456-07.2025" -> "wa-22ncvc-456-07-2025". The address of a case's
@@ -72,27 +76,61 @@
   // case has no page, is not in the sitemap or llms.txt, and is not listed.
   function isPublic(c) { return !!c && !c.withheld; }
 
-  function judgmentUrl(c) { return (c && c.judgmentUrl) || EJUDGMENT_SEARCH; }
-  function hasOwnJudgmentUrl(c) { return !!(c && c.judgmentUrl); }
+  // The case's own link, only if it is one https address on kehakiman.gov.my with
+  // no spaces and no sign-in details. Anything else is ignored here (the build
+  // refuses such data, so this is the second line, not the first).
+  function ownJudgmentUrl(c) {
+    var raw = c && c.judgmentUrl ? String(c.judgmentUrl).trim() : '';
+    if (!raw || /\s/.test(raw)) return '';
+    var u;
+    try { u = new URL(raw); } catch (e) { return ''; }
+    if (u.protocol !== 'https:' || u.username || u.password) return '';
+    if (!/(^|\.)kehakiman\.gov\.my$/i.test(u.hostname)) return '';
+    return raw;
+  }
+  function judgmentUrl(c) { return ownJudgmentUrl(c) || EJUDGMENT_SEARCH; }
+  function hasOwnJudgmentUrl(c) { return !!ownJudgmentUrl(c); }
 
   /* ----------------------------------------------------------------- judge -- */
 
-  // The judge, only when the record names exactly one. A bench of several
-  // (separated by ";" in the record) returns null, and so does a name that the
-  // record says is partly illegible. Returns { name, rank }.
-  var RANK = /\b(Judicial Commissioner|Judge|Justice|JCA|FCJ|JC|CJM|CJ|PCA|Hakim)\b/gi;
+  // The judge, only when the record names exactly one. This fails CLOSED: a
+  // bench of several (separated by ";" in the record, or written "A and B",
+  // "A & B", "A dan B", over several lines, or with a plural rank), a name the
+  // record says is partly illegible, and an office that is not a judge's (a
+  // Registrar) all return null. Returns { name, rank }. The rank is read from
+  // before the name ("JC Asmah ..."), after it ("Ahmad J", "Ahmad, Judge") or
+  // after a comma, and any court or place text after it is dropped.
+  var RANK_NAMES = 'Judicial Commissioner|Judge|Justice|JCA|FCJ|JC|CJM|CJ|PCA|J';
+  var RANK_TITLES = { J: 'Judge', JC: 'Judicial Commissioner' };
+  // True when the record names more than one judge, however it is written.
+  function isBench(coram) {
+    var s = String(coram == null ? '' : coram).replace(/[\s;]+$/, '').trim();
+    return /;|[\r\n]/.test(s)                                             // "A; B", or one per line
+      || /\s(?:and|dan|&)\s/i.test(s)                                     // "A and B", "A & B"; not a/l or a/p
+      || /\b(?:JJ|JJCA|FCJJ|Judges|Justices)\b/i.test(s);                // a plural rank
+  }
   function singleJudge(coram) {
-    var s = String(coram == null ? '' : coram).trim();
+    var s = String(coram == null ? '' : coram).replace(/[\s;]+$/, '').trim();
     if (!s) return null;
-    if (/;/.test(s)) return null;
-    if (/illegible|\.\.\.|…|\?\?/i.test(s)) return null;
-    var ranks = s.match(RANK) || [];
-    if (ranks.length > 1) return null;
-    var rank = ranks[0] || '';
-    var name = s.replace(/[,\s]+(Judicial Commissioner|Judge|Justice|JCA|FCJ|JC|CJM|CJ|PCA|Hakim)\s*\.?\s*$/i, '');
-    name = name.replace(/^\s*(YA|Y\.A\.|Yang Arif)\s+/i, '').replace(/[,\s]+$/, '').trim();
+    if (isBench(s)) return null;
+    if (/illegible|\.\.\.|\u2026|\?\?/i.test(s)) return null;
+    var inBrackets = '';
+    s = s.replace(/\s*\(([^)]*)\)/g, function (all, inner) { inBrackets += ' ' + inner; return ''; });   // "(High Court Judge)", "(Pesuruhjaya Kehakiman)"
+    var parts = s.split(/\s*,\s*/);
+    var name = parts[0], rank = '', m;
+    if ((m = /^(JCA|FCJ|JC|CJM|CJ|PCA)\.?\s+(.+)$/.exec(name))) { rank = m[1]; name = m[2]; }
+    else if ((m = new RegExp('^(.+?)\\s+(' + RANK_NAMES + ')\\.?$', 'i').exec(name))) { name = m[1]; rank = m[2]; }
+    else if (parts[1]) {
+      var r = /^(Judicial Commissioner|Judge|Justice|JCA|FCJ|JC|CJM|CJ|PCA|J|High Court Judge|Judge of\b.*)$/i.exec(parts[1]);
+      if (!r) return null;                                                // "..., Senior Assistant Registrar": not a judge's office
+      rank = parts[1].replace(/\bof\b.*/i, '').trim();
+    }
+    name = name.replace(/^\s*(?:Y\.?\s?A\.?A?\.?|Yang Arif)\s+/i, '').trim();
     if (!name || name.split(/\s+/).length < 2) return null;
-    if (/,/.test(name)) return null; // two names run together: not one judge
+    if (/,/.test(name)) return null;
+    if (!rank && (m = /\b(Judicial Commissioner|Judge|Justice)\b/i.exec(inBrackets))) rank = m[1];
+    var key = rank.toUpperCase();
+    if (RANK_TITLES[key]) rank = RANK_TITLES[key];
     return { name: name, rank: rank };
   }
 
@@ -141,7 +179,7 @@
   function highlight(text, queryWords) {
     var s = String(text == null ? '' : text);
     if (!queryWords || !queryWords.length) return esc(s);
-    var out = '', last = 0, re = new RegExp(WORD.source, 'gi'), m;
+    var out = '', last = 0, re = new RegExp(WORD.source, WORD.flags), m;
     while ((m = re.exec(s))) {
       var token = m[0], f = fold(token), take = 0;
       for (var i = 0; i < queryWords.length; i++) {
@@ -211,7 +249,18 @@
   //             decided and why. Never a bare outcome such as "Appeal dismissed."
   // These checks are mechanical. They cannot tell whether an answer is TRUE:
   // that is the reviewing lawyer's job, against the judgment.
-  var ABBREV = /\b(?:Sdn|Bhd|Dr|Dato|Datuk|Datin|Tan Sri|Tun|Mr|Mrs|Ms|Ltd|Co|Corp|Inc|Pte|Anor|Ors|No|Nos|vs|v|ss|s|Pt|Bro|Hj|Hjh|Bin|Binti|Encik|Puan|Cik|Prof|Ex p|St|Jr|Sr|Fed|Ct|App|Cap|Art|Ord|Sec|Reg|Rule|para|paras|etc|e\.g|i\.e)\./gi;
+  // Abbreviations whose full stop never ends a sentence.
+  var ABBREV = /\b(?:Sdn|Dr|Dato|Datuk|Datin|Tan Sri|Tun|Mr|Mrs|Ms|No|Nos|vs|v|ss|s|Pt|Bro|Hj|Hjh|Bin|Binti|Encik|Puan|Cik|Prof|Ex p|St|Jr|Sr|Fed|Ct|App|Cap|Art|Ord|Sec|Reg|Rule|para|paras|etc|e\.g|i\.e)\./gi;
+  // Company suffixes: their full stop can also END a sentence ("...against Beta Foods Sdn Bhd."),
+  // unless another suffix or a lower-case word follows ("Acme Co. Ltd.", "Anor. v Beta").
+  var SUFFIX = /\b(?:Bhd|Ltd|Co|Corp|Inc|Pte|Anor|Ors)\./gi;
+  var SUFFIX_WORDS = { bhd: 1, ltd: 1, co: 1, corp: 1, inc: 1, pte: 1, sdn: 1, anor: 1, ors: 1, berhad: 1, limited: 1, plc: 1, v: 1, vs: 1 };
+  function suffixEndsSentence(rest) {
+    if (/^\s*$/.test(rest)) return true;
+    var m = /^\s+([A-Z"'(\u2018\u201c][^\s]*)/.exec(rest);
+    if (!m) return false;
+    return !SUFFIX_WORDS[m[1].replace(/[^A-Za-z]/g, '').toLowerCase()];
+  }
 
   function wordCount(s) { return (String(s).trim().match(/\S+/g) || []).length; }
 
@@ -219,6 +268,7 @@
   // decimal number or a numbered section.
   function sentenceCount(text) {
     var s = String(text).replace(ABBREV, function (m) { return m.replace('.', '․'); })
+      .replace(SUFFIX, function (m, offset, whole) { return suffixEndsSentence(whole.slice(offset + m.length)) ? m : m.replace('.', '․'); })
       .replace(/(\d)\.(\d)/g, '$1․$2')
       .replace(/\b([A-Z])\./g, '$1․');
     var ends = s.match(/[.!?]+(?=\s+[A-Z"'(‘“]|\s*$)/g);
@@ -283,6 +333,7 @@
     judgmentUrl: judgmentUrl,
     hasOwnJudgmentUrl: hasOwnJudgmentUrl,
     singleJudge: singleJudge,
+    isBench: isBench,
     indexCase: indexCase,
     buildIndex: buildIndex,
     parseQuery: parseQuery,
