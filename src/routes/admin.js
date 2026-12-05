@@ -110,8 +110,8 @@ export function registerAdmin(router) {
   router.post('/admin/articles/:id', guard((ctx) => {
     const a = loadArticle(ctx);
     const input = { ...ctx.body };
-    // A draft that still has its placeholder address takes its address from the headline.
-    if (a.status === 'draft' && !a.published_at && (!input.slug || /^draft-[0-9a-f]{6}$/.test(input.slug)) && input.title) input.slug = input.title;
+    // A draft that still has its placeholder address takes its address from the search title, or else the headline.
+    if (a.status === 'draft' && !a.published_at && (!input.slug || /^draft-[0-9a-f]{6}$/.test(input.slug)) && (input.seo_title || input.title)) input.slug = input.seo_title || input.title;
     const res = repo.updateArticle(a.id, input, ctx.user.name, { revisionKind: ctx.body.revision_kind, revisionNote: ctx.body.revision_note });
     if (!res.ok) return { status: 422, body: editor(ctx, a, { values: { ...a, ...ctx.body }, problems: res.problems }) };
     return { redirect: `/admin/articles/${a.id}?msg=${res.sentBack ? 'sentback' : 'saved'}` };

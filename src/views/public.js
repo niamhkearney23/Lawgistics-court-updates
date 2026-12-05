@@ -1,11 +1,13 @@
 import { html, raw } from '../html.js';
 import { renderText, plainText } from '../markdown.js';
 import { config } from '../config.js';
-import { layout, errorList, wordmark, SITE_NAME, TAGLINE, PROMISE, QUESTION, STANDING_NOTE, NEWSLETTER_NAME } from './layout.js';
-import { TOPICS, TOPIC_BY_SLUG, KINDS, STAGES, SOURCE_TYPES, RECORD_TYPES, PRICE_BANDS, FORMAT_PREFS, AUDIENCES } from '../constants.js';
+import { layout, errorList, wordmark, SITE_NAME, BRAND, SITE_DESCRIPTION, TAGLINE, PROMISE, QUESTION, STANDING_NOTE, NEWSLETTER_NAME } from './layout.js';
+import { TOPICS, TOPIC_BY_SLUG, KINDS, STAGES, SOURCE_TYPES, DECISION_SOURCE_TYPES, RECORD_TYPES, PRICE_BANDS, FORMAT_PREFS, AUDIENCES } from '../constants.js';
 import { parseRecord, reliesOnSecondary, helpOpen } from '../workflow.js';
 import { fmtDate, fmtDayMonth, fmtWeekday, fmtTime, rm } from '../format.js';
 import { areaUrl } from '../library.js';
+import { publicModified } from '../repo.js';
+import { mediaSize } from '../imagesize.js';
 
 export const CONSENT_NEWSLETTER =
   'I agree to receive the Lawgistics Malaysia newsletter by email and to my email address being stored for that purpose. I can unsubscribe at any time.';
@@ -28,21 +30,114 @@ const two = (n) => String(n).padStart(2, '0');
 /* ---------- structured data ---------- */
 
 const ORG_ID = () => `${config.siteUrl}/#organization`;
-/** The publisher, described once on the home page and referred to by its @id elsewhere. */
-const organization = () => ({
-  '@type': 'Organization',
-  '@id': ORG_ID(),
-  name: `${SITE_NAME} Malaysia`,
-  url: config.siteUrl,
-  logo: { '@type': 'ImageObject', url: `${config.siteUrl}/assets/img/logo.png`, width: 512, height: 512 },
-});
-const publisherRef = () => ({ '@type': 'Organization', '@id': ORG_ID(), name: `${SITE_NAME} Malaysia`, url: config.siteUrl, logo: { '@type': 'ImageObject', url: `${config.siteUrl}/assets/img/logo.png` } });
+const WEBSITE_ID = () => `${config.siteUrl}/#website`;
+const ORG_TYPE = 'NewsMediaOrganization';
+const LOGO = () => ({ '@type': 'ImageObject', url: `${config.siteUrl}/assets/img/logo.png`, width: 512, height: 512 });
+const abs = (p) => config.siteUrl + p;
+
+/**
+ * The publisher, described in full on the front page and the About page, and referred to by its @id elsewhere.
+ * Every policy link points at a section that exists on the About or Corrections page.
+ */
+function organization(settings = {}) {
+  return {
+    '@type': ORG_TYPE,
+    '@id': ORG_ID(),
+    name: BRAND,
+    alternateName: SITE_NAME,
+    url: config.siteUrl,
+    logo: LOGO(),
+    description: SITE_DESCRIPTION,
+    areaServed: { '@type': 'Country', name: 'Malaysia' },
+    publishingPrinciples: abs('/about'),
+    verificationFactCheckingPolicy: abs('/about#how-we-report'),
+    correctionsPolicy: abs('/about#corrections'),
+    ownershipFundingInfo: abs('/about#who'),
+    actionableFeedbackPolicy: abs('/corrections'),
+    ...(settings.org_name ? { legalName: settings.org_name } : {}),
+    ...(settings.contact_email ? { email: settings.contact_email } : {}),
+  };
+}
+const publisherRef = () => ({ '@type': ORG_TYPE, '@id': ORG_ID(), name: BRAND, url: config.siteUrl, logo: LOGO() });
 /** A breadcrumb trail from [name, path] pairs; the last item is the page itself. */
 const breadcrumbs = (trail) => ({
   '@type': 'BreadcrumbList',
-  itemListElement: trail.map(([name, p], i) => ({ '@type': 'ListItem', position: i + 1, name, item: config.siteUrl + p })),
+  itemListElement: trail.map(([name, p], i) => ({ '@type': 'ListItem', position: i + 1, name, item: abs(p) })),
 });
-const ONLINE = /online|zoom|teams|webinar|virtual|google meet/i;
+/** Structured data for a plain page: what it is, which site it belongs to, and its breadcrumb. */
+function webPage({ type = 'WebPage', path, name, description, extra = {}, settings = null }) {
+  return {
+    '@context': 'https://schema.org',
+    '@graph': [
+      { '@type': type, '@id': `${abs(path)}#webpage`, url: abs(path), name, description, inLanguage: 'en-MY', isPartOf: { '@id': WEBSITE_ID() }, publisher: publisherRef(), ...extra },
+      breadcrumbs([['Home', '/'], [name, path]]),
+      ...(settings ? [organization(settings)] : []),
+    ],
+  };
+}
+
+/** Said wherever a hypothetical could be mistaken for a report: on the page, in its data and in the feed. */
+export const CTDT_NOTE = 'This explainer describes the law in general terms using a made-up situation. It is not a report of a real case, and it is not legal advice.';
+const CTDT_GENRE = 'Hypothetical explainer';
+
+/** A byline that names the publication rather than a person ("Lawgistics", "Lawgistics Malaysia editors"). */
+const ORG_BYLINE = /^lawgistics(\s+malaysia)?(\s+(team|editors?|editorial( team)?|newsroom|desk|staff))?$/i;
+const authorLd = (a) => (!a.author || ORG_BYLINE.test(a.author.trim()) ? publisherRef() : { '@type': 'Person', name: a.author.trim() });
+
+/**
+ * What search engines show for a story. A court update's headline is often a cover line ("Paid more. Own more?"),
+ * so without a search title we add the court and year, which say what it is about.
+ */
+export function searchTitle(a) {
+  if (a.seo_title) return a.seo_title;
+  if (isCtdt(a)) return a.title;
+  const year = (a.decision_date || '').slice(0, 4);
+  const ctx = [a.court, year].filter(Boolean).join(', ');
+  return ctx ? `${a.title} (${ctx})` : a.title;
+}
+
+/** A photograph as structured data, with its real size and licence. */
+function imageLd(a) {
+  if (!a.image_path) return undefined;
+  const size = mediaSize(a.image_path);
+  const lic = licenceUrl(a.image_licence);
+  const cut = (a.image_credit || '').lastIndexOf(': ');
+  const credit = cut > 0 ? a.image_credit.slice(cut + 2) : a.image_credit;
+  return [{
+    '@type': 'ImageObject',
+    url: abs(a.image_path),
+    contentUrl: abs(a.image_path),
+    ...(size ? { width: size.width, height: size.height } : {}),
+    ...(a.image_alt ? { caption: a.image_alt } : {}),
+    ...(credit ? { creditText: credit } : {}),
+    ...(lic ? { license: lic } : {}),
+    ...(a.image_source ? { acquireLicensePage: a.image_source } : {}),
+  }];
+}
+
+/** A list entry for a story, typed so a hypothetical is never read as a case report. */
+const listItemLd = (a, position) => ({
+  '@type': 'ListItem',
+  position,
+  item: { '@type': isCtdt(a) ? 'Article' : 'NewsArticle', url: abs(articleUrl(a)), name: a.title, ...(isCtdt(a) ? { genre: CTDT_GENRE } : {}) },
+});
+
+/** Workshops are only presented as bookable events while they are confirmed and still to come. */
+export const upcomingWorkshop = (w) => w.status === 'confirmed' && Boolean(w.starts_at) && new Date(w.starts_at).getTime() > Date.now();
+
+/** An instant as Malaysia local time with its offset, e.g. 2027-01-15T19:00:00+08:00. */
+const malaysiaIso = (d) => `${new Date(d.getTime() + 8 * 3600e3).toISOString().slice(0, 19)}+08:00`;
+
+/** Online, in person or both, read from the Format field first; the venue text is only a fallback. */
+function attendance(w) {
+  const f = String(w.delivery || '');
+  const on = /\bonline\b|\bzoom\b|\bteams\b|webinar|virtual|google meet/i.test(f);
+  const inp = /in[- ]person|face[- ]to[- ]face|on[- ]site|\bvenue\b|\bclassroom\b/i.test(f);
+  if (/\bhybrid\b/i.test(f) || (on && inp)) return 'Mixed';
+  if (on) return 'Online';
+  if (inp) return 'Offline';
+  return /\b(zoom|microsoft teams|google meet|webinar|online)\b/i.test(String(w.delivery_details || '')) ? 'Online' : 'Offline';
+}
 
 /** Reading time from the article's own text, at about 220 words a minute. */
 export function readingTime(a) {
@@ -56,7 +151,9 @@ export function readingTime(a) {
 function marker(a, { context = true, link = false } = {}) {
   const kind = isCtdt(a) ? 'Can they do that?' : 'Court update';
   const ctx = isCtdt(a) ? [topicName(a.topic), 'Hypothetical'] : [topicName(a.topic), courtLine(a)];
-  return html`<p class="mk"><span class="sq ${isCtdt(a) ? 'sq--cobalt' : 'sq--ink'}" aria-hidden="true"></span>${link ? html`<a href="/${KINDS[a.kind].path}">${kind}</a>` : html`<span>${kind}</span>`}${context ? html`<span class="mk__ctx">${ctx.filter(Boolean).join(' · ')}</span>` : ''}</p>`;
+  // A hypothetical always says so, even where the context line is left out.
+  const shown = context ? ctx.filter(Boolean) : isCtdt(a) ? ['Hypothetical'] : [];
+  return html`<p class="mk"><span class="sq ${isCtdt(a) ? 'sq--cobalt' : 'sq--ink'}" aria-hidden="true"></span> ${link ? html`<a href="/${KINDS[a.kind].path}">${kind}</a>` : html`<span>${kind}</span>`}${shown.length ? html` <span class="mk__ctx">${shown.join(' · ')}</span>` : ''}</p>`;
 }
 
 /** Topic photo treatments: black and white for work and business, natural colour for homes and consumers, cobalt duotone for every hypothetical. */
@@ -96,8 +193,9 @@ function photoCredit(a) {
 
 function media(a, { ratio = '4-5', eager = false, caption = true, cls = '' } = {}) {
   if (!a.image_path) return plate(a, ratio);
+  const size = mediaSize(a.image_path) || { width: 1600, height: 1200 };
   return html`<figure class="ph ph--${ratio} ph--${treatment(a)} ${cls}">
-    <div class="ph__frame"><img src="${a.image_path}" alt="${a.image_alt}" width="1600" height="1200" loading="${eager ? 'eager' : 'lazy'}" decoding="async"${eager ? raw(' fetchpriority="high"') : ''}></div>
+    <div class="ph__frame"><img src="${a.image_path}" alt="${a.image_alt}" width="${size.width}" height="${size.height}" loading="${eager ? 'eager' : 'lazy'}" decoding="async"${eager ? raw(' fetchpriority="high"') : ''}></div>
     ${caption && a.image_credit ? photoCredit(a) : ''}
   </figure>`;
 }
@@ -109,7 +207,7 @@ function metaLine(a, { reading = true } = {}) {
   if (!isCtdt(a) && stage) bits.push(html`<span class="${stage.open ? 'meta__open' : ''}">${stage.label}</span>`);
   if (isCtdt(a) && a.published_at) bits.push(html`<span><time datetime="${a.published_at}">${fmtDate(a.published_at)}</time></span>`);
   if (reading) bits.push(html`<span>${readingTime(a)} min read</span>`);
-  return html`<p class="meta">${bits}</p>`;
+  return html`<p class="meta">${bits.map((b, i) => (i ? html` ${b}` : b))}</p>`;
 }
 
 function readMore(href, label) {
@@ -246,13 +344,17 @@ const seriesNo = (a) => String(a.series_no).padStart(3, '0');
 
 function questionPanel(a, i) {
   const ground = Q_GROUNDS[i % Q_GROUNDS.length];
-  return html`<li class="qp qp--${ground}">
-    <a class="qp__link" href="${articleUrl(a)}">
-      <span class="qp__top">${a.series_no ? html`<span class="qp__no">No. ${seriesNo(a)}</span>` : html`<span></span>`}<span>${topicName(a.topic)}</span></span>
-      <span class="qp__glyph" aria-hidden="true">?</span>
-      <span class="qp__q">${a.title}</span>
-      <span class="qp__go">Read the answer <span aria-hidden="true">→</span></span>
-    </a>
+  // The question is the heading; the short answer sits below the tile, as text a reader or search engine can quote.
+  return html`<li class="qp-item">
+    <div class="qp qp--${ground}">
+      <a class="qp__link" href="${articleUrl(a)}">
+        <span class="qp__top">${a.series_no ? html`<span class="qp__no">No. ${seriesNo(a)}</span>` : html`<span></span>`} <span>${topicName(a.topic)}</span></span>
+        <span class="qp__glyph" aria-hidden="true">?</span>
+        <h2 class="qp__q">${a.title}</h2>
+        <span class="qp__go">Read the answer <span aria-hidden="true">→</span></span>
+      </a>
+    </div>
+    ${a.dek ? html`<p class="qp__a">${a.dek}</p>` : ''}
   </li>`;
 }
 
@@ -274,7 +376,7 @@ function ctdtSection(items) {
         <span class="cq-hero__top">${hero.series_no ? html`<span>No. ${seriesNo(hero)}</span>` : html`<span></span>`}<span>${topicName(hero.topic)}</span></span>
         <span class="cq-hero__glyph" aria-hidden="true">?</span>
         ${hero.hook ? html`<span class="cq-hero__hook">${hero.hook}</span>` : ''}
-        <span class="cq-hero__q">${hero.title}</span>
+        <h3 class="cq-hero__q">${hero.title}</h3>
         <span class="cq-hero__go">Read the answer <span aria-hidden="true">→</span></span>
       </a>
       ${rest.length
@@ -282,7 +384,7 @@ function ctdtSection(items) {
             <a class="cq__link" href="${articleUrl(a)}">
               <span class="cq__mark" aria-hidden="true">?</span>
               <span class="cq__meta">${a.series_no ? html`<span>No. ${seriesNo(a)}</span>` : ''}<span>${topicName(a.topic)}</span></span>
-              <span class="cq__q">${a.title}</span>
+              <h3 class="cq__q">${a.title}</h3>
             </a>
           </li>`)}</ol>`
         : ''}
@@ -327,7 +429,7 @@ function courtEditSection(edit, stats) {
       <header class="edit__head">
         <p class="label"><span class="sq sq--ink" aria-hidden="true"></span>From the case library</p>
         <h2 class="edit__title" id="edit-h">The Court Edit</h2>
-        <p class="edit__intro">Recent High Court and Court of Appeal civil decisions from the Lawgistics case library. Each summary there is checked against the full judgment.</p>
+        <p class="edit__intro">Recent High Court, Court of Appeal and Federal Court civil decisions from the Lawgistics case library. Each summary there is checked against the full judgment.</p>
         <dl class="edit__stats">
           <div><dt>Decisions in the library</dt><dd>${stats.count}</dd></div>
           ${stats.latestAdded ? html`<div><dt>Last added</dt><dd>${fmtDayMonth(stats.latestAdded)}</dd></div>` : ''}
@@ -339,25 +441,26 @@ function courtEditSection(edit, stats) {
   </section>`;
 }
 
-function deskIndex(topics) {
+function deskIndex(topics, current = '') {
   if (!topics.length) return '';
   return html`<nav class="wrap desk-index" aria-labelledby="desks-h">
     <h2 class="label" id="desks-h"><span class="sq sq--ink" aria-hidden="true"></span>Desks</h2>
-    <ul class="desk-index__list">${topics.map((slug) => html`<li><a href="/topics/${slug}">${topicName(slug)}</a></li>`)}</ul>
+    <ul class="desk-index__list">${topics.map((slug) => html`<li><a href="/topics/${slug}"${slug === current ? raw(' aria-current="page"') : ''}>${topicName(slug)}</a></li>`)}</ul>
   </nav>`;
 }
 
-export function homePage({ lead: leadStory, brief = [], explainers = [], edit = [], editStats = {}, topics = [], topicCounts = {}, recent = [] }) {
+export function homePage({ lead: leadStory, brief = [], explainers = [], edit = [], editStats = {}, topics = [], topicCounts = {}, recent = [], settings = {} }) {
   const ld = {
     '@context': 'https://schema.org',
     '@graph': [
-      { '@type': 'WebSite', '@id': `${config.siteUrl}/#website`, name: `${SITE_NAME} Malaysia`, url: config.siteUrl, description: `${TAGLINE} ${STANDING_NOTE}`, inLanguage: 'en-MY', publisher: { '@id': ORG_ID() } },
-      organization(),
+      { '@type': 'WebSite', '@id': WEBSITE_ID(), name: BRAND, alternateName: SITE_NAME, url: config.siteUrl, description: SITE_DESCRIPTION, inLanguage: 'en-MY', publisher: { '@id': ORG_ID() } },
+      organization(settings),
     ],
   };
   if (!leadStory) {
     return layout({
       path: '/',
+      description: SITE_DESCRIPTION,
       ld,
       body: html`<section class="first">
           <div class="wrap first__grid">
@@ -372,6 +475,7 @@ export function homePage({ lead: leadStory, brief = [], explainers = [], edit = 
   }
   return layout({
     path: '/',
+    description: SITE_DESCRIPTION,
     ld,
     body: html`<h1 class="vh">${SITE_NAME} Malaysia: ${TAGLINE}</h1>
       ${lead(leadStory)}
@@ -407,7 +511,7 @@ function pager(path, page, hasMore) {
   </nav>`;
 }
 
-export function listingPage({ path, title, seoTitle = '', description = '', intro, articles, page = 1, hasMore = false, explainer = false, topic = '' }) {
+export function listingPage({ path, title, seoTitle = '', description = '', intro, articles, page = 1, perPage = 12, hasMore = false, explainer = false, topic = '', topics = [] }) {
   let head;
   if (explainer) {
     head = html`<header class="ph-head ph-head--ctdt">
@@ -440,28 +544,29 @@ export function listingPage({ path, title, seoTitle = '', description = '', intr
   if (!articles.length) {
     body = html`<div class="wrap"><p class="empty">Nothing published here yet.</p></div>`;
   } else if (explainer) {
-    body = html`<ul class="wrap ctdt__grid" aria-label="Questions">${articles.map((a, i) => questionPanel(a, i + (page - 1) * 12))}</ul>`;
+    body = html`<ul class="wrap ctdt__grid" aria-label="Questions">${articles.map((a, i) => questionPanel(a, i + (page - 1) * perPage))}</ul>`;
   } else {
-    body = html`<ol class="wrap ix-list">${articles.map((a, i) => indexRow(a, i + 1 + (page - 1) * 12))}</ol>`;
+    body = html`<ol class="wrap ix-list">${articles.map((a, i) => indexRow(a, i + 1 + (page - 1) * perPage))}</ol>`;
   }
   // Later pages are their own pages: they get their own address and title, so search engines still find older stories.
   const canonical = page > 1 ? `${path}?page=${page}` : path;
-  const pageTitle = (seoTitle || title) + (page > 1 ? ` (page ${page})` : '');
+  const suffix = page > 1 ? ` (page ${page})` : '';
+  const desc = (page > 1 ? `Page ${page}. ` : '') + (description || intro);
   const ld = {
     '@context': 'https://schema.org',
     '@graph': [
       {
         '@type': 'CollectionPage',
-        name: seoTitle || title,
-        description: description || intro,
-        url: config.siteUrl + canonical,
+        '@id': `${abs(canonical)}#webpage`,
+        name: (seoTitle || title) + suffix,
+        description: desc,
+        url: abs(canonical),
         inLanguage: 'en-MY',
-        isPartOf: { '@type': 'WebSite', '@id': `${config.siteUrl}/#website`, url: config.siteUrl },
-        publisher: { '@id': ORG_ID() },
-        mainEntity: {
-          '@type': 'ItemList',
-          itemListElement: articles.map((a, i) => ({ '@type': 'ListItem', position: i + 1 + (page - 1) * 12, url: config.siteUrl + articleUrl(a), name: a.title })),
-        },
+        isPartOf: { '@id': WEBSITE_ID() },
+        publisher: publisherRef(),
+        ...(articles.length
+          ? { mainEntity: { '@type': 'ItemList', itemListElement: articles.map((a, i) => listItemLd(a, i + 1 + (page - 1) * perPage)) } }
+          : {}),
       },
       breadcrumbs([['Home', '/'], [title, path]]),
     ],
@@ -469,24 +574,34 @@ export function listingPage({ path, title, seoTitle = '', description = '', intr
   return layout({
     path,
     canonical,
-    title: pageTitle,
-    description: description || intro,
+    title: (seoTitle || title) + suffix,
+    description: desc,
     ld,
-    body: html`${head}${body}${pager(path, page, hasMore)}${newsletterFeature({ src: path, idPrefix: 'list' })}`,
+    body: html`${head}${body}${pager(path, page, hasMore)}${deskIndex(topics, topic)}${newsletterFeature({ src: path, idPrefix: 'list' })}`,
   });
 }
 
 export function courtEditPage({ edit, stats }) {
+  const description = 'Recent Malaysian High Court, Court of Appeal and Federal Court civil decisions from the Lawgistics case library, each linked to its summary.';
   return layout({
     path: '/court-edit',
-    title: 'The Court Edit',
-    description: 'Recent Malaysian High Court and Court of Appeal civil decisions from the Lawgistics case library.',
+    title: 'The Court Edit: recent Malaysian court decisions',
+    description,
+    ld: webPage({
+      type: 'CollectionPage',
+      path: '/court-edit',
+      name: 'The Court Edit',
+      description,
+      extra: edit.length
+        ? { mainEntity: { '@type': 'ItemList', itemListElement: edit.map((d, i) => ({ '@type': 'ListItem', position: i + 1, url: d.url, name: d.headline || d.title })) } }
+        : {},
+    }),
     body: html`<header class="ph-head">
         <div class="wrap ph-head__grid">
           <p class="label"><span class="sq sq--ink" aria-hidden="true"></span>From the case library</p>
           <h1 class="ph-head__title">The Court Edit</h1>
           <div class="ph-head__intro">
-            <p>The latest High Court and Court of Appeal civil decisions added to the Lawgistics case library, where each summary is checked against the full judgment. Each line links to the summary. For lawyers, and for anyone following the courts.</p>
+            <p>The latest High Court, Court of Appeal and Federal Court civil decisions added to the Lawgistics case library, where each summary is checked against the full judgment. Each line links to the summary. For lawyers, and for anyone following the courts.</p>
             ${stats.count ? html`<p class="hint">${stats.count} decisions in the library${stats.latestAdded ? html`, last added ${fmtDate(stats.latestAdded)}` : ''}.</p>` : ''}
           </div>
         </div>
@@ -501,11 +616,13 @@ export function courtEditPage({ edit, stats }) {
 }
 
 /** For lawyers: what the publication offers practitioners, and the separate practice platform, clearly apart. */
-export function forLawyersPage({ edit = [], stats = {}, values = {}, problems = [], settings = {} }) {
+export function forLawyersPage({ edit = [], stats = {}, values = {}, problems = [], settings = {}, latest = [] }) {
+  const description = 'What Lawgistics offers lawyers: The Court Edit, the case library of Malaysian court decisions, and the newsletter.';
   return layout({
     path: '/for-lawyers',
-    title: 'For lawyers',
-    description: 'What Lawgistics offers lawyers: The Court Edit, the case library and the newsletter.',
+    title: 'For lawyers: Malaysian court decisions and case library',
+    description,
+    ld: webPage({ path: '/for-lawyers', name: 'For lawyers', description }),
     body: html`${pageHead({
       label: 'For lawyers',
       title: 'The decisions, and how they are explained to the public',
@@ -517,9 +634,16 @@ export function forLawyersPage({ edit = [], stats = {}, values = {}, problems = 
           ? html`${ledgerRows(edit, { compact: true })}<p class="row__more">${readMore('/court-edit', 'The full Court Edit')}</p>`
           : html`<p class="empty">The Court Edit is not available right now. <a href="${config.libraryUrl}">Search the case library directly</a>.</p>`,
       })}
+      ${latest.length
+        ? row({
+            label: 'Explained', heading: 'How we explain decisions to the public', id: 'fl-explained',
+            body: html`<ul class="fl-latest">${latest.map((a) => html`<li>${marker(a, { context: false })}<a href="${articleUrl(a)}">${a.title}</a></li>`)}</ul>
+              <p class="row__more">${readMore('/explained', 'All court updates, explained')}</p>`,
+          })
+        : ''}
       ${row({
         label: 'The case library', heading: 'Search the decisions', id: 'fl-library',
-        body: html`<p class="row__lede">High Court and Court of Appeal civil decisions, searchable by area of law, legislation and judge. Each summary is checked against the full judgment.${stats.count ? ` ${stats.count} decisions so far.` : ''}</p>
+        body: html`<p class="row__lede">High Court, Court of Appeal and Federal Court civil decisions, searchable by area of law, legislation and judge. Each summary is checked against the full judgment.${stats.count ? ` ${stats.count} decisions so far.` : ''}</p>
           <p>${readMore(config.libraryUrl, 'Open the case library')}</p>`,
       })}
       ${row({
@@ -552,7 +676,7 @@ export function forLawyersPage({ edit = [], stats = {}, values = {}, problems = 
 
 const SECTION_LABELS = {
   court_update: { what: 'What happened', decision: 'What the court decided', decisionOpen: 'Where the case stands', why: 'Why it matters', limits: 'What this does not tell you' },
-  explainer: { what: 'The situation', decision: 'The general position', why: 'Why it matters', limits: 'What could change the answer' },
+  explainer: { what: 'A hypothetical situation', decision: 'The general position', why: 'Why it matters', limits: 'What could change the answer' },
 };
 
 function nextStep(a, path) {
@@ -603,12 +727,17 @@ export function articlePage({ article: a, sources, revisions, related, preview =
   const stage = STAGES[a.procedural_stage];
   const secondary = reliesOnSecondary(a, sources);
   const record = ctdt ? [] : parseRecord(a.record).items;
-  const updated = a.published_at && a.updated_at && a.updated_at.slice(0, 10) > a.published_at.slice(0, 10) && revisions.length;
+  // The public modified date moves only when readers can see a change: a correction or update note, or new text.
+  const latestRevision = revisions.reduce((m, r) => (r.created_at > m ? r.created_at : m), '');
+  const modified = a.published_at ? publicModified({ ...a, revised_at: a.revised_at || latestRevision }) : '';
+  const updated = Boolean(a.published_at && modified && fmtDate(modified) !== fmtDate(a.published_at));
   const decisionLabel = !ctdt && stage?.open ? labels.decisionOpen : labels.decision;
   const t = TOPIC_BY_SLUG[a.topic];
 
   const sections = [
-    ['what', labels.what, html`<div class="prose">${raw(renderText(a.what_happened))}</div>`],
+    ['what', labels.what, ctdt
+      ? html`<p class="note">An invented example used to explain the law. The people and events are not real.</p><div class="prose">${raw(renderText(a.what_happened))}</div>`
+      : html`<div class="prose">${raw(renderText(a.what_happened))}</div>`],
     ['decision', decisionLabel, html`<div class="prose">${raw(renderText(a.decision))}</div>`],
     record.length
       ? ['record', 'The record', html`<p class="note">What was claimed is not the same as what a court found. Each line is labelled.</p>
@@ -634,7 +763,7 @@ export function articlePage({ article: a, sources, revisions, related, preview =
             ${a.hook ? html`<p class="story-head__hook">${a.hook}</p>` : ''}
             <h1 class="story-head__title">${a.title}</h1>
             <p class="story-head__dek">${a.dek}</p>
-            <p class="story-head__byline">${a.author ? html`<span>By ${a.author}</span>` : ''}${a.published_at ? html`<span>Published <time datetime="${a.published_at}">${fmtDate(a.published_at)}</time></span>` : html`<span>Not yet published</span>`}${updated ? html`<span>Updated <time datetime="${a.updated_at}">${fmtDate(a.updated_at)}</time></span>` : ''}<span>${readingTime(a)} min read</span></p>
+            <p class="story-head__byline">${a.author ? html`<span>By ${a.author}</span> ` : ''}${a.published_at ? html`<span>Published <time datetime="${a.published_at}">${fmtDate(a.published_at)}</time></span> ` : html`<span>Not yet published</span> `}${updated ? html`<span>Updated <time datetime="${modified}">${fmtDate(modified)}</time></span> ` : ''}<span>${readingTime(a)} min read</span></p>
           </div>
           <div class="story-head__media reveal-first">${a.image_path ? media(a, { ratio: '4-5', eager: true }) : html`<span class="story-head__glyph" aria-hidden="true">?</span>`}</div>
         </div>
@@ -647,7 +776,7 @@ export function articlePage({ article: a, sources, revisions, related, preview =
             ${a.hook ? html`<p class="story-head__hook">${a.hook}</p>` : ''}
             <h1 class="story-head__title">${a.title}</h1>
             <p class="story-head__dek">${a.dek}</p>
-            <p class="story-head__byline">${a.author ? html`<span>By ${a.author}</span>` : ''}${a.published_at ? html`<span>Published <time datetime="${a.published_at}">${fmtDate(a.published_at)}</time></span>` : html`<span>Not yet published</span>`}${updated ? html`<span>Updated <time datetime="${a.updated_at}">${fmtDate(a.updated_at)}</time></span>` : ''}<span>${readingTime(a)} min read</span></p>
+            <p class="story-head__byline">${a.author ? html`<span>By ${a.author}</span> ` : ''}${a.published_at ? html`<span>Published <time datetime="${a.published_at}">${fmtDate(a.published_at)}</time></span> ` : html`<span>Not yet published</span> `}${updated ? html`<span>Updated <time datetime="${modified}">${fmtDate(modified)}</time></span> ` : ''}<span>${readingTime(a)} min read</span></p>
           </div>
           <div class="story-head__media reveal-first">${media(a, { ratio: '4-5', eager: true })}</div>
         </div>
@@ -658,16 +787,16 @@ export function articlePage({ article: a, sources, revisions, related, preview =
   const aside = ctdt
     ? html`<div class="casefile casefile--ctdt">
         <p class="casefile__h">About this answer</p>
-        <p>This explainer describes the law in general terms using a made-up situation. It is not a report of a real case, and it is not legal advice.</p>
+        <p>${CTDT_NOTE}</p>
       </div>`
     : html`<div class="casefile">
         <p class="casefile__h">Case file</p>
         <dl>
-          ${a.court ? html`<div><dt>Court</dt><dd>${a.court}${a.court_place ? html`<span class="casefile__place">, ${a.court_place}</span>` : ''}</dd></div>` : ''}
-          ${a.case_name ? html`<div><dt>Case</dt><dd><i>${a.case_name}</i></dd></div>` : ''}
-          ${a.case_ref ? html`<div><dt>Reference</dt><dd>${a.case_ref}</dd></div>` : ''}
-          ${a.decision_date ? html`<div><dt>Decided</dt><dd><time datetime="${a.decision_date}">${fmtDate(a.decision_date)}</time></dd></div>` : ''}
-          ${stage ? html`<div><dt>Stage</dt><dd><strong class="${stage.open ? 'stage stage--open' : 'stage'}">${stage.label}</strong><span class="casefile__note">${stage.note}</span></dd></div>` : ''}
+          ${a.court ? html`<div><dt>Court</dt> <dd>${a.court}${a.court_place ? html`<span class="casefile__place">, ${a.court_place}</span>` : ''}</dd></div>` : ''}
+          ${a.case_name ? html`<div><dt>Case</dt> <dd><i>${a.case_name}</i></dd></div>` : ''}
+          ${a.case_ref ? html`<div><dt>Reference</dt> <dd>${a.case_ref}</dd></div>` : ''}
+          ${a.decision_date ? html`<div><dt>Decided</dt> <dd><time datetime="${a.decision_date}">${fmtDate(a.decision_date)}</time></dd></div>` : ''}
+          ${stage ? html`<div><dt>Stage</dt> <dd><strong class="${stage.open ? 'stage stage--open' : 'stage'}">${stage.label}</strong><span class="casefile__note">${stage.note}</span></dd></div>` : ''}
         </dl>
         ${librarySource ? html`<p class="casefile__more"><a href="${librarySource.url}">Full case summary for lawyers<span class="vh"> (in the case library)</span><span aria-hidden="true"> ↗</span></a><span class="casefile__note">Judges, legislation and reasoning, in the case library.</span></p>` : ''}
       </div>`;
@@ -691,7 +820,7 @@ export function articlePage({ article: a, sources, revisions, related, preview =
     </div>
     ${related.length
       ? html`<section class="rel" aria-labelledby="rel-h"><div class="wrap">
-          <header class="sechead sechead--row"><h2 class="sechead__title sechead__title--sm" id="rel-h">Keep reading</h2></header>
+          <header class="sechead sechead--row"><h2 class="sechead__title sechead__title--sm" id="rel-h">Keep reading</h2>${t && !preview ? readMore(`/topics/${t.slug}`, `More on ${t.name}`) : ''}</header>
           <ul class="rel__row">${related.map(relatedRow)}</ul>
         </div></section>`
       : ''}
@@ -699,32 +828,61 @@ export function articlePage({ article: a, sources, revisions, related, preview =
   ${a.next_step_kind === 'newsletter' ? '' : newsletterFeature({ src: path, idPrefix: 'art' })}`;
 
   const description = a.seo_description || a.dek;
+  const jur = a.jurisdiction || 'Malaysia';
+  const cites = sources.map((x) => x.source_type === 'legislation'
+    ? { '@type': 'Legislation', name: x.title, legislationJurisdiction: jur, ...(x.url ? { url: x.url } : {}) }
+    : { '@type': 'CreativeWork', name: x.title, ...(x.url ? { url: x.url } : {}) });
+  const basedOn = sources.filter((x) => x.url && DECISION_SOURCE_TYPES.includes(x.source_type)).map((x) => x.url);
+  const corrections = revisions.filter((r) => r.kind === 'correction').map((r) => ({ '@type': 'CorrectionComment', text: r.note, datePublished: r.created_at }));
+  const size = a.image_path ? mediaSize(a.image_path) : null;
+  const title = searchTitle(a);
   return layout({
     path,
-    title: a.seo_title || a.title,
+    title,
     description,
     body,
     noindex: Boolean(preview),
     banner: preview,
-    og: { type: 'article', title: a.title, image: a.image_path || '', publishedTime: a.published_at || '', modifiedTime: a.updated_at || '', section: topicName(a.topic) },
+    og: {
+      type: 'article',
+      title: a.title,
+      image: a.image_path || '',
+      imageAlt: a.image_alt || '',
+      imageWidth: size?.width,
+      imageHeight: size?.height,
+      publishedTime: a.published_at || '',
+      modifiedTime: modified || '',
+      section: topicName(a.topic),
+    },
     ld: preview
       ? null
       : {
           '@context': 'https://schema.org',
           '@graph': [
             {
-          '@type': ctdt ? 'Article' : 'NewsArticle',
-          headline: a.title,
-          description,
-          datePublished: a.published_at,
-          dateModified: a.updated_at,
-          inLanguage: 'en-MY',
-          articleSection: topicName(a.topic) || undefined,
-          mainEntityOfPage: config.siteUrl + path,
-          image: a.image_path ? [config.siteUrl + a.image_path] : undefined,
-          author: a.author ? { '@type': 'Person', name: a.author } : { '@type': 'Organization', name: SITE_NAME },
-          publisher: publisherRef(),
-          isAccessibleForFree: true,
+              '@type': ctdt ? 'Article' : 'NewsArticle',
+              '@id': `${abs(path)}#article`,
+              url: abs(path),
+              headline: a.title,
+              ...(title !== a.title ? { alternativeHeadline: title } : {}),
+              description,
+              datePublished: a.published_at,
+              dateModified: modified || a.published_at,
+              inLanguage: 'en-MY',
+              articleSection: topicName(a.topic) || undefined,
+              mainEntityOfPage: abs(path),
+              isPartOf: { '@id': WEBSITE_ID() },
+              image: imageLd(a),
+              author: authorLd(a),
+              publisher: publisherRef(),
+              isAccessibleForFree: true,
+              spatialCoverage: { '@type': 'Place', name: jur },
+              ...(ctdt ? { genre: CTDT_GENRE, disambiguatingDescription: CTDT_NOTE } : {}),
+              ...(!ctdt && a.case_name ? { about: { '@type': 'Thing', name: a.case_name, ...(a.case_ref ? { identifier: a.case_ref } : {}) } } : {}),
+              ...(!ctdt && a.court ? { mentions: { '@type': 'GovernmentOrganization', name: courtLine(a) } } : {}),
+              ...(cites.length ? { citation: cites } : {}),
+              ...(basedOn.length ? { isBasedOn: basedOn } : {}),
+              ...(corrections.length ? { correction: corrections } : {}),
             },
             breadcrumbs([
               ['Home', '/'],
@@ -762,8 +920,9 @@ function row({ label, heading, id, body, cls = '' }) {
 export function newsletterPage({ values, problems }) {
   return layout({
     path: '/newsletter',
-    title: 'Newsletter',
+    title: `${NEWSLETTER_NAME}: the newsletter`,
     description: PROMISE,
+    ld: webPage({ path: '/newsletter', name: NEWSLETTER_NAME, description: PROMISE }),
     body: html`<section class="nl nl--page" aria-labelledby="nlp-h">
       <div class="wrap nl__grid">
         <div class="nl__pitch">
@@ -874,12 +1033,14 @@ export function interestForm({ workshops = [], values = {}, problems = [], selec
 }
 
 export function workshopsPage({ workshops, values, problems }) {
-  const confirmed = workshops.filter((w) => w.status === 'confirmed');
+  const confirmed = workshops.filter(upcomingWorkshop);
   const concepts = workshops.filter((w) => w.status === 'concept');
+  const description = 'Practical sessions on the legal questions our readers ask most. Register your interest and help shape the first one.';
   return layout({
     path: '/workshops',
-    title: 'Workshops',
-    description: 'Practical sessions on the legal questions our readers ask most. Register your interest and help shape the first one.',
+    title: 'Legal workshops in Malaysia',
+    description,
+    ld: webPage({ path: '/workshops', name: 'Workshops', description }),
     body: html`${pageHead({ label: 'Workshops', title: 'Practical sessions on the questions you keep asking', intro: 'Our court updates stay free. Workshops go further on one subject, with time for questions. We only advertise a session once its presenter, date, price and format are confirmed.' })}
       ${confirmed.length
         ? row({
@@ -906,51 +1067,54 @@ export function workshopsPage({ workshops, values, problems }) {
   });
 }
 
-/** Event data, only for a confirmed workshop: every detail in it has been checked by the publisher. */
+/** Event data, only for a confirmed workshop that is still to come: every detail in it has been checked by the publisher. */
 function workshopEvent(w, seatsLeft) {
-  const url = `${config.siteUrl}/workshops/${w.slug}`;
-  const online = ONLINE.test(`${w.delivery} ${w.delivery_details}`);
+  const url = abs(`/workshops/${w.slug}`);
   const start = new Date(w.starts_at);
   if (Number.isNaN(start.getTime())) return null;
+  const mode = attendance(w);
+  const place = { '@type': 'Place', name: w.delivery_details, address: { '@type': 'PostalAddress', streetAddress: w.delivery_details, addressCountry: 'MY' } };
+  const virtual = { '@type': 'VirtualLocation', url };
+  const price = Number(w.price_cents);
   return {
     '@context': 'https://schema.org',
     '@type': 'EducationEvent',
     name: w.title,
     description: w.summary,
     url,
-    startDate: start.toISOString(),
-    endDate: w.duration_minutes ? new Date(start.getTime() + Number(w.duration_minutes) * 60000).toISOString() : undefined,
+    startDate: malaysiaIso(start),
+    ...(Number(w.duration_minutes) > 0 ? { endDate: malaysiaIso(new Date(start.getTime() + Number(w.duration_minutes) * 60000)) } : {}),
     eventStatus: 'https://schema.org/EventScheduled',
-    eventAttendanceMode: online ? 'https://schema.org/OnlineEventAttendanceMode' : 'https://schema.org/OfflineEventAttendanceMode',
-    location: online
-      ? { '@type': 'VirtualLocation', url }
-      : { '@type': 'Place', name: w.delivery_details, address: { '@type': 'PostalAddress', streetAddress: w.delivery_details, addressCountry: 'MY' } },
+    eventAttendanceMode: `https://schema.org/${mode}EventAttendanceMode`,
+    location: mode === 'Online' ? virtual : mode === 'Mixed' ? [place, virtual] : place,
     inLanguage: 'en-MY',
-    isAccessibleForFree: Number(w.price_cents) === 0,
-    maximumAttendeeCapacity: w.capacity ? Number(w.capacity) : undefined,
-    performer: w.presenter ? { '@type': 'Person', name: w.presenter } : undefined,
+    ...(Number.isFinite(price) ? { isAccessibleForFree: price === 0 } : {}),
+    ...(Number(w.capacity) > 0 ? { maximumAttendeeCapacity: Number(w.capacity) } : {}),
+    ...(w.presenter ? { performer: { '@type': 'Person', name: w.presenter } } : {}),
     organizer: publisherRef(),
-    offers: {
-      '@type': 'Offer',
-      url,
-      price: (Number(w.price_cents) / 100).toFixed(2),
-      priceCurrency: 'MYR',
-      availability: seatsLeft > 0 ? 'https://schema.org/InStock' : 'https://schema.org/SoldOut',
-    },
+    ...(Number.isFinite(price) && w.price_cents !== null && w.price_cents !== ''
+      ? { offers: { '@type': 'Offer', url, price: (price / 100).toFixed(2), priceCurrency: 'MYR', availability: seatsLeft > 0 ? 'https://schema.org/InStock' : 'https://schema.org/SoldOut' } }
+      : {}),
   };
 }
 
 export function workshopPage({ workshop: w, seatsLeft, values = {}, problems = [] }) {
   const confirmed = w.status === 'confirmed';
+  const live = upcomingWorkshop(w);
+  const path = `/workshops/${w.slug}`;
   return layout({
-    path: `/workshops/${w.slug}`,
+    path,
     title: w.title,
     description: w.summary,
-    ld: confirmed ? workshopEvent(w, seatsLeft) : null,
+    // A past session is kept for its readers but not offered to search as something to book.
+    noindex: confirmed && !live,
+    ld: live ? workshopEvent(w, seatsLeft) : confirmed ? null : webPage({ path, name: w.title, description: w.summary }),
     body: html`${pageHead({ label: 'Workshop', title: w.title, intro: w.summary })}
       ${confirmed
         ? html`${row({ label: 'Details', heading: 'What it covers', id: 'wk-scope', body: html`${workshopFacts(w)}<div class="prose">${raw(renderText(w.scope))}${w.description ? raw(renderText(w.description)) : ''}</div><p class="hint">Workshops give general information and education. They are not legal advice on your situation.</p>` })}
-          ${row({
+          ${!live
+            ? row({ label: 'Booking', heading: 'This workshop has taken place', id: 'wk-book', body: html`<p class="empty">It ran on ${fmtDate(w.starts_at)}. <a href="/workshops#interest">Register your interest</a> and we will tell you about the next one.</p>` })
+            : row({
             label: 'Booking', heading: 'Request a place', id: 'wk-book', cls: 'row--form',
             body: seatsLeft > 0
               ? html`<form class="form" method="post" action="/workshops/${w.slug}/book" novalidate>
@@ -983,10 +1147,12 @@ const HELP_PLACES = [
 export function legalHelpPage({ settings, values = {}, problems = [] }) {
   const open = helpOpen(settings);
   const share = open && settings.introductions_enabled === '1';
+  const description = 'Lawgistics is a publication and does not give legal advice. Here is where to turn in Malaysia if you need help with your own situation.';
   return layout({
     path: '/legal-help',
-    title: 'Need legal help?',
-    description: 'Lawgistics is a publication and does not give legal advice. Here is where to turn if you need help with your own situation.',
+    title: 'Need legal help? Where to turn in Malaysia',
+    description,
+    ld: webPage({ path: '/legal-help', name: 'Need legal help?', description }),
     body: html`${pageHead({ label: 'Legal help', title: 'Reading about the law is not the same as advice on your situation', intro: 'Nothing on this site is legal advice, and we cannot tell you what to do about a dispute through an article, an email or a comment.' })}
       ${row({
         label: 'Where to turn', heading: 'Places that can help', id: 'lh-places',
@@ -1022,8 +1188,8 @@ export function legalHelpPage({ settings, values = {}, problems = [] }) {
 
 /* ---------- standards pages ---------- */
 
-function longPage({ path, label, title, intro, description, content }) {
-  return layout({ path, title, description: description || intro, body: html`${pageHead({ label, title, intro })}<div class="wrap long"><div class="long__body prose">${content}</div></div>` });
+function longPage({ path, label, title, intro, description, content, ld = null }) {
+  return layout({ path, title, description: description || intro, ld, body: html`${pageHead({ label, title, intro })}<div class="wrap long"><div class="long__body prose">${content}</div></div>` });
 }
 
 export function aboutPage({ settings }) {
@@ -1033,13 +1199,21 @@ export function aboutPage({ settings }) {
     title: 'About and editorial standards',
     intro: QUESTION,
     description: 'What Lawgistics court explainers are, how we report court decisions, and how we correct mistakes.',
+    ld: webPage({
+      type: 'AboutPage',
+      path: '/about',
+      name: 'About and editorial standards',
+      description: 'What Lawgistics court explainers are, how we report court decisions, and how we correct mistakes.',
+      extra: { about: { '@id': ORG_ID() } },
+      settings,
+    }),
     content: html`
       <h2>What we do</h2>
       <p>Lawgistics reads Malaysian court decisions and explains them for the people they affect: employees, tenants, homebuyers, consumers, families and small business owners. It is written for the public and for lawyers. These explainers are free to read.</p>
       <p>We also publish <a href="/can-they-do-that">Can they do that?</a>, a series that answers everyday questions using made-up situations. Those explainers are always labelled as hypothetical.</p>
       <p>For the decisions themselves, the <a href="${config.libraryUrl}">case library</a> holds plain-language summaries checked against the full judgments. <a href="/for-lawyers">For lawyers</a> explains what is here for practitioners.</p>
       ${settings.org_name ? html`<p>Lawgistics is published by ${settings.org_name}.</p>` : ''}
-      <h2>How we report</h2>
+      <h2 id="how-we-report">How we report</h2>
       <ul>
         <li><strong>Sources first.</strong> We work from judgments, court releases and legislation wherever we can, and we link to them. When we have had to rely on news reports or commentary, the article says so.</li>
         <li><strong>Allegations are not findings.</strong> Each court update separates what was alleged or argued from what the court found and ordered, and says whether an appeal is possible or pending.</li>
@@ -1049,13 +1223,17 @@ export function aboutPage({ settings }) {
       </ul>
       <h2>What we are not</h2>
       <p>We are not your lawyer, and nothing here is legal advice. If you need help with your own situation, see <a href="/legal-help">where to get legal help</a>.</p>
-      <h2>Corrections</h2>
+      <h2 id="corrections">Corrections</h2>
       <p>If we get something wrong, we fix it and say so on the article. Corrections and significant updates are listed on our <a href="/corrections">corrections page</a>.${settings.contact_email ? html` To report an error, write to <a href="mailto:${settings.contact_email}">${settings.contact_email}</a>.` : ''}</p>
       <h2 id="who">Who is behind Lawgistics, and how we are funded</h2>
       <p>Court updates are free. We plan to offer paid workshops on subjects readers ask about most.</p>
       <p>Lawgistics also runs a platform for lawyers at <a href="${config.mainSiteUrl}">lawgistics.my</a>. It gives lawyers the systems, marketing and support to practise under their own name, and refers matters to lawyers in its network. Lawgistics is built with a practising litigation firm in Kuala Lumpur, which lawgistics.my names.</p>
       ${settings.independence_statement ? html`<p>${settings.independence_statement}</p>` : ''}
-      <p>If an enquiry sent through this site is ever passed to a lawyer, the <a href="/legal-help">legal help page</a> shows you beforehand who receives it and the connection to Lawgistics that we have stated. Nothing is passed on without your separate consent.</p>`,
+      <p>If an enquiry sent through this site is ever passed to a lawyer, the <a href="/legal-help">legal help page</a> shows you beforehand who receives it and the connection to Lawgistics that we have stated. Nothing is passed on without your separate consent.</p>
+      <h2 id="contact">Contact</h2>
+      ${settings.contact_email
+        ? html`<p>Write to us at <a href="mailto:${settings.contact_email}">${settings.contact_email}</a>. We cannot advise on your own situation; for that, see <a href="/legal-help">where to get legal help</a>.</p>`
+        : html`<p>To report an error, see our <a href="/corrections">corrections page</a>. For Lawgistics itself, see <a href="${config.mainSiteUrl}">lawgistics.my</a>. We cannot advise on your own situation; for that, see <a href="/legal-help">where to get legal help</a>.</p>`}`,
   });
 }
 
@@ -1068,6 +1246,7 @@ export function privacyPage({ settings }) {
     title: 'Privacy notice',
     intro: 'We collect as little as we can. This notice explains what, why, and what you can do about it.',
     description: 'What personal data Lawgistics collects from readers, why, and your choices.',
+    ld: webPage({ path: '/privacy', name: 'Privacy notice', description: 'What personal data Lawgistics collects from readers, why, and your choices.' }),
     content: html`
       <h2>Who we are</h2>
       <p>This site is operated by ${org}.${contact ? html` You can reach us about your personal data at <a href="mailto:${contact}">${contact}</a>.` : ''}</p>
@@ -1101,6 +1280,7 @@ export function correctionsPage({ revisions, settings }) {
     path: '/corrections',
     title: 'Corrections and updates',
     description: 'A running list of corrections and significant updates to Lawgistics court explainers.',
+    ld: webPage({ type: 'CollectionPage', path: '/corrections', name: 'Corrections and updates', description: 'A running list of corrections and significant updates to Lawgistics court explainers.' }),
     body: html`${pageHead({ label: 'Standards', title: 'Corrections and updates', intro: html`When we get something wrong, or a case moves on, we change the article and record it here.${settings.contact_email ? html` To report an error, write to <a href="mailto:${settings.contact_email}">${settings.contact_email}</a>.` : ''}` })}
       <div class="wrap narrow">
         ${revisions.length

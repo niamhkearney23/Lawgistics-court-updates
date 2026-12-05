@@ -43,6 +43,8 @@ const EDITABLE = [
 const SUBSTANTIVE = [
   'kind', 'hook', 'title', 'dek', 'what_happened', 'decision', 'why_it_matters', 'limits', 'record',
   'court', 'court_place', 'case_name', 'case_ref', 'decision_date', 'procedural_stage', 'next_step_text',
+  // The search title is what search engines and AI answers show for the story, so it is held to the same standard.
+  'seo_title',
 ];
 
 function cleanArticleInput(input) {
@@ -119,7 +121,7 @@ export function updateArticle(id, input, actor, { revisionKind = '', revisionNot
 
     const sets = Object.keys(data).filter((f) => changed.includes(f));
     const t = now();
-    q.run(`UPDATE articles SET ${sets.map((f) => `${f} = ?`).join(', ')}, updated_at = ? WHERE id = ?`, ...sets.map((f) => data[f]), t, id);
+    q.run(`UPDATE articles SET ${sets.map((f) => `${f} = ?`).join(', ')}, updated_at = ?${substantive ? ', content_updated_at = ?' : ''} WHERE id = ?`, ...sets.map((f) => data[f]), t, ...(substantive ? [t] : []), id);
 
     let sentBack = false;
     if (substantive && ['source_checked', 'reviewed', 'scheduled'].includes(before.status)) {
@@ -316,10 +318,21 @@ export function publicArticles({ kind, topic, limit = 20, offset = 0, exceptId =
   if (kind) { where.push('a.kind = ?'); p.push(kind); }
   if (topic) { where.push('a.topic = ?'); p.push(topic); }
   if (exceptId) { where.push('a.id != ?'); p.push(exceptId); }
-  return q.all(`SELECT a.*, ${SERIES_NO()} FROM articles a WHERE ${where.join(' AND ')} ORDER BY a.published_at DESC, a.id DESC LIMIT ? OFFSET ?`, ...p, limit, offset);
+  return q.all(`SELECT a.*, ${SERIES_NO()}, ${REVISED_AT} FROM articles a WHERE ${where.join(' AND ')} ORDER BY a.published_at DESC, a.id DESC LIMIT ? OFFSET ?`, ...p, limit, offset);
 }
 export function publicArticleBySlug(kind, slug) {
-  return q.get(`SELECT a.*, ${SERIES_NO()} FROM articles a WHERE ${visible('a.')} AND a.kind = ? AND a.slug = ?`, kind, slug);
+  return q.get(`SELECT a.*, ${SERIES_NO()}, ${REVISED_AT} FROM articles a WHERE ${visible('a.')} AND a.kind = ? AND a.slug = ?`, kind, slug);
+}
+
+const REVISED_AT = '(SELECT MAX(r.created_at) FROM revisions r WHERE r.article_id = a.id) AS revised_at';
+
+/**
+ * When a published story last changed for readers: its publication, a correction or update note, or a substantive edit
+ * made while it was taken down. Edits readers never see (an image credit, a typo in the search description) do not count.
+ */
+export function publicModified(a) {
+  if (!a?.published_at) return a?.updated_at || '';
+  return [a.published_at, a.content_updated_at, a.revised_at].filter((d) => d && d >= a.published_at).sort().pop();
 }
 export function populatedTopics() {
   const found = new Set(q.all(`SELECT DISTINCT topic FROM articles WHERE ${visible()} AND topic != ''`).map((r) => r.topic));

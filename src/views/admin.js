@@ -278,7 +278,8 @@ export function articleEditor({ user, csrf, article: a, sources, flags, history,
         </div>
         <label>Hook line <span class="hint">Optional. The one short line that sits above the headline on a post cover, e.g. "Paid parking. The car was stolen anyway." Up to 90 characters.</span><input type="text" name="hook" value="${v.hook || ''}" maxlength="120" data-count="90"></label>
         <label>Headline <span class="hint">Accurate before clever. Up to 110 characters. For a case still being heard, do not state an outcome.</span><input type="text" name="title" value="${v.title}" maxlength="140" data-count="110"></label>
-        <label>Summary <span class="hint">One or two sentences. Up to 300 characters.</span><textarea name="dek" rows="2" data-count="300">${v.dek}</textarea></label>
+        <label>Search title <span class="hint">${v.kind === 'explainer' ? 'Optional: the question usually works as it is.' : 'Recommended for court updates. In plain words, what the court decided, e.g. "Used car dealer loses odometer appeal in the High Court". Without it, search shows the headline with the court and year.'} Up to 60 characters. For a case still being heard, do not state an outcome. Changing it after review counts as a change to the text.</span><input type="text" name="seo_title" value="${v.seo_title}" maxlength="70" data-count="60"></label>
+        <label>Summary <span class="hint">One or two sentences, up to 300 characters. Lead with the answer or the outcome in plain words: search engines and AI answers quote this line.</span><textarea name="dek" rows="2" data-count="300">${v.dek}</textarea></label>
         <div class="grid2">
           <label>Reporter or author<input type="text" name="author" value="${v.author}"></label>
           <label>Web address <span class="hint">${a.published_at ? 'Fixed once published.' : 'Editable while in draft.'}</span><input type="text" name="slug" value="${a.slug}"${a.status === 'draft' && !a.published_at ? '' : raw(' disabled')}></label>
@@ -312,8 +313,7 @@ export function articleEditor({ user, csrf, article: a, sources, flags, history,
           <label>Next step for the reader<select name="next_step_kind">${Object.entries(NEXT_STEPS).map(([k, l]) => html`<option value="${k}"${sel(v.next_step_kind === k)}>${l}</option>`)}</select></label>
           <label>Next step wording <span class="hint">Optional. A default is used if blank.</span><input type="text" name="next_step_text" value="${v.next_step_text}" maxlength="240"></label>
         </div>
-        <details><summary>Search and social preview</summary>
-          <label>Search title <span class="hint">Defaults to the headline.</span><input type="text" name="seo_title" value="${v.seo_title}" maxlength="70" data-count="60"></label>
+        <details><summary>Search description</summary>
           <label>Search description <span class="hint">Defaults to the summary.</span><textarea name="seo_description" rows="2" data-count="160">${v.seo_description}</textarea></label>
         </details>
         <details${a.image_path ? raw(' open') : ''}><summary>Photograph</summary>

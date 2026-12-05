@@ -1,14 +1,21 @@
 import { html, raw, jsonLd } from '../html.js';
 import { config } from '../config.js';
 import { fmtWeekday, fmtDate } from '../format.js';
-import { editionNumber } from '../repo.js';
+import { editionNumber, populatedTopics } from '../repo.js';
+import { TOPIC_BY_SLUG } from '../constants.js';
+import { CSS_V } from '../assets.js';
 
 export const SITE_NAME = 'Lawgistics';
+/** The publication's full name, used in titles, structured data and the feed. */
+export const BRAND = `${SITE_NAME} Malaysia`;
 export const TAGLINE = 'Malaysian court cases, explained simply.';
 export const STANDING_NOTE = 'Not legal advice. Decisions may be under appeal.';
 export const QUESTION = 'What happened in court, and why it might matter to you.';
 export const PROMISE = 'Selected Malaysian legal developments, explained simply.';
 export const NEWSLETTER_NAME = 'The Lawgistics Brief';
+/** The front page's description for search and sharing: what the site is and who it is for, from the About page. */
+export const SITE_DESCRIPTION =
+  'Malaysian court decisions explained simply for employees, tenants, homebuyers, consumers, families and small business owners, with The Court Edit for lawyers. Not legal advice.';
 
 /** The wordmark: the name in Libre Caslon Display, a black square, and the country in tracked capitals. */
 export function wordmark({ small = false, tag = 'a' } = {}) {
@@ -24,7 +31,8 @@ function edition() {
     n = 0;
   }
   const today = new Date().toISOString();
-  return html`<p class="mh__edition">${n ? html`<span class="mh__no">No.&nbsp;${String(n).padStart(3, '0')}</span>` : ''}<time datetime="${today.slice(0, 10)}"><span class="d-long">${fmtWeekday(today)}</span><span class="d-short">${fmtDate(today)}</span></time><span class="mh__city">Kuala Lumpur</span></p>`;
+  // Plain text, kept out of snippets: today's date is not the date of any story on the page.
+  return html`<div class="mh__edition" data-nosnippet>${n ? html`<span class="mh__no">No.&nbsp;${String(n).padStart(3, '0')}</span> ` : ''}<span class="mh__date"><span class="d-long">${fmtWeekday(today)}</span> <span class="d-short">${fmtDate(today)}</span></span> <span class="mh__city">Kuala Lumpur</span></div>`;
 }
 
 /** Section links. "The" is dropped on narrow screens so all four fit without scrolling. */
@@ -36,9 +44,18 @@ const NAV = [
 ];
 
 export function layout({ title, description = `${TAGLINE} ${STANDING_NOTE}`, path = '/', canonical = path, body, og = {}, ld = null, noindex = false, banner = null, bodyClass = '' }) {
-  const fullTitle = title ? `${title} | ${SITE_NAME}` : `${SITE_NAME} Malaysia: ${TAGLINE}`;
+  const fullTitle = title ? `${title} | ${BRAND}` : `${BRAND}: ${TAGLINE}`;
   const url = config.siteUrl + canonical;
   const image = og.image ? (og.image.startsWith('http') ? og.image : config.siteUrl + og.image) : `${config.siteUrl}/assets/img/og-default.png`;
+  const imageAlt = og.image ? og.imageAlt || '' : BRAND;
+  const imageSize = og.image ? (og.imageWidth ? { w: og.imageWidth, h: og.imageHeight } : null) : { w: 1200, h: 630 };
+  const shareTitle = og.title || title || fullTitle;
+  let desks = [];
+  try {
+    desks = populatedTopics();
+  } catch {
+    desks = [];
+  }
   const here = (p) => (path === p || path.startsWith(p + '/') ? raw(' aria-current="page"') : '');
   return html`<!doctype html>
 <html lang="en-MY">
@@ -47,28 +64,32 @@ export function layout({ title, description = `${TAGLINE} ${STANDING_NOTE}`, pat
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>${fullTitle}</title>
 <meta name="description" content="${description}">
-${noindex || config.demoMode ? raw('<meta name="robots" content="noindex, nofollow">') : ''}
+<meta name="robots" content="${noindex || config.demoMode ? 'noindex, nofollow' : 'max-image-preview:large, max-snippet:-1'}">
 <meta name="theme-color" content="#f4f3ef">
 <link rel="canonical" href="${url}">
-<meta property="og:site_name" content="${SITE_NAME} Malaysia">
+<meta property="og:site_name" content="${BRAND}">
 <meta property="og:type" content="${og.type || 'website'}">
-<meta property="og:title" content="${og.title || title || SITE_NAME}">
+<meta property="og:title" content="${shareTitle}">
 <meta property="og:description" content="${description}">
 <meta property="og:url" content="${url}">
 <meta property="og:image" content="${image}">
+${imageSize ? html`<meta property="og:image:width" content="${imageSize.w}">
+<meta property="og:image:height" content="${imageSize.h}">` : ''}
+${imageAlt ? html`<meta property="og:image:alt" content="${imageAlt}">` : ''}
 <meta property="og:locale" content="en_MY">
 ${og.publishedTime ? html`<meta property="article:published_time" content="${og.publishedTime}">` : ''}
 ${og.modifiedTime ? html`<meta property="article:modified_time" content="${og.modifiedTime}">` : ''}
 ${og.section ? html`<meta property="article:section" content="${og.section}">` : ''}
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="${og.title || title || SITE_NAME}">
+<meta name="twitter:title" content="${shareTitle}">
 <meta name="twitter:description" content="${description}">
 <meta name="twitter:image" content="${image}">
-<link rel="alternate" type="application/rss+xml" title="${SITE_NAME} Malaysia" href="/feed.xml">
+${imageAlt ? html`<meta name="twitter:image:alt" content="${imageAlt}">` : ''}
+<link rel="alternate" type="application/rss+xml" title="${BRAND}" href="/feed.xml">
 <link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="/assets/fonts/LibreCaslonDisplay.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/fonts/HankenGrotesk.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/css/site.css">
+<link rel="stylesheet" href="/assets/css/site.css${CSS_V ? `?v=${CSS_V}` : ''}">
 ${ld ? html`<script type="application/ld+json">${jsonLd(ld)}</script>` : ''}
 </head>
 <body class="${bodyClass}">
@@ -109,6 +130,12 @@ ${body}
       <a href="${config.libraryUrl}">Case library</a>
       <a href="/feed.xml">RSS</a>
     </nav>
+    ${desks.length
+      ? html`<nav class="ft__col" aria-label="Desks">
+      <p class="ft__h">Desks</p>
+      ${desks.map((slug) => html`<a href="/topics/${slug}">${TOPIC_BY_SLUG[slug]?.name || slug}</a>`)}
+    </nav>`
+      : ''}
     <nav class="ft__col" aria-label="Lawgistics">
       <p class="ft__h">Lawgistics</p>
       <a href="/newsletter">Newsletter</a>
@@ -116,12 +143,13 @@ ${body}
       <a href="/workshops">Workshops</a>
       <a href="/legal-help">Need legal help?</a>
       <a href="/about">About and standards</a>
+      <a href="/about#contact">Contact</a>
       <a href="/corrections">Corrections</a>
       <a href="/privacy">Privacy</a>
     </nav>
   </div>
   <div class="ft__rule"><div class="wrap ft__base">
-    <span>&copy; ${new Date().getFullYear()} Lawgistics</span>
+    <span>&copy; ${new Date().getFullYear()} ${BRAND}</span>
     <span>Kuala Lumpur</span>
     <a href="${config.mainSiteUrl}">lawgistics.my</a>
   </div></div>

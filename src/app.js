@@ -9,6 +9,7 @@ import { registerPublic } from './routes/public.js';
 import { registerAdmin } from './routes/admin.js';
 import { notFoundPage, errorPage } from './views/public.js';
 import * as repo from './repo.js';
+import { CSS_V, UPLOAD_NAME } from './assets.js';
 
 export const UPLOAD_DIR = () => path.join(config.dataDir, 'uploads');
 
@@ -25,10 +26,13 @@ export function createApp() {
     if (req.method === 'GET' || req.method === 'HEAD') {
       if (pathname.startsWith('/assets/')) {
         const rel = pathname.slice('/assets/'.length);
-        if (serveFile(req, res, PUBLIC_DIR, rel, { immutable: rel.startsWith('fonts/') })) return;
+        // Fonts are renamed when replaced; the stylesheet is immutable only at its current hash.
+        const versioned = rel.startsWith('fonts/') || (rel === 'css/site.css' && Boolean(CSS_V) && url.searchParams.get('v') === CSS_V);
+        if (serveFile(req, res, PUBLIC_DIR, rel, { immutable: versioned, maxAge: rel.startsWith('img/') ? 86400 : 300 })) return;
       }
       if (pathname.startsWith('/media/')) {
-        if (serveFile(req, res, UPLOAD_DIR(), pathname.slice('/media/'.length))) return;
+        const name = pathname.slice('/media/'.length);
+        if (serveFile(req, res, UPLOAD_DIR(), name, { immutable: UPLOAD_NAME.test(name), maxAge: 86400 })) return;
       }
       if (pathname === '/favicon.ico') {
         res.writeHead(204);

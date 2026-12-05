@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import { config } from './config.js';
 import { Safe } from './html.js';
@@ -119,10 +120,36 @@ const SECURITY_HEADERS = {
   'Permissions-Policy': 'geolocation=(), camera=(), microphone=()',
 };
 
+/* ---------- compression ---------- */
+
+const COMPRESSIBLE = /^(text\/|application\/(xml|rss\+xml|json)|image\/svg\+xml)/;
+
+/** The best encoding the client accepts: brotli, then gzip, else none. */
+function pickEncoding(req) {
+  const ae = String(req?.headers?.['accept-encoding'] || '');
+  return /\bbr\b/.test(ae) ? 'br' : /\bgzip\b/.test(ae) ? 'gzip' : null;
+}
+
+function encode(buf, enc, quality) {
+  return enc === 'br'
+    ? zlib.brotliCompressSync(buf, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: quality, [zlib.constants.BROTLI_PARAM_SIZE_HINT]: buf.length } })
+    : zlib.gzipSync(buf, { level: 6 });
+}
+
 export function send(res, status, body, headers = {}) {
   const text = body instanceof Safe ? body.s : body;
-  res.writeHead(status, { 'Content-Type': 'text/html; charset=utf-8', ...SECURITY_HEADERS, ...headers });
-  res.end(text);
+  const merged = { 'Content-Type': 'text/html; charset=utf-8', ...SECURITY_HEADERS, ...headers };
+  const buf = Buffer.isBuffer(text) ? text : Buffer.from(text == null ? '' : String(text));
+  const enc = pickEncoding(res.req);
+  // Pages marked no-store (the workspace, newsletter links) carry CSRF and subscriber tokens: never compress them (BREACH).
+  const noStore = /no-store/.test(String(merged['Cache-Control'] || ''));
+  if (enc && !noStore && status !== 204 && status !== 304 && buf.length >= 1024 && COMPRESSIBLE.test(merged['Content-Type'])) {
+    const out = encode(buf, enc, 5);
+    res.writeHead(status, { ...merged, 'Content-Encoding': enc, Vary: 'Accept-Encoding', 'Content-Length': out.length });
+    return res.end(res.req?.method === 'HEAD' ? undefined : out);
+  }
+  res.writeHead(status, { ...merged, Vary: 'Accept-Encoding', 'Content-Length': buf.length });
+  res.end(res.req?.method === 'HEAD' ? undefined : buf);
 }
 
 export function redirect(res, location, headers = {}, status = 303) {
@@ -130,7 +157,7 @@ export function redirect(res, location, headers = {}, status = 303) {
   res.end();
 }
 
-export function serveFile(req, res, root, relPath, { immutable = false } = {}) {
+export function serveFile(req, res, root, relPath, { immutable = false, maxAge = 300 } = {}) {
   const file = path.normalize(path.join(root, relPath));
   if (!file.startsWith(root + path.sep)) return false;
   let stat;
@@ -142,16 +169,31 @@ export function serveFile(req, res, root, relPath, { immutable = false } = {}) {
   if (!stat.isFile()) return false;
   const type = MIME[path.extname(file).toLowerCase()];
   if (!type) return false;
-  const etag = `"${stat.size}-${Math.round(stat.mtimeMs)}"`;
+  const enc = COMPRESSIBLE.test(type) && stat.size >= 1024 ? pickEncoding(req) : null;
+  const base = `${stat.size}-${Math.round(stat.mtimeMs)}`;
+  const etag = `"${base}${enc ? `-${enc}` : ''}"`;
   const headers = {
     'Content-Type': type,
-    'Cache-Control': immutable ? 'public, max-age=31536000, immutable' : 'public, max-age=300',
+    'Cache-Control': immutable ? 'public, max-age=31536000, immutable' : `public, max-age=${maxAge}`,
     ETag: etag,
     'X-Content-Type-Options': 'nosniff',
+    ...(COMPRESSIBLE.test(type) ? { Vary: 'Accept-Encoding' } : {}),
   };
   if (req.headers['if-none-match'] === etag) {
     res.writeHead(304, headers);
     res.end();
+    return true;
+  }
+  if (enc) {
+    // Static text is compressed once at the highest brotli setting and kept until the file changes.
+    const key = `${file}|${base}|${enc}`;
+    let out = compressed.get(key);
+    if (!out) {
+      out = encode(fs.readFileSync(file), enc, 11);
+      compressed.set(key, out);
+    }
+    res.writeHead(200, { ...headers, 'Content-Encoding': enc, 'Content-Length': out.length });
+    res.end(req.method === 'HEAD' ? undefined : out);
     return true;
   }
   res.writeHead(200, { ...headers, 'Content-Length': stat.size });
@@ -159,6 +201,7 @@ export function serveFile(req, res, root, relPath, { immutable = false } = {}) {
   else fs.createReadStream(file).pipe(res);
   return true;
 }
+const compressed = new Map();
 
 /** Router: routes are { method, pattern, handler }. Patterns use :name segments. */
 export class Router {

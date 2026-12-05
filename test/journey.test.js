@@ -176,28 +176,49 @@ test('the published article distinguishes allegation, order and appeal, and stat
   assert.match((await get('/feed.xml')).text, new RegExp(slug));
 });
 
-test('search basics: descriptive desk titles, unbroken heading order, structured data and self-referencing page 2', async () => {
+test('search basics: descriptive titles, unbroken heading order, structured data, one address per page', async () => {
   const levels = (text) => [...text.matchAll(/<h([1-6])\b/g)].map((m) => Number(m[1]));
-  const ldTypes = (text) => {
+  const graph = (text) => {
     const j = JSON.parse(text.match(/application\/ld\+json">(.*?)<\/script>/s)[1]);
-    return (j['@graph'] || [j]).map((x) => x['@type']);
+    return j['@graph'] || [j];
   };
   const desk = await get('/topics/work');
-  assert.match(desk.text, /<title>Employment law cases in Malaysia \| Lawgistics<\/title>/);
+  assert.match(desk.text, /<title>Employment law in Malaysia: cases and explainers \| Lawgistics Malaysia<\/title>/);
   assert.match(desk.text, /<h1 class="ph-head__title">Work<\/h1>/, 'the visible heading is unchanged');
+  assert.match(desk.text, /<meta name="robots" content="max-image-preview:large, max-snippet:-1">/);
   for (const p of ['/', '/explained', '/topics/work', `/explained/${slug}`]) {
     const h = levels((await get(p)).text);
     assert.equal(h.filter((n) => n === 1).length, 1, `${p} has one h1`);
     h.forEach((n, i) => assert.ok(i === 0 || n <= h[i - 1] + 1, `${p} does not skip a heading level`));
   }
-  assert.deepEqual(ldTypes((await get('/')).text), ['WebSite', 'Organization']);
-  assert.deepEqual(ldTypes(desk.text), ['CollectionPage', 'BreadcrumbList']);
-  assert.deepEqual(ldTypes((await get(`/explained/${slug}`)).text), ['NewsArticle', 'BreadcrumbList']);
-  const second = await get('/explained?page=2');
-  assert.match(second.text, /rel="canonical" href="http:\/\/site\.test\/explained\?page=2"/);
-  assert.match(second.text, /<title>[^<]*\(page 2\)/);
-  assert.match((await get('/explained')).text, /rel="canonical" href="http:\/\/site\.test\/explained"/);
+  const home = graph((await get('/')).text);
+  assert.deepEqual(home.map((x) => x['@type']), ['WebSite', 'NewsMediaOrganization']);
+  assert.equal(home[1].correctionsPolicy, 'http://site.test/about#corrections');
+  assert.deepEqual(graph(desk.text).map((x) => x['@type']), ['CollectionPage', 'BreadcrumbList']);
+  const story = await get(`/explained/${slug}`);
+  const [art] = graph(story.text);
+  assert.equal(art['@type'], 'NewsArticle');
+  assert.ok(Array.isArray(art.citation) && art.citation.length, 'sources are cited');
+  assert.match(story.text, /<title>[^<]*\([A-Za-z ]*Court, \d{4}\)/, 'a court update without a search title names its court');
+  assert.doesNotMatch(story.text.match(/<div class="mh__edition"[^>]*>.*?<\/div>/s)[0], /<time/, 'the masthead date is not marked up as a time');
+  assert.equal((await get('/about')).text.includes('id="contact"'), true);
+  // One address per list page: page 1 and malformed values redirect, pages past the end are 404.
+  for (const q of ['?page=1', '?page=abc', '?page=1.5', '?page=0']) {
+    const r = await fetch(base + '/explained' + q, { redirect: 'manual' });
+    assert.equal(r.status, 301, q);
+    assert.equal(r.headers.get('location'), '/explained', q);
+  }
+  assert.equal((await get('/explained?page=2')).status, 404);
   assert.equal((await get('/assets/img/logo.png')).status, 200);
+});
+
+test('responses are compressed for clients that accept it, never for no-store pages', async () => {
+  const r = await fetch(base + '/', { headers: { 'Accept-Encoding': 'br' } });
+  assert.equal(r.headers.get('content-encoding'), 'br');
+  const css = await fetch(base + '/assets/css/site.css', { headers: { 'Accept-Encoding': 'gzip' } });
+  assert.equal(css.headers.get('content-encoding'), 'gzip');
+  const admin = await fetch(base + '/admin/login', { headers: { 'Accept-Encoding': 'br, gzip' } });
+  assert.equal(admin.headers.get('content-encoding'), null);
 });
 
 test('a live article can only be changed with a public correction or update note', async () => {

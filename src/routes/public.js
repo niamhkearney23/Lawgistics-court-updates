@@ -3,7 +3,7 @@ import { config, mailConfigured } from '../config.js';
 import { TOPIC_BY_SLUG, KINDS } from '../constants.js';
 import * as repo from '../repo.js';
 import * as view from '../views/public.js';
-import { SITE_NAME, TAGLINE } from '../views/layout.js';
+import { BRAND, SITE_DESCRIPTION } from '../views/layout.js';
 import { HttpError, rateLimit, sameOrigin } from '../http.js';
 import { recordConversion } from '../analytics.js';
 import { sendMail, confirmationEmail } from '../mailer.js';
@@ -14,6 +14,20 @@ import { html } from '../html.js';
 
 const PER_PAGE = 12;
 const page = (body, extra = {}) => ({ status: 200, body, ...extra });
+
+/**
+ * The page number of a list. Only 2 to 9999, written plainly, is a page of its own; ?page=1 and anything malformed
+ * is sent to the list's own address (keeping any other query), so every page has one address.
+ */
+function pageParam(ctx, path) {
+  const raw = ctx.query.get('page');
+  if (raw === null) return { n: 1 };
+  if (/^[1-9]\d{0,3}$/.test(raw) && raw !== '1') return { n: Number(raw) };
+  const rest = new URLSearchParams(ctx.query);
+  rest.delete('page');
+  const qs = rest.toString();
+  return { redirect: { redirect: path + (qs ? `?${qs}` : ''), status: 301 } };
+}
 const safePath = (v) => (typeof v === 'string' && /^\/[A-Za-z0-9\-/_]*$/.test(v) && v.length <= 200 ? v : '/');
 
 async function guardedForm(ctx, bucket, max = 8) {
@@ -78,6 +92,7 @@ export function registerPublic(router) {
         topics: topics(),
         topicCounts: repo.topicCounts(),
         recent: all.slice(0, 3),
+        settings: repo.allSettings(),
       }),
       { track: true },
     );
@@ -85,13 +100,17 @@ export function registerPublic(router) {
 
   router.get('/court-edit', () => page(view.courtEditPage({ edit: courtEdit(40), stats: libraryStats() }), { track: true }));
 
-  router.get('/for-lawyers', () => page(view.forLawyersPage({ edit: courtEdit(3), stats: libraryStats(), values: {}, settings: repo.allSettings() }), { track: true }));
+  const latestUpdates = () => repo.publicArticles({ kind: 'court_update', limit: 3 });
+  router.get('/for-lawyers', () => page(view.forLawyersPage({ edit: courtEdit(3), stats: libraryStats(), values: {}, settings: repo.allSettings(), latest: latestUpdates() }), { track: true }));
 
   const listing = (kind, path, title, intro, eyebrow, seoTitle) => (ctx) => {
-    const n = Math.max(1, Number(ctx.query.get('page')) || 1);
+    const pg = pageParam(ctx, path);
+    if (pg.redirect) return pg.redirect;
+    const n = pg.n;
     const rows = repo.publicArticles({ kind, limit: PER_PAGE + 1, offset: (n - 1) * PER_PAGE });
+    if (n > 1 && !rows.length) return null; // past the last page: a real 404, not an empty page
     return page(
-      view.listingPage({ path, title, seoTitle, intro, eyebrow, articles: rows.slice(0, PER_PAGE), topics: topics(), page: n, hasMore: rows.length > PER_PAGE, explainer: kind === 'explainer' }),
+      view.listingPage({ path, title, seoTitle, intro, eyebrow, articles: rows.slice(0, PER_PAGE), topics: topics(), page: n, perPage: PER_PAGE, hasMore: rows.length > PER_PAGE, explainer: kind === 'explainer' }),
       { track: true },
     );
   };
@@ -105,10 +124,13 @@ export function registerPublic(router) {
     const t = TOPIC_BY_SLUG[ctx.params.slug];
     const populated = topics();
     if (!t || !populated.includes(t.slug)) return null;
-    const n = Math.max(1, Number(ctx.query.get('page')) || 1);
+    const pg = pageParam(ctx, `/topics/${t.slug}`);
+    if (pg.redirect) return pg.redirect;
+    const n = pg.n;
     const rows = repo.publicArticles({ topic: t.slug, limit: PER_PAGE + 1, offset: (n - 1) * PER_PAGE });
+    if (n > 1 && !rows.length) return null;
     return page(
-      view.listingPage({ path: `/topics/${t.slug}`, title: t.name, seoTitle: t.seo, description: `Malaysian court updates and explainers on ${t.blurb.charAt(0).toLowerCase()}${t.blurb.slice(1)}`, intro: t.blurb, topic: t.slug, articles: rows.slice(0, PER_PAGE), page: n, hasMore: rows.length > PER_PAGE }),
+      view.listingPage({ path: `/topics/${t.slug}`, title: t.name, seoTitle: t.seo, topics: populated, perPage: PER_PAGE, description: `Malaysian court updates and explainers on ${t.blurb.charAt(0).toLowerCase()}${t.blurb.slice(1)}`, intro: t.blurb, topic: t.slug, articles: rows.slice(0, PER_PAGE), page: n, hasMore: rows.length > PER_PAGE }),
       { track: true },
     );
   });
@@ -146,7 +168,7 @@ export function registerPublic(router) {
     // A problem with the form on the For lawyers page is shown on that page, not on the general newsletter page.
     const again = (list, status = 422) => ({
       status,
-      body: src === '/for-lawyers' ? view.forLawyersPage({ edit: courtEdit(3), stats: libraryStats(), values, problems: list, settings: repo.allSettings() }) : view.newsletterPage({ topics: topics(), values, problems: list }),
+      body: src === '/for-lawyers' ? view.forLawyersPage({ edit: courtEdit(3), stats: libraryStats(), values, problems: list, settings: repo.allSettings(), latest: latestUpdates() }) : view.newsletterPage({ topics: topics(), values, problems: list }),
     });
     if (problems.length) return again(problems);
     const res = await subscribe({ email: form.email, topics: form.topics, audience: form.audience, src });
@@ -327,8 +349,9 @@ export function registerPublic(router) {
     const urls = [
       ['/', ''], ['/explained', ''], ['/court-edit', ''], ['/for-lawyers', ''], ['/can-they-do-that', ''], ['/newsletter', ''], ['/workshops', ''], ['/legal-help', ''], ['/about', ''], ['/corrections', ''], ['/privacy', ''],
       ...topics().map((t) => [`/topics/${t}`, '']),
-      ...repo.publicWorkshops().map((w) => [`/workshops/${w.slug}`, '']),
-      ...repo.publicArticles({ limit: 5000 }).map((a) => [view.articleUrl(a), a.updated_at]),
+      // Past sessions are noindexed, so they leave the sitemap too.
+      ...repo.publicWorkshops().filter((w) => w.status !== 'confirmed' || view.upcomingWorkshop(w)).map((w) => [`/workshops/${w.slug}`, '']),
+      ...repo.publicArticles({ limit: 5000 }).map((a) => [view.articleUrl(a), repo.publicModified(a)]),
     ];
     const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls
       .map(([p, mod]) => `  <url><loc>${esc(config.siteUrl + p)}</loc>${mod ? `<lastmod>${esc(mod)}</lastmod>` : ''}</url>`)
@@ -339,12 +362,12 @@ export function registerPublic(router) {
   router.get('/feed.xml', () => {
     const items = repo.publicArticles({ limit: 30 });
     const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel>
-<title>${esc(SITE_NAME)}</title><link>${esc(config.siteUrl)}</link><description>${esc(TAGLINE)}</description><language>en-MY</language>
+<title>${esc(BRAND)}</title><link>${esc(config.siteUrl)}</link><description>${esc(SITE_DESCRIPTION)}</description><language>en-MY</language>
 <atom:link href="${esc(config.siteUrl)}/feed.xml" rel="self" type="application/rss+xml"/>
 ${items
   .map(
-    (a) => `<item><title>${esc(a.title)}</title><link>${esc(config.siteUrl + view.articleUrl(a))}</link><guid isPermaLink="true">${esc(config.siteUrl + view.articleUrl(a))}</guid>
-<pubDate>${new Date(a.published_at).toUTCString()}</pubDate><category>${esc(KINDS[a.kind].label)}</category><description>${esc(plainText(a.dek))}</description></item>`,
+    (a) => `<item><title>${esc(view.searchTitle(a))}</title><link>${esc(config.siteUrl + view.articleUrl(a))}</link><guid isPermaLink="true">${esc(config.siteUrl + view.articleUrl(a))}</guid>
+<pubDate>${new Date(a.published_at).toUTCString()}</pubDate><category>${esc(KINDS[a.kind].label)}</category>${a.kind === 'explainer' ? '<category>Hypothetical</category>' : ''}<description>${esc(plainText(a.dek))}</description></item>`,
   )
   .join('\n')}
 </channel></rss>\n`;

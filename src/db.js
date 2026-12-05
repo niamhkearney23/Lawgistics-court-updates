@@ -234,6 +234,8 @@ const ADDED_COLUMNS = [
   ['articles', 'image_source', "TEXT NOT NULL DEFAULT ''"],
   ['subscribers', 'audience', "TEXT NOT NULL DEFAULT ''"],
   ['enquiries', 'connection_snapshot', "TEXT NOT NULL DEFAULT ''"],
+  // When the reader-facing text last changed (a substantive edit). updated_at also moves on edits readers never see.
+  ['articles', 'content_updated_at', 'TEXT'],
 ];
 function migrate() {
   for (const [table, column, type] of ADDED_COLUMNS) {
