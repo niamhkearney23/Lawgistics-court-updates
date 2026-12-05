@@ -491,7 +491,7 @@ export const REVIEW_NOTES = {
     'Every source was found by web search on 5 December 2026. None of the pages could be opened from the build environment, so each line rests on a search summary of its source. Open every source and confirm it says what the line says.',
     'The page tells readers it is published by Lawgistics Malaysia. Confirm who the publisher of this service is: Lawgistics, or the firm.',
     'Lawgistics also runs a platform that refers matters to lawyers. Confirm nothing on this page promotes it. The service rule is no promotion of the platform or its lawyers on these pages.',
-    'Search engines and AI assistants are handed the four steps in full, the 997 number, the sources, the reviewing lawyer’s name and role and the date of the check in a labelled form (schema.org), so that they quote the page correctly. It is built from the words on the page and from the sign-off, and adds none. Confirm the lawyer is content to be named there, as on the page.',
+    'Search engines and AI assistants are also handed the page in a labelled, machine-readable form: the four steps in full, the 997 number, the sources, the reviewing lawyer’s name and role, and the date of the check. It is built from the words on the page and from the sign-off record, and adds nothing to them. Confirm that the reviewing lawyer agrees to be named there, as on the page.',
   ],
   ms: [
     'The Bahasa Malaysia text was written by software. A fluent reader must check every line against the English before it is signed off.',
