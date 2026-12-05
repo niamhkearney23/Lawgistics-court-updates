@@ -1,0 +1,1881 @@
+[
+ {
+  "kind": "qa-backfill",
+  "suit": "JA-22NCvC-146-10.2021",
+  "title": "Dato' Dr Ghazali bin Ismail & Anor v Syarikat Pembenaan Yeoh Tiong Lay Sdn Bhd",
+  "court": "High Court of Malaya at Johor Bahru",
+  "dateRaw": "4 September 2026",
+  "category": "Company Law",
+  "question": "Who pays when a contractor's temporary culverts cause repeated flooding?",
+  "answer": "The High Court held Syarikat Pembenaan Yeoh Tiong Lay Sdn Bhd liable to the plaintiffs in negligence and nuisance, because its inadequate temporary culvert works caused repeated flooding of a prayer hall and farmland, and it delayed fixing the problem.",
+  "qaBasis": [
+   "liable in negligence and nuisance for repeated flooding caused by its inadequate temporary culvert works",
+   "the defendant delayed remedial works",
+   "A surau (Muslim prayer hall) and adjacent farmland"
+  ],
+  "qaSource": "the case's published summary on this site (not re-read from the judgment): check it against the judgment before approving",
+  "draftedBy": "AI, from the published fields",
+  "draftedOn": "2026-12-05",
+  "reviewedBy": ""
+ },
+ {
+  "kind": "qa-backfill",
+  "suit": "B-02(NCvC)(A)-1344-08.2024",
+  "title": "Ho Phoy Kwang & Anor v The Summit Subang USJ Management Corporation & Ors",
+  "court": "Court of Appeal of Malaysia (Appellate Jurisdiction)",
+  "dateRaw": "4 September 2026",
+  "category": "Land & Property",
+  "question": "Can a management corporation charge different maintenance rates by unit type?",
+  "answer": "The Court of Appeal held that the Management Corporation could charge different maintenance rates to retail, office, hotel and car park owners, because those parcels are used for significantly different purposes, and dismissed the unit owners' appeal.",
+  "qaBasis": [
+   "The Court of Appeal dismissed the appeal",
+   "different types of parcels used for significantly different purposes",
+   "charging different rates was lawful, fair and reasonable"
+  ],
+  "qaSource": "the case's published summary on this site (not re-read from the judgment): check it against the judgment before approving",
+  "draftedBy": "AI, from the published fields",
+  "draftedOn": "2026-12-05",
+  "reviewedBy": ""
+ },
+ {
+  "kind": "qa-backfill",
+  "suit": "BA-22NCvC-229-06.2024",
+  "title": "LDP Promotion Fair Sdn Bhd v Cloupor Technology Sdn Bhd & Anor",
+  "court": "High Court of Malaya at Shah Alam",
+  "dateRaw": "4 September 2026",
+  "category": "Company Law",
+  "question": "Can a tenant avoid rent because of its own illegal use?",
+  "answer": "The court held that a tenant whose own illegal tobacco manufacturing led to the premises being sealed still had to pay the landlord's unpaid rent, utilities and restoration costs, with its guarantor personally and jointly liable.",
+  "qaBasis": [
+   "the premises were sealed because of the tenant's own illegal tobacco manufacturing",
+   "held the guarantor personally and jointly liable",
+   "unpaid rent, utilities and restoration costs"
+  ],
+  "qaSource": "the case's published summary on this site (not re-read from the judgment): check it against the judgment before approving",
+  "draftedBy": "AI, from the published fields",
+  "draftedOn": "2026-12-05",
+  "reviewedBy": ""
+ },
+ {
+  "kind": "qa-backfill",
+  "suit": "J-02(NCC)(A)-2024-11.2024",
+  "title": "Extra Excel (M) Sdn Bhd v Quek Peck Keow",
+  "court": "Court of Appeal Malaysia",
+  "dateRaw": "4 September 2026",
+  "category": "Contract & Commercial",
+  "question": "Can a new arbitration clause cover a dispute already in court?",
+  "answer": "No, the Court of Appeal ruled that Extra Excel (M) Sdn Bhd could not use a later change to its own arbitration clause to send a distributor's dispute to arbitration, because the dispute had already started and was already in court, and the original clause never let the company start arbitration.",
+  "qaBasis": [
+   "could not be applied backward to a dispute that had already started",
+   "the original clause never let the company itself start arbitration",
+   "The Court of Appeal dismissed both appeals"
+  ],
+  "qaSource": "the case's published summary on this site (not re-read from the judgment): check it against the judgment before approving",
+  "draftedBy": "AI, from the published fields",
+  "draftedOn": "2026-12-05",
+  "reviewedBy": ""
+ },
+ {
+  "kind": "qa-backfill",
+  "suit": "J-04(IM)-122-03.2024",
+  "title": "Extra Excel (M) Sdn Bhd v Quek Peck Keow",
+  "court": "Court of Appeal Malaysia",
+  "dateRaw": "4 September 2026",
+  "category": "Contract & Commercial",
+  "question": "Can a company rewrite its arbitration clause after being sued?",
+  "answer": "The Court of Appeal held that a company cannot rewrite its own dispute resolution rules after a dispute has started and use the new version against the other side, so Extra Excel (M) Sdn Bhd could not force the distributor into arbitration.",
+  "qaBasis": [
+   "cannot unilaterally rewrite its own dispute resolution rules after a dispute has already started",
+   "dismissed both of the company's appeals",
+   "upholding the High Court's refusal to stay the distributor's court case in favour of arbitration"
+  ],
+  "qaSource": "the case's published summary on this site (not re-read from the judgment): check it against the judgment before approving",
+  "draftedBy": "AI, from the published fields",
+  "draftedOn": "2026-12-05",
+  "reviewedBy": ""
+ },
+ {
+  "kind": "qa-backfill",
+  "suit": "J-04(IM)-125-04.2024",
+  "title": "Extra Excel (M) Sdn Bhd v Quek Peck Keow",
+  "court": "Court of Appeal of Malaysia",
+  "dateRaw": "4 September 2026",
+  "category": "Contract & Commercial",
+  "question": "Can a company rewrite its arbitration clause after a dispute starts?",
+  "answer": "The Court of Appeal held that the company could not use its rewritten arbitration clause to pull the distributor's existing court case into arbitration, because a party cannot rewrite its dispute rules after a dispute has arisen and apply them backward.",
+  "qaBasis": [
+   "a later, self-made amendment to its standard arbitration clause",
+   "a party cannot unilaterally rewrite its dispute-resolution rules after a dispute has already arisen and been taken to court",
+   "the company rewrote its own rulebook in June 2021"
+  ],
+  "qaSource": "the case's published summary on this site (not re-read from the judgment): check it against the judgment before approving",
+  "draftedBy": "AI, from the published fields",
+  "draftedOn": "2026-12-05",
+  "reviewedBy": ""
+ },
+ {
+  "kind": "qa-backfill",
+  "suit": "JB-24NCvC-576-10.2025",
+  "title": "Lim Hui Boon v Tan Hock Peng & Anor",
+  "court": "High Court of Malaya, Muar, Johor Darul Takzim",
+  "dateRaw": "4 September 2026",
+  "category": "Land & Property",
+  "question": "Can a person claiming inherited rights join a land possession case?",
+  "answer": "The court dismissed the defendants' application to add as a third defendant the son of a man who claimed to have bought the property in 1958, because there was no proof of the seller's registered ownership, a completed sale or any inherited rights passing to him.",
+  "qaBasis": [
+   "no proof that the 1958 seller was ever the registered owner",
+   "no proof the sale was completed or registered",
+   "without registered title or proof that inherited rights were legally transferred"
+  ],
+  "qaSource": "the case's published summary on this site (not re-read from the judgment): check it against the judgment before approving",
+  "draftedBy": "AI, from the published fields",
+  "draftedOn": "2026-12-05",
+  "reviewedBy": ""
+ },
+ {
+  "kind": "qa-backfill",
+  "suit": "MA-24NCC-13-09.2026",
+  "title": "Queck Han Tiong v Kujaya Dormitories Sdn Bhd & Ors",
+  "court": "High Court of Malaya at Melaka",
+  "dateRaw": "4 September 2026",
+  "category": "Company Law",
+  "question": "Can a shareholder temporarily stop a company selling its properties?",
+  "answer": "The court temporarily stopped Kujaya Dormitories Sdn Bhd and its directors from acting on two special resolutions approving the sale of two Johor properties, because there was a real risk the sale would be completed before the shareholder's case could be heard and damages alone could not compensate him.",
+  "qaBasis": [
+   "a real risk the sale could be completed before his case could be properly heard",
+   "could not be compensated by damages alone if the sale went through",
+   "stopping the company and its directors from acting on two special resolutions approving the sale of two Johor properties"
+  ],
+  "qaSource": "the case's published summary on this site (not re-read from the judgment): check it against the judgment before approving",
+  "draftedBy": "AI, from the published fields",
+  "draftedOn": "2026-12-05",
+  "reviewedBy": ""
+ },
+ {
+  "kind": "qa-backfill",
+  "suit": "MA-24NCvC-219-06.2026",
+  "title": "Tetuan Azwan Roslee & Co (ex parte application; no respondent named)",
+  "court": "High Court of Malaya at Melaka (Malacca High Court)",
+  "dateRaw": "4 September 2026",
+  "category": "Company Law",
+  "question": "Can a law firm holding sale money apply without the parties?",
+  "answer": "The court dismissed the application by Tetuan Azwan Roslee & Co, a law firm holding part of a property purchase price, because it did not name or notify the seller or buyer, so any order would not bind them and would settle nothing.",
+  "qaBasis": [
+   "without naming or notifying either the seller or the buyer",
+   "any order would not bind them and would settle nothing",
+   "The application was dismissed"
+  ],
+  "qaSource": "the case's published summary on this site (not re-read from the judgment): check it against the judgment before approving",
+  "draftedBy": "AI, from the published fields",
+  "draftedOn": "2026-12-05",
+  "reviewedBy": ""
+ },
+ {
+  "kind": "qa-backfill",
+  "suit": "WA-16A-136-11.2024",
+  "title": "Chang Chew Pin v Turnkey Lender Sdn Bhd",
+  "court": "High Court of Malaya at Kuala Lumpur",
+  "dateRaw": "4 September 2026",
+  "category": "Contract & Commercial",
+  "question": "Was an employee who stopped coming to work unlawfully dismissed?",
+  "answer": "The High Court dismissed Chang Chew Pin's appeal and held he was not unlawfully dismissed by Turnkey Lender Sdn Bhd, because his own conduct, telling his manager he had resigned, returning company property and staying away from work, showed he chose to leave.",
+  "qaBasis": [
+   "the employee was not unlawfully dismissed",
+   "telling his manager he had resigned, handing back company property, and not showing up for work after being told to return",
+   "the employee failed to prove he was pushed out or unfairly treated"
+  ],
+  "qaSource": "the case's published summary on this site (not re-read from the judgment): check it against the judgment before approving",
+  "draftedBy": "AI, from the published fields",
+  "draftedOn": "2026-12-05",
+  "reviewedBy": ""
+ },
+ {
+  "kind": "qa-backfill",
+  "suit": "WA-24C(ARB)-26-05.2026",
+  "title": "Sichuan Road & Bridge Group (M) Sdn Bhd & Anor v FNA Builders & Services Sdn Bhd",
+  "court": "High Court of Malaya at Kuala Lumpur (Construction Division, Construction Court 1)",
+  "dateRaw": "4 September 2026",
+  "category": "Contract & Commercial",
+  "question": "Will a court order disputed retention money into a joint account?",
+  "answer": "The High Court refused the two contractors' request to make FNA Builders & Services pay RM10 million into a joint account pending arbitration, because money can usually be compensated by damages and there was no evidence FNA could not pay an eventual award.",
+  "qaBasis": [
+   "there was no evidence FNA was insolvent or unable to pay an eventual award",
+   "money is normally something a court can compensate for with an ordinary damages award",
+   "The court dismissed the Plaintiffs' application (with costs)"
+  ],
+  "qaSource": "the case's published summary on this site (not re-read from the judgment): check it against the judgment before approving",
+  "draftedBy": "AI, from the published fields",
+  "draftedOn": "2026-12-05",
+  "reviewedBy": ""
+ },
+ {
+  "kind": "qa-backfill",
+  "suit": "JA-23NCvC-12-12.2019",
+  "title": "Er Kang Hwai v Chew Piat Nih",
+  "court": "High Court of Malaya, Johor Bahru",
+  "dateRaw": "3 September 2026",
+  "category": "Civil Procedure",
+  "question": "Can accusing someone of fraud on social media lead to damages?",
+  "answer": "The court ordered Chew Piat Nih to pay Er Kang Hwai RM60,000 in damages because her social media posts accused him of fraud without proof, she could not prove they were true, and her failure to verify the facts showed malice.",
+  "qaBasis": [
+   "the posts were defamatory because they accused the Plaintiff of being a criminal and fraudster without any conviction or proof",
+   "The Defendant could not prove the truth of her claims (justification failed)",
+   "failure to verify facts or contact the Plaintiff directly showed malice",
+   "ordered her to pay the Plaintiff RM60,000 in damages plus costs"
+  ],
+  "qaSource": "the case's published summary on this site (not re-read from the judgment): check it against the judgment before approving",
+  "draftedBy": "AI, from the published fields",
+  "draftedOn": "2026-12-05",
+  "reviewedBy": ""
+ },
+ {
+  "kind": "qa-backfill",
+  "suit": "MA-21NCvC-1-01.2026",
+  "title": "Lee Chui Seng & Ors v Lee Lai @ Lee Lam Hui & Ors",
+  "court": "High Court of Malaya at Melaka (Malacca High Court)",
+  "dateRaw": "3 September 2026",
+  "category": "Land & Property",
+  "question": "Can a mistaken joint defence by two government bodies be corrected?",
+  "answer": "The court allowed a federal land department officer and a state land administrator to amend their joint appearance and defence so it covers only the state administrator, because the amendment was sought honestly, raised no new arguments and caused the plaintiffs no unfair harm that costs could not fix.",
+  "qaBasis": [
+   "apply only to the Third Defendant",
+   "the amendment was sought honestly, did not introduce new arguments",
+   "caused no unfair harm to the Plaintiffs that money (costs) could not fix",
+   "a state land administrator"
+  ],
+  "qaSource": "the case's published summary on this site (not re-read from the judgment): check it against the judgment before approving",
+  "draftedBy": "AI, from the published fields",
+  "draftedOn": "2026-12-05",
+  "reviewedBy": ""
+ },
+ {
+  "kind": "qa-backfill",
+  "suit": "MA-28PW-4-05.2026",
+  "title": "Standard Chartered Bank Malaysia Berhad v YN Serting Sdn Bhd",
+  "court": "High Court of Malaya at Malacca",
+  "dateRaw": "3 September 2026",
+  "category": "Bankruptcy & Insolvency",
+  "question": "Can settlement talks justify pausing a company's winding-up order?",
+  "answer": "The High Court refused a director's request to stay the winding-up order against YN Serting Sdn Bhd, because settlement talks, partial payments and claims of continued trading were not special circumstances, and a pending appeal does not automatically pause a winding-up order.",
+  "qaBasis": [
+   "dismissed the application by a director/shareholder of the wound-up company to stay the winding-up order",
+   "none of this amounted to a special circumstance justifying a stay",
+   "an appeal does not automatically pause a winding-up order"
+  ],
+  "qaSource": "the case's published summary on this site (not re-read from the judgment): check it against the judgment before approving",
+  "draftedBy": "AI, from the published fields",
+  "draftedOn": "2026-12-05",
+  "reviewedBy": ""
+ },
+ {
+  "kind": "qa-backfill",
+  "suit": "WA-12ANCC-29-06.2025",
+  "title": "Ramaswree a/p Duraisamy v Oasis Garden Development Sdn Bhd",
+  "court": "High Court of Malaya at Kuala Lumpur (Commercial Court)",
+  "dateRaw": "3 September 2026",
+  "category": "Land & Property",
+  "question": "Can a court strike out a homebuyer's leak claim without trial?",
+  "answer": "The High Court allowed the buyer's appeal and held that her claim against the developer over recurring water leaks must go to trial, because questions such as when the time limit to sue started and whether the developer's own report admitted fault turn on disputed facts.",
+  "qaBasis": [
+   "striking out a claim is only proper in very clear-cut, hopeless cases",
+   "all involved genuine factual disputes",
+   "ruled that her case must proceed to a full trial"
+  ],
+  "qaSource": "the case's published summary on this site (not re-read from the judgment): check it against the judgment before approving",
+  "draftedBy": "AI, from the published fields",
+  "draftedOn": "2026-12-05",
+  "reviewedBy": ""
+ },
+ {
+  "kind": "qa-backfill",
+  "suit": "WA-22NCvC-456-07.2025",
+  "title": "Manipal Health Systems Malaysia Sdn Bhd v GDM Specialist Centre (Mont Kiara) Sdn Bhd",
+  "court": "High Court of Malaya at Kuala Lumpur",
+  "dateRaw": "3 September 2026",
+  "category": "Land & Property",
+  "question": "Can a tenant's emailed admission of arrears justify judgment without trial?",
+  "answer": "Yes, because the tenant's own written admission of more than RM4.6 million in rent arrears was made openly and went unrebutted, the High Court gave the landlord summary judgment ending the lease, ordering vacant possession and payment of the admitted rent, while leaving one claim for trial.",
+  "qaBasis": [
+   "its own email and attached accounts admitted arrears of over RM4.6 million",
+   "written admission of debt, made openly and not confidentially, was decisive and unrebutted",
+   "but left one claim (termination declaration under prayer 2(a)) for trial"
+  ],
+  "qaSource": "the case's published summary on this site (not re-read from the judgment): check it against the judgment before approving",
+  "draftedBy": "AI, from the published fields",
+  "draftedOn": "2026-12-05",
+  "reviewedBy": ""
+ },
+ {
+  "kind": "qa-backfill",
+  "suit": "JB-22NCvC-46-08.2021",
+  "title": "Zulkarnain bin Abd Latif v Pentadbir Tanah Daerah Batu Pahat & Ors",
+  "court": "High Court of Malaya at Muar",
+  "dateRaw": "2 September 2026",
+  "category": "Land & Property",
+  "question": "Can later buyers keep land after an earlier fraudulent transfer?",
+  "answer": "The High Court refused to cancel the later transfers and the bank's charge over land that Zulkarnain bin Abd Latif's late wife owned, even though the first transfer was fraudulent, because the later buyers and the bank had genuinely given value.",
+  "qaBasis": [
+   "genuine buyers/chargee for value",
+   "the transfers and charge on the land were not cancelled",
+   "paying real money, using lawyers, and doing proper searches",
+   "The court accepted that the first transfer was fraudulent"
+  ],
+  "qaSource": "the case's published summary on this site (not re-read from the judgment): check it against the judgment before approving",
+  "draftedBy": "AI, from the published fields",
+  "draftedOn": "2026-12-05",
+  "reviewedBy": ""
+ },
+ {
+  "kind": "qa-backfill",
+  "suit": "KA-12ANCvC-6-10.2025",
+  "title": "Oi Kong Gee & Anor v Teo How Ken",
+  "court": "High Court Malaya at Alor Setar (Kedah Darul Aman)",
+  "dateRaw": "2 September 2026",
+  "category": "Contract & Commercial",
+  "question": "Can a court clarify a consent judgment once recorded?",
+  "answer": "The High Court held that the Sessions Court wrongly refused to clarify a recorded consent judgment, because courts keep power to explain and give effect to their own orders without changing the terms, so the buyers' request goes back to be decided.",
+  "qaBasis": [
+   "saying it had no power to revisit a consent judgment once recorded",
+   "courts retain power to clarify and give effect to their own orders without changing their terms",
+   "set aside the Sessions Court's decision"
+  ],
+  "qaSource": "the case's published summary on this site (not re-read from the judgment): check it against the judgment before approving",
+  "draftedBy": "AI, from the published fields",
+  "draftedOn": "2026-12-05",
+  "reviewedBy": ""
+ },
+ {
+  "kind": "qa-backfill",
+  "suit": "MA-17D-1-05.2026",
+  "title": "Kingsley Wambeck v Tan Zhi Xin",
+  "court": "High Court Malaya at Melaka",
+  "dateRaw": "2 September 2026",
+  "category": "Bankruptcy & Insolvency",
+  "question": "Can the Bar Council join before a disciplinary appeal is filed?",
+  "answer": "The court allowed the Bar Council to join a struck-off lawyer's application for more time to appeal, using its discretion to add parties because the Bar Council had a genuine interest, even though no appeal had been filed to give it an automatic right.",
+  "qaBasis": [
+   "an application merely asking for more time to appeal is not yet an appeal",
+   "the court still had a discretionary power to add the Bar Council as a party",
+   "the Bar Council had a genuine interest in the case"
+  ],
+  "qaSource": "the case's published summary on this site (not re-read from the judgment): check it against the judgment before approving",
+  "draftedBy": "AI, from the published fields",
+  "draftedOn": "2026-12-05",
+  "reviewedBy": ""
+ },
+ {
+  "kind": "qa-backfill",
+  "suit": "MA-22NCvC-13-03.2022",
+  "title": "Tan Poo Yot & Ors v Sri Alai Sdn Bhd",
+  "court": "High Court of Malaya, Malacca",
+  "dateRaw": "2 September 2026",
+  "category": "Company Law",
+  "question": "Can a company's lawyer also be its trial witness?",
+  "answer": "The court disqualified Sri Alai Sdn Bhd's law firm and one of its partners from acting, because the partner had witnessed the buyers' signatures on the share sale agreement, was named by the company as a trial witness, and had become a director of the company.",
+  "qaBasis": [
+   "the partner had personally witnessed the buyers' signatures on that agreement",
+   "listed this partner as one of only two witnesses it intended to call at trial",
+   "he had since become a director of the Defendant company"
+  ],
+  "qaSource": "the case's published summary on this site (not re-read from the judgment): check it against the judgment before approving",
+  "draftedBy": "AI, from the published fields",
+  "draftedOn": "2026-12-05",
+  "reviewedBy": ""
+ },
+ {
+  "kind": "qa-backfill",
+  "suit": "MA-22NCvC-43-11.2025",
+  "title": "Wong Swee Seng v Wong Nyong Khoon",
+  "court": "High Court of Malaya at Melaka",
+  "dateRaw": "2 September 2026",
+  "category": "Land & Property",
+  "question": "Can an owner withhold a land title over a subdivision dispute?",
+  "answer": "The court ordered Wong Nyong Khoon to hand over the original land title to Wong Swee Seng, executor of his late father's estate, because the alleged subdivision dispute could not legally block delivery and the counterclaim was baseless.",
+  "qaBasis": [
+   "handing over the title could not legally be blocked by the alleged subdivision dispute",
+   "The court ruled his counterclaim was baseless",
+   "The Plaintiff, acting as executor of his late father's estate"
+  ],
+  "qaSource": "the case's published summary on this site (not re-read from the judgment): check it against the judgment before approving",
+  "draftedBy": "AI, from the published fields",
+  "draftedOn": "2026-12-05",
+  "reviewedBy": ""
+ },
+ {
+  "kind": "qa-backfill",
+  "suit": "MA-22NCvC-5-01.2020",
+  "title": "Sung Tiak Keng v Siang Tiak Hock",
+  "court": "High Court of Malaya at Melaka",
+  "dateRaw": "2 September 2026",
+  "category": "Bankruptcy & Insolvency",
+  "question": "Does a nominal defendant stay a party to the lawsuit?",
+  "answer": "The High Court held that the Fourth Defendant, an unrepresented company called a nominal defendant, remains a party named in the costs award because no order removed it, and that no fee was payable because the two equal costs awards cancelled each other out.",
+  "qaBasis": [
+   "being called a 'nominal' defendant does not remove a party from the case",
+   "since no formal order removed the Fourth Defendant, it stays listed and remains part of the group awarded costs",
+   "the two equal costs awards cancel each other out through set-off"
+  ],
+  "qaSource": "the case's published summary on this site (not re-read from the judgment): check it against the judgment before approving",
+  "draftedBy": "AI, from the published fields",
+  "draftedOn": "2026-12-05",
+  "reviewedBy": ""
+ },
+ {
+  "kind": "qa-backfill",
+  "suit": "MA-29VA-3-05.2026",
+  "title": "Re Nor Azzam bin Abdul Jalil",
+  "court": "High Court of Malaya at Melaka (Malacca)",
+  "dateRaw": "2 September 2026",
+  "category": "Bankruptcy & Insolvency",
+  "question": "Why did the court grant a debtor 90 days of protection?",
+  "answer": "The court granted Nor Azzam bin Abdul Jalil, who owes about RM877,813 to nine financial institutions, a 90-day interim order pausing creditor action, because he met every legal requirement and the law then required the court to grant it.",
+  "qaBasis": [
+   "All these requirements were met, so the law required the court to grant the order.",
+   "personal debts of about RM877,813 owed to nine financial institutions",
+   "giving him a 90-day protection period"
+  ],
+  "qaSource": "the case's published summary on this site (not re-read from the judgment): check it against the judgment before approving",
+  "draftedBy": "AI, from the published fields",
+  "draftedOn": "2026-12-05",
+  "reviewedBy": ""
+ },
+ {
+  "kind": "qa-backfill",
+  "suit": "MA-33-99-09.2024",
+  "title": "Aloha Chia Pei v Tee Heng Giap",
+  "court": "High Court of Malaya at Melaka",
+  "dateRaw": "2 September 2026",
+  "category": "Civil Procedure",
+  "question": "Can solicitors quit a case on the morning of trial?",
+  "answer": "The court refused to let the petitioner's fourth law firm leave on the morning of trial, because a mere breakdown of trust between lawyer and client is not enough, so it ordered the firm to conduct the trial and put off the discharge application until afterwards.",
+  "qaBasis": [
+   "A fourth firm came on record only on the morning of trial",
+   "a mere breakdown of trust between lawyer and client is not enough to justify quitting right before trial",
+   "put off deciding the discharge application until after the trial"
+  ],
+  "qaSource": "the case's published summary on this site (not re-read from the judgment): check it against the judgment before approving",
+  "draftedBy": "AI, from the published fields",
+  "draftedOn": "2026-12-05",
+  "reviewedBy": ""
+ },
+ {
+  "kind": "qa-backfill",
+  "suit": "W-02(NCvC)(W)-144-01.2024",
+  "title": "Siva Kumar a/l Jeyapalan & Anor v Firwas Sdn Bhd & Ors (heard together with Thevandran a/l K. Ragavan v Firwas Sdn Bhd & Ors)",
+  "court": "Court of Appeal Malaysia (Appellate Jurisdiction)",
+  "dateRaw": "2 September 2026",
+  "category": "Land & Property",
+  "question": "Is a caveat wrongful if no binding land sale contract existed?",
+  "answer": "The Court of Appeal held that a buyer's caveat over land that Firwas Sdn Bhd tried to sell was wrongful because price and payment terms were never finally agreed, so no binding contract existed, although it set aside the fraud and conspiracy findings as never properly pleaded.",
+  "qaBasis": [
+   "no binding sale contract existed for the land and that the buyer's caveat was wrongfully lodged",
+   "set aside the High Court's findings of fraud and conspiracy because they were never properly pleaded",
+   "Negotiations over price and payment terms dragged on for months without final agreement"
+  ],
+  "qaSource": "the case's published summary on this site (not re-read from the judgment): check it against the judgment before approving",
+  "draftedBy": "AI, from the published fields",
+  "draftedOn": "2026-12-05",
+  "reviewedBy": ""
+ },
+ {
+  "kind": "qa-backfill",
+  "suit": "W-02(NCvC)(W)-274-02.2024",
+  "title": "Siva Kumar a/l Jeyapalan & Anor v Firwas Sdn Bhd & Ors; Thevandran a/l K. Ragavan v Firwas Sdn Bhd & Ors",
+  "court": "Court of Appeal Malaysia",
+  "dateRaw": "2 September 2026",
+  "category": "Land & Property",
+  "question": "Can a court find fraud that was never properly pleaded?",
+  "answer": "The Court of Appeal set aside the High Court's findings of fraud and conspiracy because those claims were never properly set out in the seller's court papers, so the buyer and the agent had no fair chance to answer them.",
+  "qaBasis": [
+   "set aside the High Court's findings of fraud and conspiracy because those claims had not been properly pleaded",
+   "fraud and conspiracy were never properly set out in the seller's pleadings",
+   "so the buyer and agent had no fair chance to defend against those specific accusations"
+  ],
+  "qaSource": "the case's published summary on this site (not re-read from the judgment): check it against the judgment before approving",
+  "draftedBy": "AI, from the published fields",
+  "draftedOn": "2026-12-05",
+  "reviewedBy": ""
+ },
+ {
+  "kind": "qa-backfill",
+  "suit": "WA-12ANCvC-54-04.2026",
+  "title": "D One Motorsports Sdn Bhd v Azean Shafinaz Binti Mohamad Dahlal",
+  "court": "High Court of Malaya at Kuala Lumpur",
+  "dateRaw": "2 September 2026",
+  "category": "Civil Procedure",
+  "question": "Can a court accept written submissions filed late in an appeal?",
+  "answer": "The High Court accepted the appellant's late written submissions because the delay was short, its new lawyers acted quickly and honestly once they found it, no court order required strict compliance and the respondent suffered no real disadvantage.",
+  "qaBasis": [
+   "the delay was short, and the appellant acted quickly and honestly once the problem was found",
+   "there was no court order requiring strict compliance",
+   "suffered no real disadvantage"
+  ],
+  "qaSource": "the case's published summary on this site (not re-read from the judgment): check it against the judgment before approving",
+  "draftedBy": "AI, from the published fields",
+  "draftedOn": "2026-12-05",
+  "reviewedBy": ""
+ },
+ {
+  "kind": "qa-backfill",
+  "suit": "WA-16A-19-01.2024",
+  "title": "Safeguards Secure Solutions Sdn Bhd v Arivagam a/p Arumugam",
+  "court": "High Court Malaya, Kuala Lumpur (Special Powers Division)",
+  "dateRaw": "2 September 2026",
+  "category": "Company Law",
+  "question": "Can an employer defend a pandemic retrenchment despite incomplete paperwork?",
+  "answer": "Yes, the High Court held that the retrenchment of a credit control manager by Safeguards Secure Solutions Sdn Bhd was genuine and lawful, because it showed real financial hardship, including a 42% revenue drop and company-wide pay cuts, and an incomplete government form does not on its own show bad faith.",
+  "qaBasis": [
+   "the employee's retrenchment was genuine and lawful",
+   "a 42% revenue drop",
+   "a missing or incomplete PK Form does not on its own show bad faith"
+  ],
+  "qaSource": "the case's published summary on this site (not re-read from the judgment): check it against the judgment before approving",
+  "draftedBy": "AI, from the published fields",
+  "draftedOn": "2026-12-05",
+  "reviewedBy": ""
+ },
+ {
+  "kind": "qa-backfill",
+  "suit": "WA-22NCC-61-02.2023",
+  "title": "Mahmood Jumabhoy v Sarwan Singh a/l Kundan Singh & Anor",
+  "court": "High Court of Malaya at Kuala Lumpur (Commercial Division)",
+  "dateRaw": "2 September 2026",
+  "category": "Bankruptcy & Insolvency",
+  "question": "Can people who gave written indemnities escape paying a guarantor?",
+  "answer": "The High Court ordered the two defendants to pay Mahmood Jumabhoy RM8,000,000 plus 5% interest under their written indemnities, because the indemnities stayed binding even after his own failed lawsuit against the bank confirmed that he was liable as guarantor.",
+  "qaBasis": [
+   "both defendants remain fully bound by their written indemnities",
+   "do not get released just because the indemnified party's own litigation strategy failed",
+   "which backfired and confirmed his liability"
+  ],
+  "qaSource": "the case's published summary on this site (not re-read from the judgment): check it against the judgment before approving",
+  "draftedBy": "AI, from the published fields",
+  "draftedOn": "2026-12-05",
+  "reviewedBy": ""
+ },
+ {
+  "kind": "qa-backfill",
+  "suit": "WA-22NCvC-198-04.2026",
+  "title": "Hoo Yeh Chan v Hoo Yeh Fang & Anor",
+  "court": "High Court of Malaya at Kuala Lumpur",
+  "dateRaw": "2 September 2026",
+  "category": "Land & Property",
+  "question": "Can a court freeze money withdrawn from a deceased person's accounts?",
+  "answer": "The High Court froze the money the defendants withdrew from the deceased's accounts until trial, because it had been moved into a new joint account without probate or letters of administration, and compensation later would be a poor fix once the money was mixed and harder to trace.",
+  "qaBasis": [
+   "freezing the money withdrawn from the deceased's bank accounts",
+   "without a Grant of Probate or Letters of Administration in place",
+   "paying compensation later would not be a good enough fix"
+  ],
+  "qaSource": "the case's published summary on this site (not re-read from the judgment): check it against the judgment before approving",
+  "draftedBy": "AI, from the published fields",
+  "draftedOn": "2026-12-05",
+  "reviewedBy": ""
+ },
+ {
+  "kind": "qa-backfill",
+  "suit": "WA-23NCvC-106-12.2025 (1)",
+  "title": "Kuhendran a/l Rajan v American Express (Malaysia) Sdn Bhd & Ors",
+  "court": "High Court of Malaya at Kuala Lumpur (Civil Division)",
+  "dateRaw": "2 September 2026",
+  "category": "Civil Procedure",
+  "question": "Can a lawyer who gives evidence on disputed facts keep acting?",
+  "answer": "The court disqualified the plaintiff's law firm from acting for him, because its principal had sworn an affidavit claiming direct knowledge of disputed facts and had been present at the events, making him a material witness and creating a conflict across the small firm.",
+  "qaBasis": [
+   "was present at the very events in question",
+   "This made him a material witness, not just an advocate",
+   "the conflict was found to extend to the whole firm"
+  ],
+  "qaSource": "the case's published summary on this site (not re-read from the judgment): check it against the judgment before approving",
+  "draftedBy": "AI, from the published fields",
+  "draftedOn": "2026-12-05",
+  "reviewedBy": ""
+ },
+ {
+  "kind": "qa-backfill",
+  "suit": "WA-23NCvC-106-12.2025",
+  "title": "Kuhendran a/l Rajan v American Express (Malaysia) Sdn Bhd & Ors",
+  "court": "High Court of Malaya at Kuala Lumpur (Civil Division)",
+  "dateRaw": "2 September 2026",
+  "category": "Civil Procedure",
+  "question": "Why was a former employee's search and seizure order cancelled?",
+  "answer": "The court cancelled the search and seizure order a former employee obtained against American Express (Malaysia) Sdn Bhd, because his affidavits were invalid, he did not disclose the supervising solicitor had acted for him before, and his promise to pay damages had no money or security behind it.",
+  "qaBasis": [
+   "the supporting affidavits were invalid",
+   "the supervising solicitor had previously acted for the Plaintiff (a fact not disclosed)",
+   "was not backed by any money or security"
+  ],
+  "qaSource": "the case's published summary on this site (not re-read from the judgment): check it against the judgment before approving",
+  "draftedBy": "AI, from the published fields",
+  "draftedOn": "2026-12-05",
+  "reviewedBy": ""
+ },
+ {
+  "kind": "qa-backfill",
+  "suit": "WA-24C(ARB)-52-11.2025 (1)",
+  "title": "MCC Overseas (M) Sdn Bhd v Amprojek Construction Sdn Bhd",
+  "court": "High Court of Malaya at Kuala Lumpur (Commercial Division)",
+  "dateRaw": "2 September 2026",
+  "category": "Bankruptcy & Insolvency",
+  "question": "Can financial hardship alone stop enforcement of an arbitration award?",
+  "answer": "The court refused Amprojek Construction Sdn Bhd an unconditional stay of the arbitration award won by MCC Overseas (M) Sdn Bhd, because financial hardship alone is not enough, and ordered it to pay RM30,584,003.86 into a stakeholder account within 21 days while its appeals are decided.",
+  "qaBasis": [
+   "financial hardship alone is not enough",
+   "no basis for a complete stay",
+   "Amprojek must deposit the full award amount into a stakeholder account"
+  ],
+  "qaSource": "the case's published summary on this site (not re-read from the judgment): check it against the judgment before approving",
+  "draftedBy": "AI, from the published fields",
+  "draftedOn": "2026-12-05",
+  "reviewedBy": ""
+ },
+ {
+  "kind": "qa-backfill",
+  "suit": "WA-24NCvC-6409-12.2025",
+  "title": "CIMB Bank Berhad v Tan Hoo Eng",
+  "court": "High Court of Malaya at Kuala Lumpur",
+  "dateRaw": "2 September 2026",
+  "category": "Company Law",
+  "question": "Can a court accept written submissions filed one working day late?",
+  "answer": "The High Court allowed CIMB Bank Berhad to file its written submissions one working day late because the delay was very short, honestly explained and caused the defendant no real harm, and it ordered the bank to pay the defendant RM3,000 in costs for the inconvenience.",
+  "qaBasis": [
+   "allowed the bank's application to extend time for filing its written submissions",
+   "the delay was very short",
+   "the defendant suffered no real harm",
+   "ordered the bank to pay the defendant RM3,000 in costs for the inconvenience caused"
+  ],
+  "qaSource": "the case's published summary on this site (not re-read from the judgment): check it against the judgment before approving",
+  "draftedBy": "AI, from the published fields",
+  "draftedOn": "2026-12-05",
+  "reviewedBy": ""
+ },
+ {
+  "kind": "qa-backfill",
+  "suit": "WA-25-34-01.2022",
+  "title": "Badan Peguam Malaysia v Menteri Sumber Manusia & Anor",
+  "court": "High Court of Malaya at Kuala Lumpur",
+  "dateRaw": "2 September 2026",
+  "category": "Company Law",
+  "question": "Why did the Malaysian Bar's training levy challenge fail?",
+  "answer": "The High Court dismissed the challenge by Badan Peguam Malaysia to the training levy on the legal profession, because it found no real conflict, as the levy body only collects and pays out funds and the Bar remains free to run its own training.",
+  "qaBasis": [
+   "there was no real conflict",
+   "PSMB only collects and disburses funds and does not itself run training",
+   "the Bar remains free to run its own CPD training",
+   "The court dismissed the Malaysian Bar's judicial review application"
+  ],
+  "qaSource": "the case's published summary on this site (not re-read from the judgment): check it against the judgment before approving",
+  "draftedBy": "AI, from the published fields",
+  "draftedOn": "2026-12-05",
+  "reviewedBy": ""
+ },
+ {
+  "kind": "qa-backfill",
+  "suit": "WA-28PW-2-01.2026",
+  "title": "Swettenham Heritage Sdn Bhd v Hakikat Engineering Sdn Bhd (In Liquidation)",
+  "court": "High Court of Malaya at Kuala Lumpur (Commercial Division)",
+  "dateRaw": "2 September 2026",
+  "category": "Bankruptcy & Insolvency",
+  "question": "Does a liquidator's late rejection of a debt claim validate it?",
+  "answer": "The court refused to overturn the liquidator's rejection of Swettenham Heritage's debt claim of over RM2.8 million, because the liquidator's delay, though unacceptable, did not automatically make the debt valid and the company failed to prove any genuine liability given documents showing the contract had ended.",
+  "qaBasis": [
+   "the delay, though unacceptable, did not automatically validate the debt",
+   "failed to prove any genuine ongoing liability",
+   "clear documentary evidence the contract had ended",
+   "dismissed the applicant's bid to overturn the liquidator's rejection of its proof of debt"
+  ],
+  "qaSource": "the case's published summary on this site (not re-read from the judgment): check it against the judgment before approving",
+  "draftedBy": "AI, from the published fields",
+  "draftedOn": "2026-12-05",
+  "reviewedBy": ""
+ },
+ {
+  "kind": "qa-backfill",
+  "suit": "22NCVC-848-12.2012",
+  "title": "Sin Kheng Hooi v Sin Kheng Chuan & Anor",
+  "court": "High Court of Malaya at Penang",
+  "dateRaw": "1 September 2026",
+  "category": "Company Law",
+  "question": "Can a plaintiff claim trust share losses again after failed enforcement?",
+  "answer": "The High Court refused the plaintiff a separate claim for the loss in value of the trust shares, since that had already been dealt with in earlier failed enforcement attempts, while allowing a general assessment of the trust's losses caused by the defendants' breaches of fiduciary duty.",
+  "qaBasis": [
+   "refused to let the Plaintiff separately claim damages for the loss in value of the trust shares",
+   "had already been dealt with in earlier failed enforcement attempts",
+   "a fresh assessment of damages or losses suffered by the trust because of the Defendants' breaches of fiduciary duty"
+  ],
+  "qaSource": "the case's published summary on this site (not re-read from the judgment): check it against the judgment before approving",
+  "draftedBy": "AI, from the published fields",
+  "draftedOn": "2026-12-05",
+  "reviewedBy": ""
+ },
+ {
+  "kind": "qa-backfill",
+  "suit": "AB-22NCvC-29-12.2023",
+  "title": "Mohd Azimi Bin Ariffin & Anor v Ahmad Shah Budin Bin Ali Akbar & Ors",
+  "court": "High Court of Malaya at Taiping, Perak",
+  "dateRaw": "1 September 2026",
+  "category": "Land & Property",
+  "question": "Can one heir's settlement letter be enforced without a full trial?",
+  "answer": "The High Court refused to enforce the 5th defendant's letter offering the plaintiffs 15% of his family branch's share, because real disputes remained about his authority to bind the family branch and whether the plaintiffs' appointment was still valid, so a full trial was needed.",
+  "qaBasis": [
+   "The court dismissed the plaintiffs' application to enforce a settlement letter",
+   "real disputes about whether the appointment was validly extended and whether the 5th defendant had authority to make the offer",
+   "they should be decided at a full trial"
+  ],
+  "qaSource": "the case's published summary on this site (not re-read from the judgment): check it against the judgment before approving",
+  "draftedBy": "AI, from the published fields",
+  "draftedOn": "2026-12-05",
+  "reviewedBy": ""
+ },
+ {
+  "kind": "qa-backfill",
+  "suit": "DA-24NCvC-78-02.2026",
+  "title": "Wan Nazaizah Binti Wan Ismail & Anor v Penolong Pentadbir Tanah Dan Jajahan Tumpat, Kelantan & Ors",
+  "court": "High Court of Malaya at Kota Bharu",
+  "dateRaw": "1 September 2026",
+  "category": "Land & Property",
+  "question": "Can a Land Administrator award compensation without valuation evidence?",
+  "answer": "The High Court set aside the Land Administrator's RM17,800 compensation award for a right of way over the appellants' land, because there was no valuation report, no expert evidence and no explanation of how the amount was calculated, and sent the issue back for a fresh inquiry.",
+  "qaBasis": [
+   "no valuation report, no expert evidence, and no explanation of how the amount was calculated",
+   "set aside the RM17,800 compensation awarded",
+   "compensation must be based on evidence rather than guesswork"
+  ],
+  "qaSource": "the case's published summary on this site (not re-read from the judgment): check it against the judgment before approving",
+  "draftedBy": "AI, from the published fields",
+  "draftedOn": "2026-12-05",
+  "reviewedBy": ""
+ },
+ {
+  "kind": "qa-backfill",
+  "suit": "JA-22IP-2-04.2024",
+  "title": "Ariani Textiles & Manufacturing (M) Sdn. Bhd. v Shania Firdaus",
+  "court": "High Court of Malaya at Johor Bahru (Civil High Court 4)",
+  "dateRaw": "1 September 2026",
+  "category": "Civil Procedure",
+  "question": "Do online screenshots prove profits in a trademark damages claim?",
+  "answer": "No, the High Court held that online marketplace screenshots and the plaintiff's own calculations were not enough to prove actual profits, so it rejected the claims for profits and punitive damages and awarded only RM30,000 for likely harm to goodwill, since liability for the infringement was already established and the sales were public.",
+  "qaBasis": [
+   "the screenshots were not official transaction records",
+   "relied mainly on screenshots from the Shopee e-commerce platform and its own calculations",
+   "rejecting the other two claims for lack of proof"
+  ],
+  "qaSource": "the case's published summary on this site (not re-read from the judgment): check it against the judgment before approving",
+  "draftedBy": "AI, from the published fields",
+  "draftedOn": "2026-12-05",
+  "reviewedBy": ""
+ },
+ {
+  "kind": "qa-backfill",
+  "suit": "JA-22NCC-113-12.2025",
+  "title": "Malayan Banking Berhad v Stor Tawakal Sdn Bhd & Ors",
+  "court": "High Court of Malaya at Johor Bahru (Civil High Court 4)",
+  "dateRaw": "1 September 2026",
+  "category": "Contract & Commercial",
+  "question": "Can guarantors avoid summary judgment by claiming forged signatures late?",
+  "answer": "The High Court ordered two guarantors to pay Malayan Banking Berhad RM1,831,175.75 plus interest without a full trial, because their forgery claim was raised only after the lawsuit began, over a decade after signing, and they produced no expert signature report.",
+  "qaBasis": [
+   "granted the bank summary judgment against the third and fourth defendants",
+   "the forgery claim was raised only after the lawsuit started",
+   "more than a decade after the documents were signed",
+   "no expert signature report was produced"
+  ],
+  "qaSource": "the case's published summary on this site (not re-read from the judgment): check it against the judgment before approving",
+  "draftedBy": "AI, from the published fields",
+  "draftedOn": "2026-12-05",
+  "reviewedBy": ""
+ },
+ {
+  "kind": "qa-backfill",
+  "suit": "JA-24FC-223-02.2026",
+  "title": "Sabah Development Bank Berhad v Pioneer Heritage Sdn Bhd",
+  "court": "High Court in Johor Bahru (Civil 4 High Court)",
+  "dateRaw": "1 September 2026",
+  "category": "Land & Property",
+  "question": "Can a bank force a sale on a disputed default notice?",
+  "answer": "The High Court refused the bank's application for an order for sale, because the borrower showed real, evidence-backed disputes over whether the default notice reflected a later settlement agreement and properly credited about RM42 million the bank had already received.",
+  "qaBasis": [
+   "genuine, evidence-backed disputes",
+   "a later Settlement Agreement from June 2022 had changed the parties' obligations",
+   "roughly RM42 million the bank had received from surplus proceeds of another property auction"
+  ],
+  "qaSource": "the case's published summary on this site (not re-read from the judgment): check it against the judgment before approving",
+  "draftedBy": "AI, from the published fields",
+  "draftedOn": "2026-12-05",
+  "reviewedBy": ""
+ },
+ {
+  "kind": "qa-backfill",
+  "suit": "JA-24NCvC-1822-11.2025",
+  "title": "Chua Chee Weae & Anor v Chin Kim Huat",
+  "court": "High Court of Malaya at Johor Bahru",
+  "dateRaw": "1 September 2026",
+  "category": "Land & Property",
+  "question": "What must owners prove to claim damages for a wrongful caveat?",
+  "answer": "Owners must prove actual loss, so although the court cancelled the broker's private caveat over their land, it refused RM40,000 in damages because a letter saying they had agreed to pay legal fees proved no real loss.",
+  "qaBasis": [
+   "The court cancelled the private caveat lodged over the applicants' land",
+   "damages under the law are not automatic just because a caveat was wrongful",
+   "actual proven loss is required",
+   "with no receipts, bank records, or breakdown showing actual payment"
+  ],
+  "qaSource": "the case's published summary on this site (not re-read from the judgment): check it against the judgment before approving",
+  "draftedBy": "AI, from the published fields",
+  "draftedOn": "2026-12-05",
+  "reviewedBy": ""
+ },
+ {
+  "kind": "qa-backfill",
+  "suit": "W-01(NCC)(W)-467-07.2024",
+  "title": "Majlis Amanah Rakyat (MARA) v Naguib Bin Mohd Nor",
+  "court": "Court of Appeal of Malaysia",
+  "dateRaw": "1 September 2026",
+  "category": "Company Law",
+  "question": "Is a guarantor liable when guaranteed company profits are missed?",
+  "answer": "The Court of Appeal ordered Naguib to pay MARA RM6.6 million, because he guaranteed certain profit levels for the company in 2014 and 2015, the company badly missed them, and he moved its business to another entity he owned, so no dividends could be paid.",
+  "qaBasis": [
+   "Naguib guaranteed certain profit levels for 2014 and 2015, capped at RM6.6 million",
+   "no dividends were ever declared",
+   "he also moved the company's business to another entity he owned"
+  ],
+  "qaSource": "the case's published summary on this site (not re-read from the judgment): check it against the judgment before approving",
+  "draftedBy": "AI, from the published fields",
+  "draftedOn": "2026-12-05",
+  "reviewedBy": ""
+ },
+ {
+  "kind": "qa-backfill",
+  "suit": "WA-12BNCvC-74-07.2025",
+  "title": "Elite Forward Sdn Bhd v Maung Shwe",
+  "court": "High Court of Malaya at Kuala Lumpur",
+  "dateRaw": "1 September 2026",
+  "category": "Contract & Commercial",
+  "question": "Can a seller treat a rebate as cash the buyer paid?",
+  "answer": "The High Court upheld an order that seller Elite Forward Sdn Bhd refund RM520,668.00 to buyer Maung Shwe, because a rebate only reduces the price, so the larger forfeiture could not apply, and the seller had not proven its actual losses.",
+  "qaBasis": [
+   "the rebate was only a discount reducing the price",
+   "only the smaller 10% forfeiture band could apply",
+   "the seller had not proven its actual losses"
+  ],
+  "qaSource": "the case's published summary on this site (not re-read from the judgment): check it against the judgment before approving",
+  "draftedBy": "AI, from the published fields",
+  "draftedOn": "2026-12-05",
+  "reviewedBy": ""
+ },
+ {
+  "kind": "qa-backfill",
+  "suit": "WA-16-22-07.2024",
+  "title": "Pihak Berkuasa Peranti Perubatan v Ketua Pengarah Pertubuhan Keselamatan",
+  "court": "High Court of Malaya at Kuala Lumpur (Special & Appellate Powers Court)",
+  "dateRaw": "1 September 2026",
+  "category": "Contract & Commercial",
+  "question": "Who decides whether workers are employees for social security contributions?",
+  "answer": "The High Court held that only the Social Security Appellate Board can decide whether workers are employees, and it dismissed the appeal, so the appellant must pay the outstanding contributions, as the Board had properly considered the real nature of the working relationship.",
+  "qaBasis": [
+   "that question falls exclusively within the Appellate Board's jurisdiction under the Act",
+   "the Board had properly considered the real nature of the working relationship",
+   "meaning the appellant had to pay the outstanding social security contributions plus costs of RM5,000"
+  ],
+  "qaSource": "the case's published summary on this site (not re-read from the judgment): check it against the judgment before approving",
+  "draftedBy": "AI, from the published fields",
+  "draftedOn": "2026-12-05",
+  "reviewedBy": ""
+ },
+ {
+  "kind": "qa-backfill",
+  "suit": "WA-22NCC-731-10.2023",
+  "title": "KNM Group Berhad & Ors v Flavio Porro & Anor",
+  "court": "High Court of Malaya at Kuala Lumpur",
+  "dateRaw": "1 September 2026",
+  "category": "Company Law",
+  "question": "Why did KNM's claims against its former executives fail?",
+  "answer": "The court dismissed KNM Group Berhad's claims against its former Group General Counsel and former Group CEO, because the Restructuring Committee and the full board had been told of and approved the deal cost terms, and the claimed losses were not properly proven.",
+  "qaBasis": [
+   "had in fact been informed of and had approved these cost terms at each stage",
+   "The claimed losses were also not properly proven.",
+   "There was no evidence of dishonesty"
+  ],
+  "qaSource": "the case's published summary on this site (not re-read from the judgment): check it against the judgment before approving",
+  "draftedBy": "AI, from the published fields",
+  "draftedOn": "2026-12-05",
+  "reviewedBy": ""
+ },
+ {
+  "kind": "qa-backfill",
+  "suit": "WA-22NCvC-740-12.2025",
+  "title": "Chen Ya Li & Anor v Datuk Wira Wang Hsiu Ying & Ors",
+  "court": "High Court of Malaya at Kuala Lumpur",
+  "dateRaw": "1 September 2026",
+  "category": "Land & Property",
+  "question": "Can a second lawsuit proceed while a related one is pending?",
+  "answer": "The court refused to strike out the plaintiffs' second suit over a disputed sum of RM3,776,233.50, because striking out is only for very clear cases, overlapping facts do not automatically make a suit abusive, and the plaintiffs' promise to amend the earlier suit removed any risk of double recovery.",
+  "qaBasis": [
+   "striking out a claim is a serious step only used in very clear cases",
+   "does not automatically make the second one abusive",
+   "removed any risk of double recovery",
+   "was not an abuse of court process"
+  ],
+  "qaSource": "the case's published summary on this site (not re-read from the judgment): check it against the judgment before approving",
+  "draftedBy": "AI, from the published fields",
+  "draftedOn": "2026-12-05",
+  "reviewedBy": ""
+ },
+ {
+  "kind": "qa-backfill",
+  "suit": "WA-24NCC-281-05.2026",
+  "title": "MobilityOne Sdn Bhd v Glam Legacy Sdn Bhd",
+  "court": "High Court of Malaya at Kuala Lumpur, Commercial Division (NCC 5)",
+  "dateRaw": "1 September 2026",
+  "category": "Bankruptcy & Insolvency",
+  "question": "Does a request for more time block a winding-up petition?",
+  "answer": "The High Court refused to let MobilityOne Sdn Bhd fully block a winding-up petition by the merchant Glam Legacy Sdn Bhd, because MobilityOne admitted owing the money and only wanted more time, which is no genuine dispute, while allowing a 30-day stay if MobilityOne pays the sum into court.",
+  "qaBasis": [
+   "refused the plaintiff's request to fully block a winding-up petition",
+   "a request for time is not a genuine dispute",
+   "the plaintiff could stop the petition only if it paid the disputed sum into court"
+  ],
+  "qaSource": "the case's published summary on this site (not re-read from the judgment): check it against the judgment before approving",
+  "draftedBy": "AI, from the published fields",
+  "draftedOn": "2026-12-05",
+  "reviewedBy": ""
+ },
+ {
+  "kind": "qa-backfill",
+  "suit": "WA-28NCC-1096-10.2025",
+  "title": "Charles Chen Hoong Seng & Anor v Cocoa Vision Sdn Bhd",
+  "court": "High Court of Malaya at Kuala Lumpur (Commercial Division)",
+  "dateRaw": "1 September 2026",
+  "category": "Bankruptcy & Insolvency",
+  "question": "Can a shareholder block a winding-up petition by alleging bad motives?",
+  "answer": "The High Court ordered Cocoa Vision Sdn Bhd wound up on the just and equitable ground, because the company was dormant and insolvent and the opposing preference shareholder produced no evidence for its claims of bad faith or misuse of funds.",
+  "qaBasis": [
+   "ordered the company to be wound up on the just and equitable ground",
+   "found no evidence to support claims of bad faith or misuse of funds",
+   "the company was dormant, insolvent"
+  ],
+  "qaSource": "the case's published summary on this site (not re-read from the judgment): check it against the judgment before approving",
+  "draftedBy": "AI, from the published fields",
+  "draftedOn": "2026-12-05",
+  "reviewedBy": ""
+ },
+ {
+  "kind": "qa-backfill",
+  "suit": "WA-28NCC-1238-11.2025",
+  "title": "Long Ding Jung v Leet Entertainment Sdn. Bhd.",
+  "court": "High Court of Malaya at Kuala Lumpur (Commercial Division, NCC 5)",
+  "dateRaw": "1 September 2026",
+  "category": "Bankruptcy & Insolvency",
+  "question": "Can a creditor wind up a company over a disputed debt?",
+  "answer": "The High Court dismissed the former CEO's winding-up petition against the company for unpaid salary and EPF contributions, because the debt was genuinely disputed on solid grounds and the statutory notice was invalid since it demanded EPF money he had no right to claim personally.",
+  "qaBasis": [
+   "the debt was genuinely disputed on solid grounds",
+   "the statutory notice was invalid because part of it demanded EPF money the petitioner had no right to claim personally",
+   "dismissed the winding-up petition"
+  ],
+  "qaSource": "the case's published summary on this site (not re-read from the judgment): check it against the judgment before approving",
+  "draftedBy": "AI, from the published fields",
+  "draftedOn": "2026-12-05",
+  "reviewedBy": ""
+ },
+ {
+  "kind": "qa-backfill",
+  "suit": "MA-25-2-02.2026",
+  "title": "Ee Hong & Anor v Majlis Perbandaran Hang Tuah Jaya",
+  "court": "High Court of Malaya at Malacca",
+  "dateRaw": "30 August 2026",
+  "category": "Land & Property",
+  "question": "Can a council refuse to renew a guarded neighbourhood scheme?",
+  "answer": "Yes, the High Court held that the council, Majlis Perbandaran Hang Tuah Jaya, acted lawfully in refusing to renew the residents' scheme because it could weigh unresolved community disputes and public safety, and meeting a support threshold did not automatically entitle the association to approval.",
+  "qaBasis": [
+   "the council acted lawfully in refusing to renew the Guarded Neighbourhood Scheme",
+   "reaching a support threshold does not automatically entitle an association to approval",
+   "the council was entitled to weigh community harmony and safety under its statutory powers"
+  ],
+  "qaSource": "the case's published summary on this site (not re-read from the judgment): check it against the judgment before approving",
+  "draftedBy": "AI, from the published fields",
+  "draftedOn": "2026-12-05",
+  "reviewedBy": ""
+ },
+ {
+  "kind": "qa-backfill",
+  "suit": "JA-22NCvC-91-06.2019",
+  "title": "Linocraft Printers Sdn Bhd v Toppan Paper Sdn Bhd & Ors",
+  "court": "",
+  "dateRaw": "26 August 2026",
+  "category": "Company Law",
+  "question": "Does an overcharging claim succeed without proof of market rates?",
+  "answer": "The court dismissed Linocraft Printers Sdn Bhd's claim that two former managers and a subcontractor conspired to overcharge it, because it produced no documentary evidence of the 2017 market rate and the subcontractor's 2018 prices were in line with other suppliers' quotes.",
+  "qaBasis": [
+   "The court dismissed the plaintiff's claim that the defendants conspired to overcharge it",
+   "could not produce any documentary evidence of what the actual market rate was in 2017",
+   "the subcontractor's prices were shown to be in line with other suppliers' quotes"
+  ],
+  "qaSource": "the case's published summary on this site (not re-read from the judgment): check it against the judgment before approving",
+  "draftedBy": "AI, from the published fields",
+  "draftedOn": "2026-12-05",
+  "reviewedBy": ""
+ },
+ {
+  "kind": "qa-backfill",
+  "suit": "MA-24NCvC-211-06.2026",
+  "title": "Re Abu Bakar Bin Mohd",
+  "court": "High Court in Malaya at MELAKA",
+  "dateRaw": "26 August 2026",
+  "category": "Land & Property",
+  "question": "When can a court declare a missing person presumed dead?",
+  "answer": "The High Court declared Abu Bakar Bin Mohd presumed dead, because he disappeared in 1998 and had not been heard of for about 28 years by those who would naturally have heard from him, and no one showed he was alive.",
+  "qaBasis": [
+   "disappeared in 1998 and was never heard from again",
+   "not been heard of for about 28 years by those who would naturally have heard from him",
+   "the burden shifted to anyone claiming he was alive, and no one did"
+  ],
+  "qaSource": "the case's published summary on this site (not re-read from the judgment): check it against the judgment before approving",
+  "draftedBy": "AI, from the published fields",
+  "draftedOn": "2026-12-05",
+  "reviewedBy": ""
+ },
+ {
+  "kind": "qa-backfill",
+  "suit": "W-01(NCvC)(W)-629-08.2022",
+  "title": "Koperasi Azam Murni Selangor Berhad & Ors v Koperasi Sagemal Berhad",
+  "court": "Court of Appeal of Malaysia",
+  "dateRaw": "26 August 2026",
+  "category": "Company Law",
+  "question": "Can a registered land transfer obtained by fraud be undone?",
+  "answer": "Yes, the Court of Appeal upheld a finding that land belonging to Koperasi Sagemal Berhad was transferred to a newly formed cooperative by fraud, through an altered transfer form and a fake stamp, and that fraud defeats land title even after registration.",
+  "qaBasis": [
+   "the transfer of two parcels of land to the first appellant was procured by fraud",
+   "a land transfer form that had been altered",
+   "fraud defeats land title even after registration"
+  ],
+  "qaSource": "the case's published summary on this site (not re-read from the judgment): check it against the judgment before approving",
+  "draftedBy": "AI, from the published fields",
+  "draftedOn": "2026-12-05",
+  "reviewedBy": ""
+ },
+ {
+  "kind": "qa-backfill",
+  "suit": "WA-12BNCvC-53-05.2025",
+  "title": "Yap Lee Na & Chan Chew Kian v Tenaga Nasional Berhad",
+  "court": "High Court in Malaya at KUALA LUMPUR",
+  "dateRaw": "26 August 2026",
+  "category": "Land & Property",
+  "question": "Can new landowners sue for trespass over an existing substation?",
+  "answer": "The High Court held that Tenaga Nasional Berhad was not trespassing on the buyers' land, because its substation was built with the previous owner's permission and a registered title does not turn that lawful entry into trespass, even though the lease was never registered.",
+  "qaBasis": [
+   "built there years earlier with the previous owner's permission",
+   "TNB's original entry was lawful with consent",
+   "does not retroactively turn a lawful entry into trespass"
+  ],
+  "qaSource": "the case's published summary on this site (not re-read from the judgment): check it against the judgment before approving",
+  "draftedBy": "AI, from the published fields",
+  "draftedOn": "2026-12-05",
+  "reviewedBy": ""
+ },
+ {
+  "kind": "qa-backfill",
+  "suit": "WA-25-129-03.2024",
+  "title": "Rebana Maju Sdn Bhd v Tribunal Tuntutan Pembeli Rumah & Anor",
+  "court": "High Court in Malaya at KUALA LUMPUR",
+  "dateRaw": "26 August 2026",
+  "category": "Contract & Commercial",
+  "question": "Does a newer, lower late delivery compensation rate bind earlier buyers?",
+  "answer": "The court held that Rebana Maju Sdn Bhd owed its buyer late delivery compensation at the original 2018 agreement rate, because the later lower template could not change existing rights, and cut the award from RM37,537.48 to RM23,101.54 after allowing for two approved COVID-19 exemption periods.",
+  "qaBasis": [
+   "the revised template came later and could not change existing rights",
+   "The court reduced the award from RM37,537.48 to RM23,101.54",
+   "ignoring two approved COVID-19 exemption periods"
+  ],
+  "qaSource": "the case's published summary on this site (not re-read from the judgment): check it against the judgment before approving",
+  "draftedBy": "AI, from the published fields",
+  "draftedOn": "2026-12-05",
+  "reviewedBy": ""
+ },
+ {
+  "kind": "qa-backfill",
+  "suit": "WA-25-217-08.2023",
+  "title": "Kanna Dasan a/l Narayanasamy v MRCB George Kent Sdn Bhd & Anor",
+  "court": "High Court in Malaya at KUALA LUMPUR",
+  "dateRaw": "26 August 2026",
+  "category": "Company Law",
+  "question": "Was a general manager's retrenchment after a project budget cut valid?",
+  "answer": "The High Court dismissed the general manager's judicial review and upheld his retrenchment as valid, because there was enough evidence that his role became redundant after the government cut the project budget sharply and that the employer acted without bad faith.",
+  "qaBasis": [
+   "dismissed the employee's application for judicial review",
+   "retrenched after the project's budget was cut sharply by the government",
+   "there was enough evidence to support the redundancy finding and the absence of bad faith",
+   "no bad faith or targeting of him"
+  ],
+  "qaSource": "the case's published summary on this site (not re-read from the judgment): check it against the judgment before approving",
+  "draftedBy": "AI, from the published fields",
+  "draftedOn": "2026-12-05",
+  "reviewedBy": ""
+ },
+ {
+  "kind": "qa-backfill",
+  "suit": "BA-22NCvC-338-08.2022",
+  "title": "Zamihan bin Azam v Ismail Hasman bin Mohamed@Salleh",
+  "court": "High Court of Malaya at Shah Alam",
+  "dateRaw": "26 August 2026",
+  "category": "Contract & Commercial",
+  "question": "Who won a dispute over defective water tank building work?",
+  "answer": "The court ruled for the main contractor Ismail Hasman, ordering sub-contractor Zamihan to pay RM640,602.00 in rectification costs, because Zamihan's water tank work was only about 70% complete and defective, and his own claim for unpaid invoices failed for lack of proof.",
+  "qaBasis": [
+   "allowed Ismail Hasman's claim for RM640,602.00 in rectification costs",
+   "Zamihan's work was only about 70% complete",
+   "Zamihan's claim failed for lack of proof"
+  ],
+  "qaSource": "the case's published summary on this site (not re-read from the judgment): check it against the judgment before approving",
+  "draftedBy": "AI, from the published fields",
+  "draftedOn": "2026-12-05",
+  "reviewedBy": ""
+ },
+ {
+  "kind": "qa-backfill",
+  "suit": "BA-22NCvC-380-09.2021",
+  "title": "Ismail Hasman Bin Mohamed@Salleh v Zamihan Bin Azam",
+  "court": "High Court of Malaya at Shah Alam",
+  "dateRaw": "26 August 2026",
+  "category": "Contract & Commercial",
+  "question": "Can a subcontractor claim payment for a seriously defective water tank?",
+  "answer": "The court ordered the subcontractor, Zamihan, to pay Ismail RM640,602.00 for repairing the water tank and rejected Zamihan's claim for unpaid invoices, because the defects were serious, the tank could not hold water without leaking, and the work did not comply with the contract.",
+  "qaBasis": [
+   "went to the core function of the tank, which could not hold water without leaking",
+   "could not claim payment for work that was fundamentally defective and non-compliant with the contract terms",
+   "dismissed Zamihan's counterclaim for RM75,960.26 in unpaid invoices",
+   "ordered Zamihan to pay Ismail RM640,602.00 as the cost of fixing serious defects in the water tank"
+  ],
+  "qaSource": "the case's published summary on this site (not re-read from the judgment): check it against the judgment before approving",
+  "draftedBy": "AI, from the published fields",
+  "draftedOn": "2026-12-05",
+  "reviewedBy": ""
+ },
+ {
+  "kind": "qa-backfill",
+  "suit": "B-02(NCvC)(W)-1047-07/2023",
+  "title": "Merchant Synergy Sdn Bhd v Cempaka Johan Sdn Bhd",
+  "court": "Court of Appeal, Malaysia at Putrajaya (Appellate Jurisdiction)",
+  "dateRaw": "5 August 2026",
+  "category": "Contract & Commercial",
+  "question": "Does a director's signature on payment claims bind the company?",
+  "answer": "The Court of Appeal held that a director's signatures on a sub-contractor's progress claims did not bind the main contractor, Merchant Synergy Sdn Bhd, because the contracts let only the project architect certify them, so it set aside the order allowing the claim.",
+  "qaBasis": [
+   "only the Project Architect could do so",
+   "the High Court order allowing the Plaintiff's claim was set aside",
+   "only where the director had authority over the relevant subject matter"
+  ],
+  "qaSource": "the case's published summary on this site (not re-read from the judgment): check it against the judgment before approving",
+  "draftedBy": "AI, from the published fields",
+  "draftedOn": "2026-12-05",
+  "reviewedBy": ""
+ },
+ {
+  "kind": "qa-backfill",
+  "suit": "MA-22NCvC-23-04/2023",
+  "title": "K C Tew Sdn Bhd & 226 Ors v MDSA Vedro Development Sdn Bhd & Ors",
+  "court": "High Court of Malaya at Melaka",
+  "dateRaw": "3 August 2026",
+  "category": "Civil Procedure",
+  "question": "Must each buyer in a group claim prove they were misled?",
+  "answer": "The High Court directed that each plaintiff claiming misrepresentation must prove with admissible evidence that they were personally influenced to buy, because inducement is an essential element personal to each buyer, unless a clearly recorded agreement lets a small panel of witnesses speak for the group.",
+  "qaBasis": [
+   "inducement is an essential element personal to each representee",
+   "must prove his, her or its own inducement by admissible evidence",
+   "unless dispensed with by a binding, recorded panel arrangement"
+  ],
+  "qaSource": "the case's published summary on this site (not re-read from the judgment): check it against the judgment before approving",
+  "draftedBy": "AI, from the published fields",
+  "draftedOn": "2026-12-05",
+  "reviewedBy": ""
+ },
+ {
+  "kind": "qa-backfill",
+  "suit": "WA-22NCvC-421-07/2025",
+  "title": "Prasarana Malaysia Berhad & Anor v Lingkaran Nikmat Sdn Bhd & Ors",
+  "court": "High Court of Malaya at Kuala Lumpur",
+  "dateRaw": "3 Ogos 2026",
+  "category": "Civil Procedure",
+  "question": "Can a court pause a lawsuit while an appeal is pending?",
+  "answer": "The High Court paused the whole lawsuit until the Court of Appeal decides one defendant's appeals, because the suit was still at an early stage with no trial begun, so a pause would not cause excessive delay.",
+  "qaBasis": [
+   "to stay all proceedings pending the Court of Appeal's decision was allowed",
+   "a stay of proceedings as a discretionary case-management decision",
+   "the suit was still at an early stage with no trial commenced, a stay would not cause excessive delay"
+  ],
+  "qaSource": "the case's published summary on this site (not re-read from the judgment): check it against the judgment before approving",
+  "draftedBy": "AI, from the published fields",
+  "draftedOn": "2026-12-05",
+  "reviewedBy": ""
+ },
+ {
+  "kind": "qa-backfill",
+  "suit": "AA-28NCC-17-02/2026",
+  "title": "Syarikat Pembinaan Kent Lik Sdn Bhd v Kenji Ling Properties Sdn Bhd",
+  "court": "High Court in Malaya at Ipoh, Perak Darul Ridzuan",
+  "dateRaw": "1 August 2026",
+  "category": "Contract & Commercial",
+  "question": "Can an unpaid construction payment decision lead to winding up?",
+  "answer": "Yes, on a construction company's petition, the High Court wound up Kenji Ling Properties Sdn Bhd because its adjudicated construction debt remained payable despite a pending court action and no registration as a judgment, and it failed to rebut the presumption that it could not pay its debts.",
+  "qaBasis": [
+   "an adjudicated debt does not become disputable merely because final-determination proceedings are ongoing",
+   "the debt remained due and payable",
+   "failed to rebut the statutory presumption of insolvency"
+  ],
+  "qaSource": "the case's published summary on this site (not re-read from the judgment): check it against the judgment before approving",
+  "draftedBy": "AI, from the published fields",
+  "draftedOn": "2026-12-05",
+  "reviewedBy": ""
+ },
+ {
+  "kind": "qa-backfill",
+  "suit": "MA-12BNCvC-5-09/2025",
+  "title": "Plentifield Marketing Sdn Bhd & Anor v Edwin Teoh Jit Siong & Anor",
+  "court": "High Court of Malaya at Melaka (Malacca)",
+  "dateRaw": "31 July 2026",
+  "category": "Company Law",
+  "question": "Does judicial management automatically pause a company's own appeal?",
+  "answer": "The High Court held that two companies' own appeal was automatically restrained once they applied for judicial management and could continue only with leave of the court hearing those applications, because an appeal takes its character from the original action, which was brought against the companies.",
+  "qaBasis": [
+   "the character of an appeal is fixed by the nature of the original action",
+   "the restraint operates by law",
+   "may be continued only with leave of the High Court seised of the judicial management applications",
+   "no separate stay application is required or directed"
+  ],
+  "qaSource": "the case's published summary on this site (not re-read from the judgment): check it against the judgment before approving",
+  "draftedBy": "AI, from the published fields",
+  "draftedOn": "2026-12-05",
+  "reviewedBy": ""
+ },
+ {
+  "kind": "qa-backfill",
+  "suit": "DA-22NCC-1-02/2020",
+  "title": "Koperasi Warga Universiti Sains Malaysia Kelantan Berhad & Ors v Zamsyari bin Zakaria & Ors",
+  "court": "High Court of Malaya at Kota Bharu, Kelantan",
+  "dateRaw": "Grounds of judgment dated 30 July 2026 (decision delivered 30 April 2026)",
+  "category": "Contract & Commercial",
+  "question": "Can an owner lock out an occupier without going to court?",
+  "answer": "The High Court held that three of the defendants acted unlawfully by locking the hospital premises themselves, because the Specific Relief Act 1950 requires possession to be recovered through the courts, and ordered them to pay the company whose shares were sold RM767,775 for 15 months of lost income.",
+  "qaBasis": [
+   "an owner cannot lock out an occupier by self-help",
+   "requires possession to be recovered through the courts",
+   "for wrongfully locking the hospital premises"
+  ],
+  "qaSource": "the case's published summary on this site (not re-read from the judgment): check it against the judgment before approving",
+  "draftedBy": "AI, from the published fields",
+  "draftedOn": "2026-12-05",
+  "reviewedBy": ""
+ },
+ {
+  "kind": "qa-backfill",
+  "suit": "BA-24NCvC-376-02/2026",
+  "title": "Chin Seh Sang v Chin Sia Seong & Anor",
+  "court": "High Court of Malaya at Shah Alam, Selangor",
+  "dateRaw": "2026-07-29",
+  "category": "Land & Property",
+  "question": "Who gets first chance to buy a co-owned family home?",
+  "answer": "Because one sibling still lives in the family home and the other has moved out, the court ended their co-ownership and gave the resident sibling the first chance to buy the other's half at market value, with auction as the fallback.",
+  "qaBasis": [
+   "because the property is a family home in which the first defendant resides while the plaintiff has moved out",
+   "gave the resident sibling the first chance to buy the applicant's half at market value",
+   "sale by public auction and equal division of proceeds as the fallback"
+  ],
+  "qaSource": "the case's published summary on this site (not re-read from the judgment): check it against the judgment before approving",
+  "draftedBy": "AI, from the published fields",
+  "draftedOn": "2026-12-05",
+  "reviewedBy": ""
+ },
+ {
+  "kind": "qa-backfill",
+  "suit": "PA-22NCC-16-05/2021",
+  "title": "Gabungan Asia Sdn Bhd v Chuen Shin Aquaculture (M) Sdn Bhd & Ors",
+  "court": "High Court of Malaya at George Town (Penang)",
+  "dateRaw": "2026-07-29",
+  "category": "Civil Procedure",
+  "question": "Can a company pause paying a money judgment while it appeals?",
+  "answer": "While the defendants appeal, the court paused enforcement of only the interest on the RM1,575,000 they were ordered to pay Gabungan Asia Sdn Bhd, because Gabungan's finances were shrinking and its assets could likely repay only the principal if the appeal succeeds.",
+  "qaBasis": [
+   "execution stayed only as to the interest portion of the judgment",
+   "current assets down from RM4.07m in 2020 to RM2.72m in 2024",
+   "realisable current assets could likely repay the principal but not the interest"
+  ],
+  "qaSource": "the case's published summary on this site (not re-read from the judgment): check it against the judgment before approving",
+  "draftedBy": "AI, from the published fields",
+  "draftedOn": "2026-12-05",
+  "reviewedBy": ""
+ },
+ {
+  "kind": "qa-backfill",
+  "suit": "BA-22NCvC-437-10/2022",
+  "title": "Speed Concrete Industries Sdn Bhd v Teh Hoan Gea & Ors",
+  "court": "High Court of Malaya at Shah Alam, Selangor",
+  "dateRaw": "29 July 2026",
+  "category": "Company Law",
+  "question": "Can directors who call no evidence defeat a supplier's debt claim?",
+  "answer": "The court gave judgment to Speed Concrete Industries Sdn Bhd for RM2,175,907.16 against four directors and guarantors of a piling company, because they called no witnesses, so the supplier's unchallenged invoices and certified statement of account proved the debt, and a 2017 part payment restarted the time limit for suing.",
+  "qaBasis": [
+   "the Defendants called no witnesses",
+   "unchallenged invoices, delivery orders, guarantee and certified statement of account",
+   "a part payment of RM24,358.19 on 30 December 2017 restarted time"
+  ],
+  "qaSource": "the case's published summary on this site (not re-read from the judgment): check it against the judgment before approving",
+  "draftedBy": "AI, from the published fields",
+  "draftedOn": "2026-12-05",
+  "reviewedBy": ""
+ },
+ {
+  "kind": "qa-backfill",
+  "suit": "DA-22NCvC-9-02/2019",
+  "title": "Song Lin Lojing Sdn Bhd v United SFL Plantation Sdn Bhd",
+  "court": "High Court of Malaya, Kota Bharu, Kelantan",
+  "dateRaw": "28 July 2026 (grounds of judgment)",
+  "category": "Land & Property",
+  "question": "Does a registered owner take land free of an unregistered lease?",
+  "answer": "The High Court held that Song Lin Lojing, as the registered proprietor, was not bound by United SFL Plantation's unregistered 2009 lease and was entitled to vacant possession, because the lease was never registered, lacked State Authority consent and covered Malay Reserved Land.",
+  "qaBasis": [
+   "A registered proprietor takes free of an unregistered lease",
+   "never obtained the State Authority consent required by a restriction in interest",
+   "concerned Malay Reserved Land",
+   "Original claim for vacant possession allowed"
+  ],
+  "qaSource": "the case's published summary on this site (not re-read from the judgment): check it against the judgment before approving",
+  "draftedBy": "AI, from the published fields",
+  "draftedOn": "2026-12-05",
+  "reviewedBy": ""
+ },
+ {
+  "kind": "qa-backfill",
+  "suit": "BA-22NCvC-216-06/2023",
+  "title": "TM Technology Services Sdn Bhd v Mangkubumi Sdn Bhd",
+  "court": "High Court of Malaya at Shah Alam (Selangor)",
+  "dateRaw": "28 July 2026",
+  "category": "Tort & Negligence",
+  "question": "Who pays when a contractor damages buried telecommunication cables?",
+  "answer": "The High Court ordered contractor Mangkubumi Sdn Bhd to pay TM Technology Services RM1,272,398.50 for damaging its underground cables and ducts, because a contractor digging in a built-up area must take precautions such as utility mapping, which it never produced.",
+  "qaBasis": [
+   "a contractor excavating in a developed urban area must anticipate buried utilities",
+   "proper utility detection mapping, which the defendant never produced",
+   "Claim allowed in full"
+  ],
+  "qaSource": "the case's published summary on this site (not re-read from the judgment): check it against the judgment before approving",
+  "draftedBy": "AI, from the published fields",
+  "draftedOn": "2026-12-05",
+  "reviewedBy": ""
+ },
+ {
+  "kind": "qa-backfill",
+  "suit": "W-04B(NCVC)(W)-349-10/2025 (heard together with W-04B(NCVC)(W)-359-10/2025)",
+  "title": "Ekovest Capital Sdn Bhd v Tan Tiong Hwa & Anor (heard together with Ekovest Capital Sdn Bhd v Chong Sew May & Anor)",
+  "court": "Court of Appeal of Malaysia (Appellate Jurisdiction)",
+  "dateRaw": "28 July 2026",
+  "category": "Contract & Commercial",
+  "question": "Can buyers reopen a signed settlement for late delivery compensation?",
+  "answer": "The Court of Appeal ruled that the buyers could not claim more late delivery compensation from the developer, Ekovest Capital, because the full and final settlement letters they signed were a binding deal, and reopening that deal because of later court decisions would give them an unjust windfall.",
+  "qaBasis": [
+   "recording the payment as full and final settlement of all claims",
+   "the settlement letters were a binding accord and satisfaction",
+   "would confer an unjust retrospective windfall",
+   "the purchasers' claims dismissed"
+  ],
+  "qaSource": "the case's published summary on this site (not re-read from the judgment): check it against the judgment before approving",
+  "draftedBy": "AI, from the published fields",
+  "draftedOn": "2026-12-05",
+  "reviewedBy": ""
+ },
+ {
+  "kind": "qa-backfill",
+  "suit": "W-04B(NCVC)(W)-359-10/2025 (heard together with W-04B(NCVC)(W)-349-10/2025)",
+  "title": "Ekovest Capital Sdn Bhd v Chong Sew May & Anor and another appeal",
+  "court": "Court of Appeal of Malaysia (Mahkamah Rayuan Malaysia), on appeal from the High Court of Malaya at Kuala Lumpur",
+  "dateRaw": "28 July 2026",
+  "category": "Housing Development",
+  "question": "Can buyers who signed full and final settlements sue for more?",
+  "answer": "The Court of Appeal held that buyers who accepted compensation for late handover and signed letters recording full and final settlement could not sue Ekovest Capital Sdn Bhd for more, because the settlements were binding even though later court decisions might have given them more.",
+  "qaBasis": [
+   "the signed settlements were binding and could not be reopened just because later decisions might have given them more",
+   "signed letters agreeing it was full and final settlement",
+   "the respondents' claims were dismissed"
+  ],
+  "qaSource": "the case's published summary on this site (not re-read from the judgment): check it against the judgment before approving",
+  "draftedBy": "AI, from the published fields",
+  "draftedOn": "2026-12-05",
+  "reviewedBy": ""
+ },
+ {
+  "kind": "qa-backfill",
+  "suit": "JA-12B-83-12/2025",
+  "title": "Gan Teng Hui & Anor v Yong Lee Yoong & Ors",
+  "court": "High Court of Malaya, Johor Bahru",
+  "dateRaw": "27 July 2026",
+  "category": "Tort & Negligence",
+  "question": "Can lost EPF contributions be claimed after a fatal road crash?",
+  "answer": "The High Court held that the Civil Law Act 1956 bars lost EPF contributions from being claimed as loss of dependency, so it removed that award, while also cutting one family's dependency award as speculative and keeping the defendants fully liable.",
+  "qaBasis": [
+   "the proviso in section 7(3)(i)(b) of the Civil Law Act 1956 bars EPF sums from being claimed as loss of dependency",
+   "set aside the RM138,240 award for lost EPF contributions",
+   "monthly multiplicand for the second deceased's parents speculative and excessive"
+  ],
+  "qaSource": "the case's published summary on this site (not re-read from the judgment): check it against the judgment before approving",
+  "draftedBy": "AI, from the published fields",
+  "draftedOn": "2026-12-05",
+  "reviewedBy": ""
+ },
+ {
+  "kind": "qa-backfill",
+  "suit": "WA-17D-27-07/2023",
+  "title": "Harikrishnan a/l Kanapathy (practising as Tetuan K. Harikrishnan & Co) v Ding Li Hon (Majlis Peguam, Intervener)",
+  "court": "High Court of Malaya at Kuala Lumpur (Special Powers Division)",
+  "dateRaw": "27 July 2026",
+  "category": "Legal Profession",
+  "question": "Can a lawyers' disciplinary body go beyond the original complaint?",
+  "answer": "The High Court allowed the solicitor's appeal and set aside the Disciplinary Board's order, because the misconduct finding about demand letters handed to his client had no link to the original complaint and a solicitor owes no duty of care to a third party who is not his client.",
+  "qaBasis": [
+   "Appeal allowed; Disciplinary Board's order set aside",
+   "this ground bore no nexus to the original complaint",
+   "a solicitor owes no duty of care to a third party who is not his client"
+  ],
+  "qaSource": "the case's published summary on this site (not re-read from the judgment): check it against the judgment before approving",
+  "draftedBy": "AI, from the published fields",
+  "draftedOn": "2026-12-05",
+  "reviewedBy": ""
+ },
+ {
+  "kind": "qa-backfill",
+  "suit": "BA-22NCvC-39-02/2024",
+  "title": "Noor Juliana binti Zainun v Universiti Putra Malaysia & Ors",
+  "court": "High Court of Malaya at Shah Alam, Selangor",
+  "dateRaw": "27 July 2026",
+  "category": "Tort & Negligence",
+  "question": "Can an avoidable injury during keyhole surgery amount to negligence?",
+  "answer": "Yes, the High Court found the defendants negligent in the patient's keyhole appendix operation because the thermal injury to a non-target organ was avoidable and the rescue operation came roughly two days late, and it allowed her claim in part.",
+  "qaBasis": [
+   "the thermal injury to a non-target organ was avoidable",
+   "the roughly two-day delay before the rescue laparotomy",
+   "Liability established against the Defendants; Plaintiff's claim allowed in part"
+  ],
+  "qaSource": "the case's published summary on this site (not re-read from the judgment): check it against the judgment before approving",
+  "draftedBy": "AI, from the published fields",
+  "draftedOn": "2026-12-05",
+  "reviewedBy": ""
+ },
+ {
+  "kind": "qa-backfill",
+  "suit": "P-04(NCC)(W)-482-10/2024",
+  "title": "Ong Seow Lee v Lee Ee Foong",
+  "court": "Court of Appeal Malaysia (Appellate Jurisdiction)",
+  "dateRaw": "27 July 2026",
+  "category": "Contract & Commercial",
+  "question": "Can a debt in Ringgit be repaid with cryptocurrency?",
+  "answer": "The Court of Appeal held that Lee Ee Foong's RM70,000 debt to Ong Seow Lee was discharged by 50 units of Litecoin, because the lender had agreed to accept them, as shown by her conduct in discussing their value and asking for help to sell them.",
+  "qaBasis": [
+   "a debt may be discharged by an asset such as cryptocurrency where the creditor agrees, expressly or by conduct, to accept it",
+   "her discussions about their value and conversion",
+   "her request for help to sell them"
+  ],
+  "qaSource": "the case's published summary on this site (not re-read from the judgment): check it against the judgment before approving",
+  "draftedBy": "AI, from the published fields",
+  "draftedOn": "2026-12-05",
+  "reviewedBy": ""
+ },
+ {
+  "kind": "qa-backfill",
+  "suit": "TA-24NCvC-195-10/2025",
+  "title": "Ismail @ Shamsudin bin Mamat v Hanisah binti Mamat & 2 Ors",
+  "court": "High Court of Malaya at Kuala Terengganu",
+  "dateRaw": "26 July 2026",
+  "category": "Land & Property",
+  "question": "Can a co-owner split shared land when other co-owners refuse?",
+  "answer": "The High Court allowed a minority co-owner to end the shared ownership and split the land under his surveyor's plan, because two co-owners' written refusal counted as refusing consent, and his plan came with a promise not to block the internal access road.",
+  "qaBasis": [
+   "co-proprietorship terminated and partition ordered on the Plaintiff's plan",
+   "amounted to a refusal for s 145(1)(a) purposes",
+   "the Plaintiff gave an unequivocal undertaking not to obstruct the internal access road"
+  ],
+  "qaSource": "the case's published summary on this site (not re-read from the judgment): check it against the judgment before approving",
+  "draftedBy": "AI, from the published fields",
+  "draftedOn": "2026-12-05",
+  "reviewedBy": ""
+ },
+ {
+  "kind": "qa-backfill",
+  "suit": "JA-24-10-09/2019",
+  "title": "Tay Chee Huat v Teh Teik Hup & Ors",
+  "court": "High Court of Malaya at Johor Bahru",
+  "dateRaw": "26 July 2026",
+  "category": "Associations & Societies",
+  "question": "Can a society remove elected leaders without notice of the vote?",
+  "answer": "No, the High Court held that a society's office-bearers elected at an annual general meeting could only be removed at one, and that a no-confidence vote held without notice of the agenda or a chance to be heard was unfair and void.",
+  "qaBasis": [
+   "Society office-bearers elected at an AGM can only be removed at an AGM",
+   "no notice of the no-confidence agenda had been circulated",
+   "the Plaintiff was given no opportunity to be heard before being voted out"
+  ],
+  "qaSource": "the case's published summary on this site (not re-read from the judgment): check it against the judgment before approving",
+  "draftedBy": "AI, from the published fields",
+  "draftedOn": "2026-12-05",
+  "reviewedBy": ""
+ },
+ {
+  "kind": "qa-backfill",
+  "suit": "JA-27NCC-1-03/2023",
+  "title": "Maersk Malaysia Sdn Bhd v Conceptline Industry Sdn Bhd (Xin Zhou Sdn Bhd & Ors, Third Parties)",
+  "court": "High Court of Malaya, Johor Bahru (Admiralty)",
+  "dateRaw": "24 July 2026",
+  "category": "Civil Procedure",
+  "question": "Can a defendant add new claims against third parties by amendment?",
+  "answer": "The court refused Conceptline Industry Sdn Bhd's late request to amend its third party claim, because the changes added new claims such as fraudulent impersonation, passing off and conspiracy, and the resulting prejudice to the third parties could not be cured by costs.",
+  "qaBasis": [
+   "the proposed amendments went far beyond clarification",
+   "distinct tortious claims of fraudulent impersonation, passing off, conspiracy by unlawful means",
+   "the resulting prejudice to the Third Parties could not be cured by costs"
+  ],
+  "qaSource": "the case's published summary on this site (not re-read from the judgment): check it against the judgment before approving",
+  "draftedBy": "AI, from the published fields",
+  "draftedOn": "2026-12-05",
+  "reviewedBy": ""
+ },
+ {
+  "kind": "qa-backfill",
+  "suit": "BA-22NCvC-430-10/2025",
+  "title": "HEIS (M) Sdn Bhd v K.I. Engineering Sdn Bhd, HCM Engineering Sdn Bhd & Edward Khoo Mong Wei",
+  "court": "High Court of Malaya, Shah Alam",
+  "dateRaw": "24 July 2026",
+  "category": "Contract & Commercial",
+  "question": "Can a director get a fee claim struck out before trial?",
+  "answer": "The court refused to strike out HEIS (M) Sdn Bhd's claim for about RM21.6 million in fees against a company and its director, because the claim also pleaded unjust enrichment and misrepresentation, and RM2.315 million of part-payments raised issues needing a trial.",
+  "qaBasis": [
+   "unjust enrichment, assumption of responsibility, agency and misrepresentation",
+   "the RM2.315 million of part-payments raised triable issues",
+   "Striking-out application dismissed; claim proceeds to trial"
+  ],
+  "qaSource": "the case's published summary on this site (not re-read from the judgment): check it against the judgment before approving",
+  "draftedBy": "AI, from the published fields",
+  "draftedOn": "2026-12-05",
+  "reviewedBy": ""
+ },
+ {
+  "kind": "qa-backfill",
+  "suit": "KB-28NCC-20-06/2025",
+  "title": "Malayan Banking Berhad v Suria Active Resources Sdn Bhd",
+  "court": "High Court of Malaya at Sungai Petani, Kedah Darul Aman",
+  "dateRaw": "24 July 2026",
+  "category": "Company Law",
+  "question": "What must a company prove after ignoring a statutory demand?",
+  "answer": "The High Court ordered Suria Active Resources wound up on Maybank's petition because, after ignoring a statutory demand for an unpaid loan, it failed to prove it could pay its debts now, as the payments it relied on went to other accounts and anticipated future funds cannot show present ability to pay.",
+  "qaBasis": [
+   "winding-up order granted against the respondent with costs",
+   "RM305,750 in payments it relied on had been credited to separate Maybank Islamic accounts rather than the loan account",
+   "merely anticipated future funds could not establish present ability to pay"
+  ],
+  "qaSource": "the case's published summary on this site (not re-read from the judgment): check it against the judgment before approving",
+  "draftedBy": "AI, from the published fields",
+  "draftedOn": "2026-12-05",
+  "reviewedBy": ""
+ },
+ {
+  "kind": "qa-backfill",
+  "suit": "WA-22NCC-597-08/2023",
+  "title": "Pushpamalar a/p Janarthanan v Jaswinder Singh Bajaj & Ors",
+  "court": "High Court of Malaya at Kuala Lumpur, Commercial Division (NCC 5)",
+  "dateRaw": "14 July 2026",
+  "category": "Contract & Commercial",
+  "question": "Why was a claim over a radio station investment struck out?",
+  "answer": "The court struck out Pushpamalar a/p Janarthanan's fraud claim against three defendants over her radio station investment, because her own pleading admitted she knew of the non-payment in March 2014, so the six-year time limit had passed before she sued in 2023.",
+  "qaBasis": [
+   "the claim was plainly time-barred",
+   "the Plaintiff's own pleading admitted she learned of the non-payment in March 2014",
+   "Writ and Statement of Claim struck out against the 1st, 2nd and 3rd Defendants"
+  ],
+  "qaSource": "the case's published summary on this site (not re-read from the judgment): check it against the judgment before approving",
+  "draftedBy": "AI, from the published fields",
+  "draftedOn": "2026-12-05",
+  "reviewedBy": ""
+ },
+ {
+  "kind": "qa-backfill",
+  "suit": "WA-22NCC-889-12/2025",
+  "title": "Pertubuhan Keselamatan Sosial (PERKESO) v Widad Business Group Sdn Bhd & Anor",
+  "court": "High Court of Malaya at Kuala Lumpur, Commercial Division (NCC 5)",
+  "dateRaw": "14 July 2026",
+  "category": "Contract & Commercial",
+  "question": "Can vague defences stop summary judgment on a debt?",
+  "answer": "The court gave PERKESO summary judgment against the company, Widad Business Group, and its director, who guaranteed the debt, because they raised no issue needing a trial, their bare defences lacked detail, and their letters asking for time were treated as admissions of the debt.",
+  "qaBasis": [
+   "the defendants raised no triable issue",
+   "bare, unparticularised averments",
+   "letters seeking time were treated as admissions of the debt",
+   "Application for summary judgment allowed against both defendants"
+  ],
+  "qaSource": "the case's published summary on this site (not re-read from the judgment): check it against the judgment before approving",
+  "draftedBy": "AI, from the published fields",
+  "draftedOn": "2026-12-05",
+  "reviewedBy": ""
+ },
+ {
+  "kind": "qa-backfill",
+  "suit": "WA-22NCC-248-04/2024",
+  "title": "Ocean Glory Seafood Sdn Bhd v GCH Retail (Malaysia) Sdn Bhd",
+  "court": "High Court of Malaya at Kuala Lumpur, Commercial Division (NCC 5)",
+  "dateRaw": "7 July 2026",
+  "category": "Contract & Commercial",
+  "question": "Must a buyer pay for a delivery with no purchase order?",
+  "answer": "The High Court held that email exchanges formed binding supply contracts, yet under the parties' two-decade course of dealing each delivery needed a purchase order first, so GCH Retail (Malaysia) Sdn Bhd owed RM891,879.60 only for the one delivered tranche that had one.",
+  "qaBasis": [
+   "binding contracts were indeed formed by the email correspondence",
+   "issuing an individual Purchase Order for that tranche",
+   "Judgment was entered for the plaintiff for RM891,879.60 on the one delivered tranche"
+  ],
+  "qaSource": "the case's published summary on this site (not re-read from the judgment): check it against the judgment before approving",
+  "draftedBy": "AI, from the published fields",
+  "draftedOn": "2026-12-05",
+  "reviewedBy": ""
+ },
+ {
+  "kind": "qa-backfill",
+  "suit": "JA-12BNCvC-4-02/2026",
+  "title": "Soh Chin Kiat & Anor v Buana Tunggal Sdn Bhd",
+  "court": "High Court of Malaya, Johor Bahru",
+  "dateRaw": "1 July 2026",
+  "category": "Contract & Commercial",
+  "question": "How are late-completion damages calculated for a commercial property purchase?",
+  "answer": "The High Court raised the buyers' award against the developer to RM279,392.23, holding that the contract's own wording controls, late completion is measured to the Certificate of Completion and Compliance, and the developer's accountant made an error that wrongly cut out 171 days.",
+  "qaBasis": [
+   "the contract's own wording controls how late-completion compensation is worked out",
+   "for LAD purposes was the Certificate of Completion and Compliance",
+   "found an error in the developer's accountant's sums that had wrongly cut out 171 days"
+  ],
+  "qaSource": "the case's published summary on this site (not re-read from the judgment): check it against the judgment before approving",
+  "draftedBy": "AI, from the published fields",
+  "draftedOn": "2026-12-05",
+  "reviewedBy": ""
+ },
+ {
+  "kind": "qa-backfill",
+  "suit": "DA-12B-40-12/2025",
+  "title": "Shahbadrul Azmi bin Zulkefli v Nurul Munirah binti Abdullah & Anor",
+  "court": "High Court of Malaya at Kota Bharu, Kelantan",
+  "dateRaw": "30 June 2026",
+  "category": "Tort & Negligence",
+  "question": "Who must prove a motorcyclist was partly at fault?",
+  "answer": "The High Court held that the respondents had to prove the motorcyclist was partly at fault, and because they produced no evidence of this, it removed the 30% share of blame placed on him and held them wholly liable.",
+  "qaBasis": [
+   "contributory negligence is a positive defence that the Respondents must prove",
+   "the Respondents had adduced no evidence of contributory negligence",
+   "Respondents held 100% liable"
+  ],
+  "qaSource": "the case's published summary on this site (not re-read from the judgment): check it against the judgment before approving",
+  "draftedBy": "AI, from the published fields",
+  "draftedOn": "2026-12-05",
+  "reviewedBy": ""
+ },
+ {
+  "kind": "qa-backfill",
+  "suit": "JA-28NCC-195-11/2025",
+  "title": "Credit Guarantee Corporation Malaysia Berhad v Eternal Global Frontier Sdn Bhd",
+  "court": "High Court of Malaya at Johor Bahru",
+  "dateRaw": "26 June 2026",
+  "category": "Company Law",
+  "question": "Does an appeal stop winding up over an unpaid judgment debt?",
+  "answer": "No, the High Court wound up Eternal Global Frontier Sdn Bhd on a creditor's petition because a pending appeal does not make a judgment debt genuinely disputed when the judgment has not been stayed and no sum has been paid into court, and its cross-claim had already been dismissed.",
+  "qaBasis": [
+   "the mere existence of an appeal does not convert a judgment debt into a disputed one",
+   "the cross-claim had already been pleaded, tried and dismissed",
+   "Petition allowed; respondent ordered to be wound up"
+  ],
+  "qaSource": "the case's published summary on this site (not re-read from the judgment): check it against the judgment before approving",
+  "draftedBy": "AI, from the published fields",
+  "draftedOn": "2026-12-05",
+  "reviewedBy": ""
+ },
+ {
+  "kind": "qa-backfill",
+  "suit": "JA-23NCvC-5-05/2021",
+  "title": "Mokhtar bin Abdul Wahab & Ors v Country Garden Pacificview Sdn Bhd",
+  "court": "High Court of Malaya at Johor Bahru",
+  "dateRaw": "24 June 2026",
+  "category": "Land & Property",
+  "question": "Can landowners win a drainage claim without qualified expert evidence?",
+  "answer": "The High Court dismissed a negligence claim by three brothers against Country Garden Pacificview Sdn Bhd over alleged drainage flooding of their orchard, because they never produced the approved drainage plan their case rested on, and their only technical witness conceded he was not a hydrologist and used no rainfall data.",
+  "qaBasis": [
+   "the approved drainage plan founding the whole case was never produced",
+   "a civil engineer who conceded he was not a hydrologist, did not observe overflow, and used no rainfall data",
+   "no agronomy or soil-science expert was called",
+   "Claim dismissed with costs of RM80,000"
+  ],
+  "qaSource": "the case's published summary on this site (not re-read from the judgment): check it against the judgment before approving",
+  "draftedBy": "AI, from the published fields",
+  "draftedOn": "2026-12-05",
+  "reviewedBy": ""
+ },
+ {
+  "kind": "qa-backfill",
+  "suit": "KA-12BNCvC-19-11/2025 (Sessions Court Civil Suit No: KA-A53KJ-207-07/2023)",
+  "title": "Nazrol bin Khalil v Syamlee bin Sudin",
+  "court": "High Court of Malaya at Alor Setar, Kedah Darul Aman",
+  "dateRaw": "Appeal allowed 26 May 2026; grounds of judgment dated 30 July 2026",
+  "category": "Civil Procedure",
+  "question": "Can inconsistent police reports cut a motorcyclist's accident compensation?",
+  "answer": "On the driver's appeal, the High Court raised the motorcyclist's share of blame from 10 percent to 50 percent and reduced his damages, because he gave three inconsistent accounts, left a key claim out of his police reports, and the driver's version was more probable and supported by the damage.",
+  "qaBasis": [
+   "liability re-apportioned from 90:10 against the defendant to 50:50, and damages substantially reduced",
+   "three inconsistent accounts across two police reports",
+   "the material allegation that the car stopped suddenly appeared in neither report"
+  ],
+  "qaSource": "the case's published summary on this site (not re-read from the judgment): check it against the judgment before approving",
+  "draftedBy": "AI, from the published fields",
+  "draftedOn": "2026-12-05",
+  "reviewedBy": ""
+ },
+ {
+  "kind": "qa-backfill",
+  "suit": "WA-24C(ARB)-52-11.2025",
+  "title": "MCC Overseas (M) Sdn Bhd v Amprojek Construction Sdn Bhd",
+  "court": "High Court of Malaya, Kuala Lumpur (Construction Court 1)",
+  "dateRaw": "25 May 2026",
+  "category": "Contract & Commercial",
+  "question": "Will a court overturn an arbitration award over alleged errors?",
+  "answer": "No, the court refused to set aside an arbitrator's award of over RM30 million to a contractor, because Amprojek's complaints were at most disagreements with the arbitrator's findings of fact and law, and it ordered the award enforced as a judgment.",
+  "qaBasis": [
+   "these were, at most, disagreements with the arbitrator's findings of fact and law",
+   "its supervisory role is not to re-decide the merits of an arbitration",
+   "allowed MCC's application to enforce the award"
+  ],
+  "qaSource": "the case's published summary on this site (not re-read from the judgment): check it against the judgment before approving",
+  "draftedBy": "AI, from the published fields",
+  "draftedOn": "2026-12-05",
+  "reviewedBy": ""
+ },
+ {
+  "kind": "qa-backfill",
+  "suit": "JA-24NCC-66-11/2025",
+  "title": "DK Naval Technologies Sdn Bhd v Grisek Jaya Sdn Bhd",
+  "court": "High Court of Malaya at Johor Bahru",
+  "dateRaw": "13 April 2026",
+  "category": "Civil Procedure",
+  "question": "Can a tenant sue only for an injunction against its landlord?",
+  "answer": "The court threw out DK Naval Technologies Sdn Bhd's separate case against its landlord, which asked only for injunctions, because an injunction supports an underlying claim and the same relief could be sought in the tenancy dispute already pending, making a second case an abuse of process.",
+  "qaBasis": [
+   "an injunction is a remedy ancillary to an underlying obligation or suit and not a standalone cause of action",
+   "equally efficacious relief could certainly be obtained by an interlocutory application in the pending Civil Suit 128",
+   "filing separate parallel proceedings amounted to an abuse of process"
+  ],
+  "qaSource": "the case's published summary on this site (not re-read from the judgment): check it against the judgment before approving",
+  "draftedBy": "AI, from the published fields",
+  "draftedOn": "2026-12-05",
+  "reviewedBy": ""
+ },
+ {
+  "kind": "qa-backfill",
+  "suit": "W-02(NCC)(W)-1459-09/2023",
+  "title": "Tey Por Yee & Anor v Protasco Berhad",
+  "court": "Court of Appeal of Malaysia (Appellate Jurisdiction), Kuala Lumpur",
+  "dateRaw": "9 March 2026",
+  "category": "Company Law",
+  "question": "Can directors be liable for hiding an interest in a deal?",
+  "answer": "The Court of Appeal upheld the RM84,643,170 judgment for Protasco Berhad against two former directors, including Tey Por Yee, because its fraud case over their undisclosed interest in the other side of a USD27 million share purchase was properly pleaded and the trial findings stood.",
+  "qaBasis": [
+   "a director's failure to disclose a beneficial interest in the counterparties can ground liability for fraud and breach of fiduciary duty",
+   "The Court of Appeal rejected every ground",
+   "the fraud/non-disclosure case was sufficiently pleaded when read holistically"
+  ],
+  "qaSource": "the case's published summary on this site (not re-read from the judgment): check it against the judgment before approving",
+  "draftedBy": "AI, from the published fields",
+  "draftedOn": "2026-12-05",
+  "reviewedBy": ""
+ },
+ {
+  "kind": "qa-backfill",
+  "suit": "JA-12B-64-10/2025",
+  "title": "Seok Heng Yew & Anor v Jeya Ganesh a/l Mohan",
+  "court": "High Court of Malaya at Johor Bahru",
+  "dateRaw": "26 February 2026",
+  "category": "Tort & Negligence",
+  "question": "Can an accident victim recover full private hospital bills?",
+  "answer": "The High Court cut the injured motorcyclist's private hospital bills from RM30,577.87 to one-third, RM10,192.62, because he chose private treatment when equivalent government treatment was available, and it kept the awards for scars, lost earnings and loss of earning capacity.",
+  "qaBasis": [
+   "reduced the medical bills to one-third, being RM10,192.62",
+   "whether it was reasonable to choose private treatment when equivalent government treatment was available",
+   "the awards were within the Compendium range"
+  ],
+  "qaSource": "the case's published summary on this site (not re-read from the judgment): check it against the judgment before approving",
+  "draftedBy": "AI, from the published fields",
+  "draftedOn": "2026-12-05",
+  "reviewedBy": ""
+ },
+ {
+  "kind": "qa-backfill",
+  "suit": "PA-12B-14-04/2025",
+  "title": "Loh Aik Seng & Anor v Lim Sam Tee & Ors",
+  "court": "High Court of Malaya, Pulau Pinang (Penang), Georgetown",
+  "dateRaw": "3 February 2026",
+  "category": "Civil Procedure",
+  "question": "Can an extension of time save a late memorandum of appeal?",
+  "answer": "The High Court refused Loh Aik Seng and another more time and dismissed their appeal, because the rules required the memorandum of appeal inside the record of appeal within one month, and leaving it out was a breach that could not be cured.",
+  "qaBasis": [
+   "Application for extension of time dismissed (RM5,000 costs); appeal dismissed",
+   "requires the MOA to be included in the record of appeal filed within one month of the notice of appeal",
+   "a clear breach that went beyond a curable procedural irregularity"
+  ],
+  "qaSource": "the case's published summary on this site (not re-read from the judgment): check it against the judgment before approving",
+  "draftedBy": "AI, from the published fields",
+  "draftedOn": "2026-12-05",
+  "reviewedBy": ""
+ },
+ {
+  "kind": "qa-backfill",
+  "suit": "JA-12B-15-02/2025",
+  "title": "Personal Representative of the Estate of Leong Chee Weng (Deceased) v QQ Lyron Trading",
+  "court": "High Court of Malaya at Johor Bahru",
+  "dateRaw": "19 January 2026",
+  "category": "Company Law",
+  "question": "Can weak evidence prove a deceased employee took company cash?",
+  "answer": "The High Court allowed the estate's appeal and dismissed QQ Lyron Trading's claim that its former account assistant took RM210,865 in cash, because the business had to prove the claim and its handwriting, stamp and circumstantial evidence was too weak even when combined.",
+  "qaBasis": [
+   "the plaintiff bore the burden of proving its affirmative allegation",
+   "was insufficient and uncorroborated by any expert",
+   "even assessed collectively, fell short"
+  ],
+  "qaSource": "the case's published summary on this site (not re-read from the judgment): check it against the judgment before approving",
+  "draftedBy": "AI, from the published fields",
+  "draftedOn": "2026-12-05",
+  "reviewedBy": ""
+ },
+ {
+  "kind": "qa-backfill",
+  "suit": "JA-22C-1-02/2025",
+  "title": "Badan Pengurusan Bersama Botanika v Bayou Bay Development Sdn Bhd",
+  "court": "High Court of Malaya at Johor Bahru (Civil High Court 4), Johor",
+  "dateRaw": "11 December 2025",
+  "category": "Contract & Commercial",
+  "question": "Can a joint management body sue a developer over brochure promises?",
+  "answer": "The High Court struck out the Botanika joint management body's misrepresentation claims against Bayou Bay Development Sdn Bhd, because the sale contracts were made with individual buyers, its role covers only common property, and it did not exist when the brochure promises were made.",
+  "qaBasis": [
+   "made between the developer and individual purchasers",
+   "confined to managing and maintaining common property",
+   "which did not exist when they were made",
+   "Defendant's striking-out application allowed"
+  ],
+  "qaSource": "the case's published summary on this site (not re-read from the judgment): check it against the judgment before approving",
+  "draftedBy": "AI, from the published fields",
+  "draftedOn": "2026-12-05",
+  "reviewedBy": ""
+ },
+ {
+  "kind": "qa-backfill",
+  "suit": "JA-12B-65-10/2023",
+  "title": "Ibrahim bin Yaacob & Anor v Muhammad Haikal bin Mahathir & Anor",
+  "court": "High Court of Malaya at Johor Bahru",
+  "dateRaw": "7 October 2025",
+  "category": "Tort & Negligence",
+  "question": "When will an appeal court overturn a finding of fault?",
+  "answer": "The High Court dismissed the appeal and kept the finding that the motorcyclist who died was fully at fault, because an appeal court will not disturb a trial judge's factual findings unless they plainly go against the evidence.",
+  "qaBasis": [
+   "Appeal dismissed with costs",
+   "an appellate court will not disturb a trial judge's factual findings unless plainly against the weight of evidence",
+   "found the deceased 100% liable"
+  ],
+  "qaSource": "the case's published summary on this site (not re-read from the judgment): check it against the judgment before approving",
+  "draftedBy": "AI, from the published fields",
+  "draftedOn": "2026-12-05",
+  "reviewedBy": ""
+ }
+]
