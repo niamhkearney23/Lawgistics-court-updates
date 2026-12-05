@@ -1,0 +1,16 @@
+{
+  "en": {
+    "label": "Scam first aid",
+    "title": "Scammed? Do this now.",
+    "verb": "Call",
+    "number": "997",
+    "who": "National Scam Response Centre"
+  },
+  "ms": {
+    "label": "Bantuan awal scam",
+    "title": "Kena scam? Buat ini sekarang.",
+    "verb": "Hubungi",
+    "number": "997",
+    "who": "Pusat Respons Scam Kebangsaan (NSRC)"
+  }
+}

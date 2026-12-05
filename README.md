@@ -28,6 +28,7 @@ Lawgistics also runs a practice platform for lawyers at lawgistics.my, which ref
 | Newsletter | Signup with consent, topic preferences and an optional reader type (public, lawyer, law student, business), unsubscribe, CSV export by reader type, an edition composer that can add The Court Edit for lawyers. |
 | Workshops | Interest registration with a willingness-to-pay question. A workshop can only show a date, price and booking form once every detail is confirmed. Bookings and payments received are recorded by hand. |
 | Measurement | First-party, aggregate analytics: visits, traffic sources, returning visits, signups, workshop interest, confirmed bookings and revenue. No personal data in analytics. |
+| Scam first aid | One page for a person who has just been scammed, at `/scam-help` (English) and `/bantuan-scam` (Bahasa Malaysia), with the short addresses `/scam` and `/kena-scam`. It gives the first steps: call 997, what to say to the bank, the police report, what evidence to keep, a warning about people who offer to recover the money, and where free help is. It uses no AI, has no form to fill in, takes no personal details and carries no links to the newsletter, the platform or any lawyer. Each language stays hidden until a named lawyer signs off its exact text in the workspace under Scam help. A shared link shows its own card with the headline and the number, which is served only while the page is public. |
 
 ## Run it
 
@@ -65,6 +66,10 @@ Data lives in `DATA_DIR` (default `./data`): one SQLite database and an `uploads
 - Social drafts can only be generated after review. A Bahasa Malaysia draft cannot be marked reviewed while it contains untranslated text.
 - A subscription is reported as successful only after it has been saved. With email configured, signups are double opt-in.
 - Legal help enquiries stay closed until the recipient, and their connection to Lawgistics, are named in Settings. Passing enquiries to lawyers is off by default, needs recorded verification, and there is no referral-fee feature.
+- The scam first aid page is public only while a named lawyer's sign-off of its exact text stands. A sign-off covers one text version. Change a word of the page and that language comes down until the new text is signed off.
+- English and Bahasa Malaysia are signed off separately. Bahasa Malaysia also needs the name of the person who checked it against the English. A page offers the other language only while that language is public too.
+- The page shows who checked it and when. After 90 days it stays up with that date, and the dashboard lists the recheck as work to do. Withdrawing a sign-off needs a reason and takes the page down at once.
+- The page counts opens, taps on the call button and yes or no answers, as totals. It records nothing about the reader.
 
 ## Layout
 
@@ -75,6 +80,8 @@ src/routes/          public and admin routes
 src/views/           HTML templates (auto-escaped)
 src/workflow.js      transition and workshop-confirmation rules (pure functions)
 src/repo.js          database access
+src/scamhelp.js      the scam first aid page: its text in both languages, its sources, and points for the reviewing lawyer
+src/cards/           share pictures for the scam first aid page, drawn by scripts/scam-share-cards.mjs
 src/social.js        template social drafts
 src/ai.js            optional Claude drafting and translation
 src/analytics.js     aggregate measurement
@@ -93,3 +100,4 @@ These need credentials or decisions and are listed in `docs/LAUNCH_CHECKLIST.md`
 - AI drafting and Bahasa Malaysia translation (needs `ANTHROPIC_API_KEY`; not exercised against the live service).
 - Online payment. Bookings are requests; payment is by your own link or instructions and recorded by hand.
 - Instagram publishing is manual by design.
+- The scam first aid page. Its text is a draft written by software. Its sources were found by web search and could not be opened from the build environment. A lawyer must read every line against the sources before it is signed off; the open points are listed in the workspace under Scam help.

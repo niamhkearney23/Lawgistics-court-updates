@@ -9,11 +9,13 @@ import * as repo from '../repo.js';
 import * as view from '../views/admin.js';
 import { articlePage, articleUrl } from '../views/public.js';
 import { PROMISE, SITE_NAME } from '../views/layout.js';
-import { checkTransition, checkWorkshopConfirm, helpOpen } from '../workflow.js';
+import { checkTransition, checkWorkshopConfirm, helpOpen, checkSignoff } from '../workflow.js';
 import { STATUSES, SOCIAL_FORMATS, LANGS, AUDIENCES } from '../constants.js';
 import { generateTemplateDrafts } from '../social.js';
 import { generateAiDrafts } from '../ai.js';
-import { dashboard } from '../analytics.js';
+import { dashboard, scamHelpCounts } from '../analytics.js';
+import * as scamHelp from '../scamhelp.js';
+import { scamHelpPage, scamHelpAdminPage, signoffStatement } from '../views/scamhelp.js';
 import { fromLocalInput } from '../format.js';
 import { courtEdit } from '../library.js';
 
@@ -63,6 +65,12 @@ function readiness() {
     { ok: !config.demoMode, label: 'Preview mode off', how: 'Unset DEMO_MODE on the production server.' },
     { ok: Boolean(s.independence_statement), optional: true, label: 'Independence statement written', how: 'Optional. Shown on About and For lawyers once written in Settings. Until then those pages make no promise about independence.' },
     { ok: helpOpen(s), optional: true, label: 'Legal help enquiries open, with the recipient and their connection to Lawgistics named', how: 'Optional. Until then the page lists public bodies only.' },
+    // Not yet signed off is a choice. Public but overdue for its recheck, or down because the text changed, is work to do.
+    ...scamHelp.LANGS.map((l) => scamHelp.status(l)).map((st) => ({
+      ok: st.state === 'live', optional: st.state !== 'recheck_due' && st.state !== 'changed',
+      label: `Scam first aid page signed off by a lawyer (${scamHelp.LANG_NAME[st.lang]})`,
+      how: st.state === 'recheck_due' ? 'Public, but last checked more than 90 days ago. Check it again under Scam help.' : st.state === 'changed' ? 'The text changed after sign-off, so the page is down. Sign off the new text under Scam help.' : 'Optional. The page is not public until a named lawyer signs off its exact text under Scam help.',
+    })),
     { ok: config.ai.enabled, optional: true, label: 'AI drafting and Bahasa Malaysia translation', how: 'Optional. Set ANTHROPIC_API_KEY. Drafts still need human review.' },
   ];
 }
@@ -365,6 +373,50 @@ export function registerAdmin(router) {
   router.post('/admin/enquiries/:id/delete', guard((ctx) => {
     repo.deleteEnquiry(Number(ctx.params.id));
     return { redirect: '/admin/enquiries?msg=deleted' };
+  }, { post: true }));
+
+  /* scam first aid */
+
+  const scamLang = (ctx) => {
+    if (!scamHelp.LANGS.includes(ctx.params.lang)) throw new HttpError(404, 'Page not found.');
+    return ctx.params.lang;
+  };
+  const scamAdmin = (ctx, extra = {}) => scamHelpAdminPage({
+    user: ctx.user, csrf: ctx.csrf, statuses: scamHelp.LANGS.map((l) => scamHelp.status(l)), history: repo.signoffHistory(scamHelp.PAGE),
+    counts: scamHelpCounts(scamHelp.LANGS.map((l) => scamHelp.PAGES[l].path)), msg: ctx.query.get('msg'), ...extra,
+  });
+  router.get('/admin/scam-help', guard((ctx) => ({ status: 200, body: scamAdmin(ctx) })));
+
+  // The exact text a sign-off covers, as readers will see it.
+  router.get('/admin/scam-help/preview/:lang', guard((ctx) => {
+    const lang = scamLang(ctx);
+    const st = scamHelp.status(lang);
+    const others = scamHelp.LANGS.filter((l) => l !== lang).map((l) => ({ lang: l, href: `/admin/scam-help/preview/${l}` }));
+    return {
+      status: 200,
+      body: scamHelpPage({
+        lang, signoff: st.live ? st.signoff : null, others, settings: repo.allSettings(),
+        preview: `Workspace preview, ${scamHelp.LANG_NAME[lang]}, text version ${st.hash}. ${st.live ? 'This text is signed off and public.' : 'Not signed off. Not visible to the public.'}`,
+      }),
+    };
+  }));
+
+  router.post('/admin/scam-help/:lang/signoff', guard((ctx) => {
+    const lang = scamLang(ctx);
+    const b = ctx.body;
+    const input = { signedBy: b.signed_by, signedRole: b.signed_role, languageCheckedBy: b.language_checked_by, hash: b.hash, points: b.points === '1', confirm: b.confirm === '1' };
+    const res = checkSignoff(input, scamHelp.contentHash(lang), { needsLanguageCheck: lang === 'ms' });
+    if (!res.ok) return { status: 422, body: scamAdmin(ctx, { problems: res.problems, values: { lang, signed_by: b.signed_by, signed_role: b.signed_role, language_checked_by: b.language_checked_by } }) };
+    const names = { signedBy: String(b.signed_by).trim(), languageCheckedBy: String(b.language_checked_by || '').trim() };
+    repo.recordSignoff({ page: scamHelp.PAGE, lang, hash: scamHelp.contentHash(lang), signedBy: b.signed_by, signedRole: b.signed_role, languageCheckedBy: lang === 'ms' ? b.language_checked_by : '', statement: signoffStatement(lang, names) }, ctx.user.name);
+    return { redirect: '/admin/scam-help?msg=signedoff' };
+  }, { post: true }));
+
+  router.post('/admin/scam-help/:lang/withdraw', guard((ctx) => {
+    const lang = scamLang(ctx);
+    const res = repo.withdrawSignoff(scamHelp.PAGE, lang, ctx.body.note, ctx.user.name);
+    if (!res.ok) return { status: 422, body: scamAdmin(ctx, { problems: res.problems }) };
+    return { redirect: '/admin/scam-help?msg=withdrawn' };
   }, { post: true }));
 
   /* settings */

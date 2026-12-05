@@ -1,5 +1,6 @@
 import { q, now } from './db.js';
 import { config } from './config.js';
+import { lookup } from './constants.js';
 
 /**
  * First-party, aggregate analytics.
@@ -47,15 +48,20 @@ export function visitState(cookieValue, today) {
   return { newVisit: true, returning: first < today, next: `${first}.${today}` };
 }
 
+/** Whether a request may be counted at all: a real browser, not a signed-in editor, and no Do Not Track or Global Privacy Control signal. */
+export function countable(req, isEditor = false) {
+  if (isEditor) return false;
+  const ua = req.headers['user-agent'] || '';
+  if (!ua || BOT.test(ua)) return false;
+  return !(req.headers.dnt === '1' || req.headers['sec-gpc'] === '1');
+}
+
 /**
  * Record a page view. Returns a cookie value to set, or null.
  * Skips bots, signed-in editors, and browsers that send Do Not Track or Global Privacy Control.
  */
 export function recordPageview({ req, url, cookies, articleId = null, isEditor = false }) {
-  if (isEditor) return null;
-  const ua = req.headers['user-agent'] || '';
-  if (!ua || BOT.test(ua)) return null;
-  if (req.headers.dnt === '1' || req.headers['sec-gpc'] === '1') return null;
+  if (!countable(req, isEditor)) return null;
   const today = dayIn(config.timezone);
   const state = visitState(cookies[VISIT_COOKIE], today);
   let refHost = '';
@@ -82,6 +88,24 @@ export function recordPageview({ req, url, cookies, articleId = null, isEditor =
 /** Record a conversion. `meta` carries only a path and a topic label, never personal data. */
 export function recordConversion(type, { path = '', source = '' } = {}) {
   q.run(`INSERT INTO events(type, path, source, day, created_at) VALUES(?,?,?,?,?)`, type, String(path).slice(0, 200), label(source), dayIn(config.timezone), now());
+}
+
+/** What the scam help page counts: taps on the call button and answers to "Did this page help?". Counts only. */
+export const SCAM_EVENTS = lookup({ call: 'scam_call_997', yes: 'scam_helped_yes', no: 'scam_helped_no' });
+
+/** Opens, call taps and answers for each address of the scam help page, and where those visits came from. */
+export function scamHelpCounts(paths, days = 30) {
+  const since = dayIn(config.timezone, new Date(Date.now() - (days - 1) * 86400000));
+  const n = (type, path) => q.get('SELECT COUNT(*) AS n FROM events WHERE type = ? AND path = ? AND day >= ?', type, path, since).n;
+  return {
+    days,
+    since,
+    pages: paths.map((path) => ({ path, opens: n('pageview', path), calls: n(SCAM_EVENTS.call, path), yes: n(SCAM_EVENTS.yes, path), no: n(SCAM_EVENTS.no, path) })),
+    sources: q.all(
+      `SELECT source, COUNT(*) AS visits FROM events WHERE type = 'pageview' AND source <> '' AND day >= ? AND path IN (${paths.map(() => '?').join(',')}) GROUP BY source ORDER BY visits DESC LIMIT 12`,
+      since, ...paths,
+    ),
+  };
 }
 
 export function dashboard(days = 30) {

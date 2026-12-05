@@ -31,6 +31,31 @@ export function allSettings() {
   return Object.fromEntries(q.all('SELECT key, value FROM settings').map((r) => [r.key, r.value]));
 }
 
+/* ---------- page sign-offs ---------- */
+
+/** The most recent sign-off recorded for a page in one language, or null. Earlier ones are kept as history. */
+export function latestSignoff(page, lang) {
+  return q.get('SELECT * FROM page_signoffs WHERE page = ? AND lang = ? ORDER BY id DESC LIMIT 1', page, lang) || null;
+}
+export function recordSignoff({ page, lang, hash, signedBy, signedRole, languageCheckedBy = '', statement }, actor) {
+  q.run(
+    'INSERT INTO page_signoffs(page, lang, content_hash, signed_by, signed_role, language_checked_by, statement, recorded_by, created_at) VALUES(?,?,?,?,?,?,?,?,?)',
+    page, lang, hash, String(signedBy).trim().slice(0, 200), String(signedRole).trim().slice(0, 200), String(languageCheckedBy || '').trim().slice(0, 200), statement, actor, now(),
+  );
+  return latestSignoff(page, lang);
+}
+/** Take a page down by withdrawing its current sign-off. The record stays, with who withdrew it and why. */
+export function withdrawSignoff(page, lang, note, actor) {
+  const current = latestSignoff(page, lang);
+  if (!current || current.withdrawn_at) return { ok: false, problems: ['There is no current sign-off to withdraw.'] };
+  if (!String(note || '').trim()) return { ok: false, problems: ['Say why the page is being taken down.'] };
+  q.run('UPDATE page_signoffs SET withdrawn_at = ?, withdrawn_by = ?, withdrawn_note = ? WHERE id = ?', now(), actor, String(note).trim().slice(0, 600), current.id);
+  return { ok: true };
+}
+export function signoffHistory(page) {
+  return q.all('SELECT * FROM page_signoffs WHERE page = ? ORDER BY id DESC LIMIT 40', page);
+}
+
 /* ---------- articles ---------- */
 
 const EDITABLE = [

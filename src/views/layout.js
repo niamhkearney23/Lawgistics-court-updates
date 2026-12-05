@@ -4,6 +4,7 @@ import { fmtWeekday, fmtDate } from '../format.js';
 import { editionNumber, populatedTopics } from '../repo.js';
 import { TOPIC_BY_SLUG } from '../constants.js';
 import { CSS_V } from '../assets.js';
+import { liveLangs, PAGES as SCAM_PAGES, HTML_LANG } from '../scamhelp.js';
 
 export const SITE_NAME = 'Lawgistics';
 /** The publication's full name, used in titles, structured data and the feed. */
@@ -43,7 +44,13 @@ const NAV = [
   ['/workshops', 'Workshops'],
 ];
 
-export function layout({ title, description = `${TAGLINE} ${STANDING_NOTE}`, path = '/', canonical = path, body, og = {}, ld = null, noindex = false, banner = null, bodyClass = '' }) {
+/**
+ * `lang` is the language of the page's own content. The masthead and footer are always English, so on a page in
+ * another language they are marked as English. `alternates` lists the same page in other languages, for search engines.
+ * `slim` is for a page a reader opens in a hurry: the masthead is the name alone, and the footer carries no
+ * newsletter, lawyer or enquiry links, so nothing on the page competes with what the reader came to do.
+ */
+export function layout({ title, description = `${TAGLINE} ${STANDING_NOTE}`, path = '/', canonical = path, body, og = {}, ld = null, noindex = false, banner = null, bodyClass = '', lang = 'en-MY', alternates = [], scripts = [], skip = 'Skip to content', slim = false }) {
   const fullTitle = title ? `${title} | ${BRAND}` : `${BRAND}: ${TAGLINE}`;
   const url = config.siteUrl + canonical;
   const image = og.image ? (og.image.startsWith('http') ? og.image : config.siteUrl + og.image) : `${config.siteUrl}/assets/img/og-default.png`;
@@ -57,8 +64,12 @@ export function layout({ title, description = `${TAGLINE} ${STANDING_NOTE}`, pat
     desks = [];
   }
   const here = (p) => (path === p || path.startsWith(p + '/') ? raw(' aria-current="page"') : '');
+  const english = lang === 'en-MY' ? '' : raw(' lang="en-MY"');
+  // The scam help page is linked from every page, but only while a lawyer's sign-off of its exact text stands.
+  const scamLang = liveLangs()[0];
+  const scamHelp = scamLang ? SCAM_PAGES[scamLang] : null;
   return html`<!doctype html>
-<html lang="en-MY">
+<html lang="${lang}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -67,7 +78,8 @@ export function layout({ title, description = `${TAGLINE} ${STANDING_NOTE}`, pat
 <meta name="robots" content="${noindex || config.demoMode ? 'noindex, nofollow' : 'max-image-preview:large, max-snippet:-1'}">
 <meta name="theme-color" content="#f4f3ef">
 <link rel="canonical" href="${url}">
-<meta property="og:site_name" content="${BRAND}">
+${alternates.map((a) => html`<link rel="alternate" hreflang="${a.hreflang}" href="${config.siteUrl + a.path}">
+`)}<meta property="og:site_name" content="${BRAND}">
 <meta property="og:type" content="${og.type || 'website'}">
 <meta property="og:title" content="${shareTitle}">
 <meta property="og:description" content="${description}">
@@ -76,7 +88,7 @@ export function layout({ title, description = `${TAGLINE} ${STANDING_NOTE}`, pat
 ${imageSize ? html`<meta property="og:image:width" content="${imageSize.w}">
 <meta property="og:image:height" content="${imageSize.h}">` : ''}
 ${imageAlt ? html`<meta property="og:image:alt" content="${imageAlt}">` : ''}
-<meta property="og:locale" content="en_MY">
+<meta property="og:locale" content="${lang.replace('-', '_')}">
 ${og.publishedTime ? html`<meta property="article:published_time" content="${og.publishedTime}">` : ''}
 ${og.modifiedTime ? html`<meta property="article:modified_time" content="${og.modifiedTime}">` : ''}
 ${og.section ? html`<meta property="article:section" content="${og.section}">` : ''}
@@ -91,12 +103,19 @@ ${imageAlt ? html`<meta name="twitter:image:alt" content="${imageAlt}">` : ''}
 <link rel="preload" href="/assets/fonts/HankenGrotesk.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/css/site.css${CSS_V ? `?v=${CSS_V}` : ''}">
 ${ld ? html`<script type="application/ld+json">${jsonLd(ld)}</script>` : ''}
-</head>
+${scripts.map((src) => html`<script src="${src}" defer></script>
+`)}</head>
 <body class="${bodyClass}">
-<a class="skip" href="#main">Skip to content</a>
-${config.demoMode ? html`<p class="notice notice--demo" role="note"><span class="sq" aria-hidden="true"></span><strong>Preview.</strong> Sample content awaiting editorial review. Nothing here has been published.</p>` : ''}
-${banner ? html`<p class="notice notice--preview" role="note">${banner}</p>` : ''}
-<header class="mh">
+<a class="skip" href="#main">${skip}</a>
+${config.demoMode ? html`<p class="notice notice--demo" role="note"${english}><span class="sq" aria-hidden="true"></span><strong>Preview.</strong> Sample content awaiting editorial review. Nothing here has been published.</p>` : ''}
+${banner ? html`<p class="notice notice--preview" role="note"${english}>${banner}</p>` : ''}
+${slim
+    ? html`<header class="mh mh--slim"${english}>
+  <div class="wrap mh__main">
+    ${wordmark({ small: true })}
+  </div>
+</header>`
+    : html`<header class="mh"${english}>
   <div class="mh__bar"><div class="wrap mh__top">
     ${edition()}
     <nav class="mh__util" aria-label="Utility">
@@ -111,11 +130,32 @@ ${banner ? html`<p class="notice notice--preview" role="note">${banner}</p>` : '
       ${NAV.map(([href, label]) => html`<a href="${href}"${here(href)}>${label}</a>`)}
     </nav>
   </div>
-</header>
+</header>`}
 <main id="main">
 ${body}
 </main>
-<footer class="ft">
+${slim
+    ? html`<footer class="ft ft--slim"${english}>
+  <div class="wrap ft__grid">
+    <div class="ft__brand">
+      ${wordmark({ small: true })}
+      <p class="ft__tag">${TAGLINE}</p>
+    </div>
+    <nav class="ft__col" aria-label="Lawgistics">
+      <p class="ft__h">Lawgistics</p>
+      <a href="/">Front page</a>
+      <a href="/about">About and standards</a>
+      <a href="/about#contact">Contact</a>
+      <a href="/corrections">Corrections</a>
+      <a href="/privacy">Privacy</a>
+    </nav>
+  </div>
+  <div class="ft__rule"><div class="wrap ft__base">
+    <span>&copy; ${new Date().getFullYear()} ${BRAND}</span>
+    <span>Kuala Lumpur</span>
+  </div></div>
+</footer>`
+    : html`<footer class="ft"${english}>
   <div class="wrap ft__grid">
     <div class="ft__brand">
       ${wordmark({ small: true })}
@@ -142,6 +182,7 @@ ${body}
       <a href="/for-lawyers">For lawyers</a>
       <a href="/workshops">Workshops</a>
       <a href="/legal-help">Need legal help?</a>
+      ${scamHelp ? html`<a href="${scamHelp.path}"${scamLang === 'en' ? '' : raw(` lang="${HTML_LANG[scamLang]}"`)}>${scamHelp.title.replace(/\.$/, '')}</a>` : ''}
       <a href="/about">About and standards</a>
       <a href="/about#contact">Contact</a>
       <a href="/corrections">Corrections</a>
@@ -153,7 +194,7 @@ ${body}
     <span>Kuala Lumpur</span>
     <a href="${config.mainSiteUrl}">lawgistics.my</a>
   </div></div>
-</footer>
+</footer>`}
 </body>
 </html>`;
 }

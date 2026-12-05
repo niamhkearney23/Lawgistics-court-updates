@@ -186,3 +186,149 @@ test('carousel slides are recognised by their heading in either language', () =>
   assert.equal(slideKind('Perlu diingat'), 'limits');
   assert.equal(slideKind('Something the editor wrote'), '');
 });
+
+/* ---------- scam first aid ---------- */
+
+const { signoffState, checkSignoff, RECHECK_DAYS } = await import('../src/workflow.js');
+const scam = await import('../src/scamhelp.js');
+
+test('a sign-off covers one exact text: it lapses when the text changes or it is withdrawn', () => {
+  const now = new Date('2026-12-05T04:00:00Z');
+  const signoff = (over = {}) => ({ content_hash: 'abc123', created_at: '2026-12-01T04:00:00.000Z', withdrawn_at: null, ...over });
+  assert.deepEqual(signoffState(null, 'abc123', now), { live: false, state: 'none' });
+  assert.deepEqual(signoffState(signoff(), 'abc123', now), { live: true, state: 'live' });
+  assert.deepEqual(signoffState(signoff(), 'abc124', now), { live: false, state: 'changed' });
+  assert.deepEqual(signoffState(signoff({ withdrawn_at: '2026-12-02T00:00:00.000Z' }), 'abc123', now), { live: false, state: 'withdrawn' });
+  // A withdrawn sign-off stays withdrawn even if the text it covered comes back.
+  assert.equal(signoffState(signoff({ withdrawn_at: '2026-12-02T00:00:00.000Z' }), 'abc123', now).live, false);
+  // Past the recheck date the page stays up, with its real check date, and the workspace is told.
+  const old = new Date(now.getTime() - (RECHECK_DAYS + 1) * 86400000).toISOString();
+  assert.deepEqual(signoffState(signoff({ created_at: old }), 'abc123', now), { live: true, state: 'recheck_due' });
+  const justInside = new Date(now.getTime() - (RECHECK_DAYS - 1) * 86400000).toISOString();
+  assert.equal(signoffState(signoff({ created_at: justInside }), 'abc123', now).state, 'live');
+});
+
+test('a sign-off needs a named lawyer, what they are, both confirmations and the current text', () => {
+  const ok = { signedBy: 'Aisha Rahman', signedRole: 'Advocate and Solicitor', hash: 'abc123', points: true, confirm: true };
+  assert.deepEqual(checkSignoff(ok, 'abc123'), { ok: true, problems: [] });
+  const cases = [
+    [{ signedBy: '  ' }, /Name the lawyer/],
+    [{ signedRole: '' }, /what the lawyer is/],
+    [{ points: false }, /every point listed/],
+    [{ confirm: false }, /approval statement/],
+    [{ hash: 'abc124' }, /text has changed/],
+    [{ hash: undefined }, /text has changed/],
+  ];
+  for (const [over, pattern] of cases) {
+    const res = checkSignoff({ ...ok, ...over }, 'abc123');
+    assert.equal(res.ok, false);
+    assert.equal(res.problems.length, 1);
+    assert.match(res.problems[0], pattern);
+  }
+  // Bahasa Malaysia also needs the name of whoever checked it against the English.
+  assert.match(checkSignoff(ok, 'abc123', { needsLanguageCheck: true }).problems[0], /checked the Bahasa Malaysia/);
+  assert.equal(checkSignoff({ ...ok, languageCheckedBy: 'Nurul Huda' }, 'abc123', { needsLanguageCheck: true }).ok, true);
+  assert.equal(checkSignoff({}, 'abc123', { needsLanguageCheck: true }).problems.length, 6);
+});
+
+test('the scam help page carries the same steps, numbers and links in both languages', () => {
+  const { en, ms } = scam.PAGES;
+  const keys = (o) => (o && typeof o === 'object' && !Array.isArray(o) ? Object.keys(o).sort().map((k) => [k, keys(o[k])]) : Array.isArray(o) ? o.length : typeof o);
+  assert.deepEqual(keys({ ...ms, sections: 0 }), keys({ ...en, sections: 0 }), 'the same fields, lists of the same length');
+  assert.deepEqual(ms.sections.map((s) => s.id), en.sections.map((s) => s.id));
+  assert.deepEqual(en.sections.map((s) => s.id), ['call', 'bank', 'police', 'evidence', 'second', 'help', 'you']);
+  const shape = (text = '') => ({ blocks: text.split('\n\n').length, items: (text.match(/^- /gm) || []).length, links: [...text.matchAll(/\]\(([^)]+)\)/g)].map((m) => m[1]) });
+  en.sections.forEach((s, i) => {
+    const t = ms.sections[i];
+    assert.deepEqual(shape(t.body), shape(s.body), `${s.id}: same paragraphs, list items and links`);
+    assert.deepEqual(shape(t.after), shape(s.after), `${s.id}: same closing paragraphs`);
+    assert.equal(t.say?.lines.length, s.say?.lines.length, `${s.id}: same lines to say`);
+    assert.deepEqual((t.say?.lines || []).map((l) => Boolean(l.then)), (s.say?.lines || []).map((l) => Boolean(l.then)));
+    assert.deepEqual((t.places || []).map((p) => [p.phone, p.link?.url]), (s.places || []).map((p) => [p.phone, p.link?.url]), `${s.id}: same numbers and addresses`);
+    assert.equal(Boolean(t.note), Boolean(s.note));
+    assert.equal(t.sources.length, s.sources.length, `${s.id}: same number of sources`);
+    assert.ok(s.sources.length > 0, `${s.id} cites a source`);
+  });
+  assert.deepEqual(ms.call.number, en.call.number);
+  assert.equal(en.call.number.tel, '997');
+  assert.equal(en.switchTo.lang, 'ms');
+  assert.equal(ms.switchTo.lang, 'en');
+  assert.notEqual(en.path, ms.path);
+  assert.notEqual(en.shortPath, ms.shortPath);
+});
+
+test('the scam help page links only to web addresses and site paths, and its numbers are plain digits', () => {
+  for (const lang of scam.LANGS) {
+    const page = scam.PAGES[lang];
+    const text = JSON.stringify(page);
+    for (const s of scam.pageSources(lang)) assert.match(s.url, /^https:\/\/[a-z0-9.-]+\//, s.url);
+    for (const m of text.matchAll(/\]\(([^)]+)\)/g)) assert.match(m[1], /^(https:\/\/|\/[a-z])/, m[1]);
+    for (const s of page.sections) for (const p of s.places || []) {
+      if (p.phone) assert.match(p.phone.tel, /^\+?\d{3,12}$/, p.name);
+      if (p.link) assert.match(p.link.url, /^https:\/\//, p.name);
+    }
+    const urls = scam.pageSources(lang).map((s) => s.url);
+    assert.equal(new Set(urls).size, urls.length, 'each source is listed once');
+    // The page gives first steps. It does not sell, sign people up or call itself a lawyer.
+    assert.doesNotMatch(text, /newsletter|subscribe|\bmelanggan\b|\blanggan(an)?\b|our lawyers|peguam kami|platform|consultation|AI lawyer|peguam AI/i);
+    // A typed dash is easy to misread on a small screen; the house style is plain sentences.
+    assert.doesNotMatch(text, /[–—]/);
+  }
+});
+
+test('any change to what a reader sees changes the text version', () => {
+  for (const lang of scam.LANGS) {
+    assert.match(scam.contentHash(lang), /^[0-9a-f]{12}$/);
+    assert.equal(scam.hashOf(structuredClone(scam.PAGES[lang])), scam.contentHash(lang), 'the same text gives the same version');
+  }
+  assert.notEqual(scam.contentHash('en'), scam.contentHash('ms'));
+  const edits = [
+    (p) => { p.sections[0].body = p.sections[0].body.replace('within 24 hours', 'within 48 hours'); },
+    (p) => { p.call.number.tel = '998'; },
+    (p) => { p.sections[5].places[0].phone = { tel: '999', text: '999' }; },
+    (p) => { p.pledge += ' '; },
+    (p) => { p.sections[0].sources.pop(); },
+    (p) => { p.ui.feedback.yes = 'Yes!'; },
+  ];
+  for (const edit of edits) {
+    const copy = structuredClone(scam.PAGES.en);
+    edit(copy);
+    assert.notEqual(scam.hashOf(copy), scam.contentHash('en'));
+  }
+});
+
+test('points for the lawyer are filed under a real section, and a page that cannot be checked is not public', () => {
+  const ids = new Set(['all', 'ms', ...scam.PAGES.en.sections.map((s) => s.id)]);
+  for (const [key, notes] of Object.entries(scam.REVIEW_NOTES)) {
+    assert.ok(ids.has(key), `"${key}" is a section of the page`);
+    assert.ok(Array.isArray(notes) && notes.length && notes.every((n) => typeof n === 'string' && n.trim()), key);
+  }
+  // No database is open in this file, so the sign-off cannot be read. The answer must be "not public", never an error.
+  assert.deepEqual(scam.liveLangs(), []);
+});
+
+test('a share card is used only if it was drawn with the page\'s current headline, number and name', async () => {
+  const fs = await import('node:fs');
+  const os = await import('node:os');
+  const path = await import('node:path');
+  for (const lang of scam.LANGS) {
+    const png = scam.shareCard(lang);
+    assert.ok(Buffer.isBuffer(png), `The ${lang} share card is missing or shows older words. Run: node scripts/scam-share-cards.mjs`);
+    assert.equal(png.subarray(0, 8).toString('hex'), '89504e470d0a1a0a');
+    assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [1200, 630]);
+    assert.equal(scam.cardPath(lang), `${scam.PAGES[lang].path}/share.png`);
+  }
+  // A card drawn with other words is refused, and so is a folder with no cards in it.
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cards-'));
+  try {
+    assert.equal(scam.readCard(dir, 'en'), null);
+    fs.copyFileSync(path.join(scam.CARD_DIR, 'en.png'), path.join(dir, 'en.png'));
+    fs.writeFileSync(path.join(dir, 'text.json'), JSON.stringify({ en: { ...scam.cardText('en'), number: '999' } }));
+    assert.equal(scam.readCard(dir, 'en'), null);
+    fs.writeFileSync(path.join(dir, 'text.json'), JSON.stringify({ en: scam.cardText('en') }));
+    assert.ok(Buffer.isBuffer(scam.readCard(dir, 'en')));
+    assert.equal(scam.readCard(dir, 'ms'), null);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});

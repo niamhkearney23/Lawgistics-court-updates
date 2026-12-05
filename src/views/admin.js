@@ -11,7 +11,7 @@ import { helpOpen } from '../workflow.js';
 
 const sel = (on) => (on ? raw(' selected') : '');
 const chk = (on) => (on ? raw(' checked') : '');
-const csrfField = (csrf) => html`<input type="hidden" name="_csrf" value="${csrf}">`;
+export const csrfField = (csrf) => html`<input type="hidden" name="_csrf" value="${csrf}">`;
 
 const MESSAGES = lookup({
   saved: 'Saved.',
@@ -23,6 +23,8 @@ const MESSAGES = lookup({
   sentback: 'Saved. Because the text changed after checks were done, the article has gone back to Draft and the checks must be repeated.',
   deleted: 'Deleted.',
   demoted: 'Saved. The workshop is no longer complete, so it has gone back to "proposed" and is not open for booking.',
+  signedoff: 'Sign-off recorded. That language of the scam help page is now public.',
+  withdrawn: 'Sign-off withdrawn. That language of the scam help page is no longer public.',
 });
 
 export function adminLayout({ title, body, user, csrf, active = '', msg = '', problems = [] }) {
@@ -32,6 +34,7 @@ export function adminLayout({ title, body, user, csrf, active = '', msg = '', pr
     ['/admin/newsletter', 'Newsletter', 'newsletter'],
     ['/admin/workshops', 'Workshops', 'workshops'],
     ['/admin/enquiries', 'Enquiries', 'enquiries'],
+    ['/admin/scam-help', 'Scam help', 'scamhelp'],
     ['/admin/settings', 'Settings', 'settings'],
   ];
   return html`<!doctype html>

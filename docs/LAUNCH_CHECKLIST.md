@@ -76,6 +76,30 @@ The workspace will not let a workshop be confirmed until the presenter, scope, d
 - [ ] Decide what happens to an enquiry and how quickly someone replies.
 - [ ] Write how the recipient is connected to Lawgistics (Settings → "Connection to Lawgistics"). The form stays closed until this is filled in. Lawgistics also runs a practice platform that refers matters to lawyers in its network, so say plainly whether an enquiry could reach one of those lawyers, and whether any fee or referral arrangement exists. If there is no connection, say so.
 
+## Before the scam first aid page goes public
+The page is at `/scam-help` (English) and `/bantuan-scam` (Bahasa Malaysia). Until a sign-off is recorded, both addresses answer "page not found" and nothing on the site links to them. The text, its sources and the points to settle are in `src/scamhelp.js`, and the workspace shows all three under Scam help.
+
+- [ ] **A reviewing lawyer.** Name the lawyer who will read every line of the English text against its sources. Their name, and what they are, appear on the page.
+- [ ] **A Bahasa Malaysia checker.** The Bahasa Malaysia text was written by software. A fluent reader must check every line against the English, and their name appears on the page. Each language is signed off on its own, so English can go public first.
+- [ ] **Open every source.** None of the source pages could be opened from the build environment, so each line rests on a search summary of its source. Confirm that each source says what the line says.
+- [ ] **Settle the open points.** The workspace lists them under "Check before sign-off". The main ones:
+  - Whether a call to 997 now counts as a police report. Ministers said so in July 2025 and March 2026. NFCC and bank pages reportedly still tell people to report at a station within 24 hours. The page tells readers to ask the 997 officer, and to go to a station if unsure. Rewrite that step once the rule is confirmed.
+  - The hours of 997. Official pages reportedly give 8am to 8pm, and ministers have said 24 hours. The page states no hours.
+  - The lines under "What to say" to the bank. They were drafted for this page and are not an official script.
+  - Which support line to name under "If this has shaken you", and whether each service agrees to be listed.
+  - Contact details for the ombudsman and the legal aid bodies, which the page names without an address.
+- [ ] **Change the text in `src/scamhelp.js`, not in the workspace.** Every change gives a new text version, and that language stays down until the new version is signed off. Remove a point from `REVIEW_NOTES` once it is settled.
+- [ ] **Redraw the share card if the headline changes.** The picture shown when the link is shared carries the label, the headline, the call button and the name under the number. After changing any of those, run `node scripts/scam-share-cards.mjs` (it needs Playwright on the machine that runs it). Until then the page falls back to the publication's general card, and a test fails.
+- [ ] **Keep the lawyer's approval.** An editor records the sign-off by typing the lawyer's name, and the system records which editor did so and when. That is a record, not proof of identity. Keep the lawyer's written approval, such as an email, for each text version.
+- [ ] **Who is the publisher.** The page says "Published by Lawgistics Malaysia". Confirm that is right for this service, or name the firm.
+- [ ] **Professional rules.** A lawyer is named on a public page as having checked general information. Confirm with them that this is consistent with the publicity rules that apply to them.
+- [ ] **Privacy notice.** Once the page is public, the notice gains a paragraph about the page's counts. Have it read with the rest of the notice, and decide whether the notice needs a Bahasa Malaysia version now that there is a Bahasa Malaysia page.
+- [ ] **Where it runs.** The page is part of this application, so it needs the host in section 3. It cannot be placed on the static lawgistics.my site as it stands.
+- [ ] **Who rechecks it.** The dashboard lists a recheck as "To do" 90 days after a sign-off. The page stays up meanwhile and shows the date it was last checked. To take a page down at once, use "Withdraw the sign-off" and give the reason.
+- [ ] **Partner links.** Give each partner its own link, for example `/scam-help?utm_source=partner-name`, so the workspace shows how many readers each one sent.
+
+What the counts mean: opens are counted on the server. A tap on the call button is counted only when the reader's browser runs scripts, so the real number is at least the number shown. A tap opens the phone's dialler; the site cannot know whether the call was made.
+
 ## Before introductions to lawyers are enabled
 This is off by default. There is no referral-fee or fee-sharing feature in the system.
 - [ ] Identify the lawyers or firms who would receive introductions, and get their agreement.

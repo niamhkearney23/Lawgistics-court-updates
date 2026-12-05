@@ -8,6 +8,7 @@ import { fmtDate, fmtDayMonth, fmtWeekday, fmtTime, rm } from '../format.js';
 import { areaUrl } from '../library.js';
 import { publicModified } from '../repo.js';
 import { mediaSize } from '../imagesize.js';
+import { liveLangs, PAGES as SCAM_PAGES } from '../scamhelp.js';
 
 export const CONSENT_NEWSLETTER =
   'I agree to receive the Lawgistics Malaysia newsletter by email and to my email address being stored for that purpose. I can unsubscribe at any time.';
@@ -65,7 +66,7 @@ const breadcrumbs = (trail) => ({
   itemListElement: trail.map(([name, p], i) => ({ '@type': 'ListItem', position: i + 1, name, item: abs(p) })),
 });
 /** Structured data for a plain page: what it is, which site it belongs to, and its breadcrumb. */
-function webPage({ type = 'WebPage', path, name, description, extra = {}, settings = null }) {
+export function webPage({ type = 'WebPage', path, name, description, extra = {}, settings = null }) {
   return {
     '@context': 'https://schema.org',
     '@graph': [
@@ -503,6 +504,15 @@ function indexRow(a, n) {
   </li>`;
 }
 
+/**
+ * A line to the scam first aid page, shown with stories about scams. A reader who has just lost money may arrive
+ * on one of them. It appears only while the page is public.
+ */
+function scamHelpStrip() {
+  if (!liveLangs().includes('en')) return '';
+  return html`<aside class="wrap sos-strip" aria-label="Scam first aid"><a href="${SCAM_PAGES.en.path}"><span class="sq sq--ink" aria-hidden="true"></span><b>Just been scammed?</b> <span>Call 997, then your bank. The first steps, on one page.</span><span class="sos-strip__arrow" aria-hidden="true">→</span></a></aside>`;
+}
+
 function pager(path, page, hasMore) {
   if (page <= 1 && !hasMore) return '';
   return html`<nav class="wrap pager" aria-label="Pages">
@@ -577,7 +587,7 @@ export function listingPage({ path, title, seoTitle = '', description = '', intr
     title: (seoTitle || title) + suffix,
     description: desc,
     ld,
-    body: html`${head}${body}${pager(path, page, hasMore)}${deskIndex(topics, topic)}${newsletterFeature({ src: path, idPrefix: 'list' })}`,
+    body: html`${head}${topic === 'scams' ? scamHelpStrip() : ''}${body}${pager(path, page, hasMore)}${deskIndex(topics, topic)}${newsletterFeature({ src: path, idPrefix: 'list' })}`,
   });
 }
 
@@ -803,6 +813,7 @@ export function articlePage({ article: a, sources, revisions, related, preview =
 
   const body = html`<article class="story${ctdt ? ' story--ctdt' : ''}">
     ${head}
+    ${a.topic === 'scams' && !preview ? scamHelpStrip() : ''}
     <div class="wrap story__body">
       <aside class="story__aside">
         ${aside}
@@ -908,7 +919,7 @@ function pageHead({ label = '', title, intro = '', sq = 'ink' }) {
 }
 
 /** A Swiss two-column row: a small label on the left, content on the right. */
-function row({ label, heading, id, body, cls = '' }) {
+export function row({ label, heading, id, body, cls = '' }) {
   return html`<section class="row ${cls}" aria-labelledby="${id}">
     <div class="wrap row__grid">
       <div class="row__label"><p class="label label--quiet">${label}</p><h2 class="row__h" id="${id}">${heading}</h2></div>
@@ -1157,7 +1168,8 @@ export function legalHelpPage({ settings, values = {}, problems = [] }) {
       ${row({
         label: 'Where to turn', heading: 'Places that can help', id: 'lh-places',
         body: html`<ol class="places">${HELP_PLACES.map(([name, what]) => html`<li><b>${name}</b><span>${what}</span></li>`)}</ol>
-          <p class="hint">Eligibility rules and claim limits change. Check with each body directly. If you have a deadline, such as a court date or a time limit to bring a claim, speak to a lawyer promptly.</p>`,
+          <p class="hint">Eligibility rules and claim limits change. Check with each body directly. If you have a deadline, such as a court date or a time limit to bring a claim, speak to a lawyer promptly.</p>
+          ${liveLangs().includes('en') ? html`<p class="row__more"><a class="more" href="${SCAM_PAGES.en.path}"><span>Just been scammed? Do this now</span><span class="more__arrow" aria-hidden="true">→</span></a></p>` : ''}`,
       })}
       ${row({
         label: 'Enquiries', heading: 'Ask to be put in touch with a lawyer', id: 'lh-form', cls: 'row--form',
@@ -1260,6 +1272,7 @@ export function privacyPage({ settings }) {
       <h2>Reader statistics</h2>
       <p>We count page views to understand what readers find useful. These counts are aggregate. We do not record your IP address or browser details with them, and they are never linked to your email address.</p>
       <p>To tell a first visit from a return visit, we set one cookie that holds two dates: the day you first visited and the day you last visited. It contains no identifier. If your browser sends a Do Not Track or Global Privacy Control signal, we do not count your visit or set the cookie.</p>
+      ${liveLangs().length ? html`<p>On the scam help page we also count how many times the call button is tapped, and how many readers answer yes or no to "Did this page help?". These are counts only. That page asks for no personal data and stores none.</p>` : ''}
       <h2>Who we share it with</h2>
       <p>We do not sell personal data. We use service providers to host this site and to send email, and they process data on our behalf. We do not pass enquiries to any law firm unless you have separately and specifically agreed.</p>
       <h2>How long we keep it</h2>

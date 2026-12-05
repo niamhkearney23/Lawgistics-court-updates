@@ -5,7 +5,9 @@ import * as repo from '../repo.js';
 import * as view from '../views/public.js';
 import { BRAND, SITE_DESCRIPTION } from '../views/layout.js';
 import { HttpError, rateLimit, sameOrigin } from '../http.js';
-import { recordConversion } from '../analytics.js';
+import { recordConversion, countable, SCAM_EVENTS } from '../analytics.js';
+import * as scamHelp from '../scamhelp.js';
+import { scamHelpPage } from '../views/scamhelp.js';
 import { sendMail, confirmationEmail } from '../mailer.js';
 import { plainText } from '../markdown.js';
 import { courtEdit, libraryStats } from '../library.js';
@@ -329,6 +331,52 @@ export function registerPublic(router) {
     );
   });
 
+  /* scam first aid */
+
+  // Each language is public only while a lawyer's sign-off of its exact text stands. Until then the address is a 404.
+  // In preview mode the draft is shown, marked as a draft.
+  // Browsers and proxies are told to ask again every time, so a page that is taken down is gone at once.
+  const FRESH = { 'Cache-Control': 'no-cache' };
+  const scamVisible = (lang) => scamHelp.status(lang).live || config.demoMode;
+  const scamPage = (lang) => (ctx) => {
+    const st = scamHelp.status(lang);
+    if (!st.live && !config.demoMode) return null;
+    const others = scamHelp.LANGS.filter((l) => l !== lang && scamVisible(l)).map((l) => ({ lang: l, href: scamHelp.PAGES[l].path }));
+    const thanks = ctx.query.get('thanks') === '1';
+    return page(scamHelpPage({ lang, signoff: st.live ? st.signoff : null, others, settings: repo.allSettings(), thanks }), { track: st.live && !thanks, headers: FRESH });
+  };
+  for (const lang of scamHelp.LANGS) {
+    const p = scamHelp.PAGES[lang];
+    router.get(p.path, scamPage(lang));
+    // The picture shown when the link is shared. Like the page, it answers only while the sign-off stands.
+    router.get(scamHelp.cardPath(lang), () => {
+      const png = scamVisible(lang) ? scamHelp.shareCard(lang) : null;
+      return png ? { status: 200, headers: { 'Content-Type': 'image/png', ...FRESH }, body: png } : null;
+    });
+    // A short address that is easy to say aloud.
+    router.get(p.shortPath, () => (scamHelp.status(lang).live ? { redirect: p.path, status: 301, headers: FRESH } : null));
+  }
+
+  // Counts for the scam help page. The body carries an action and a language, and nothing about the reader.
+  const scamCount = async (ctx, allowed) => {
+    if (!sameOrigin(ctx.req)) throw new HttpError(403, 'That request did not come from this site.');
+    const form = await ctx.form();
+    const lang = scamHelp.LANGS.includes(form.l) ? form.l : '';
+    if (!lang || !allowed.includes(form.a)) throw new HttpError(400, 'We could not process that.');
+    if (!scamHelp.status(lang).live) return null;
+    const p = scamHelp.PAGES[lang].path;
+    // Too many from one address in a short time are dropped quietly: a reader in a hurry never sees an error.
+    if (countable(ctx.req, Boolean(ctx.session)) && rateLimit(`scam-${form.a}:${ctx.ip}`, form.a === 'call' ? 20 : 4, 10 * 60 * 1000)) {
+      recordConversion(SCAM_EVENTS[form.a], { path: p });
+    }
+    return p;
+  };
+  router.post('/scam-help/count', async (ctx) => ((await scamCount(ctx, ['call'])) ? { status: 204, body: '' } : null));
+  router.post('/scam-help/feedback', async (ctx) => {
+    const p = await scamCount(ctx, ['yes', 'no']);
+    return p ? { redirect: `${p}?thanks=1#feedback` } : null;
+  });
+
   /* static pages */
 
   router.get('/about', () => page(view.aboutPage({ topics: topics(), settings: repo.allSettings() }), { track: true }));
@@ -349,6 +397,8 @@ export function registerPublic(router) {
     const urls = [
       ['/', ''], ['/explained', ''], ['/court-edit', ''], ['/for-lawyers', ''], ['/can-they-do-that', ''], ['/newsletter', ''], ['/workshops', ''], ['/legal-help', ''], ['/about', ''], ['/corrections', ''], ['/privacy', ''],
       ...topics().map((t) => [`/topics/${t}`, '']),
+      // The scam help page is listed only in the languages that are public, dated by their sign-off.
+      ...scamHelp.LANGS.map((l) => scamHelp.status(l)).filter((st) => st.live).map((st) => [scamHelp.PAGES[st.lang].path, st.signoff.created_at]),
       // Past sessions are noindexed, so they leave the sitemap too.
       ...repo.publicWorkshops().filter((w) => w.status !== 'confirmed' || view.upcomingWorkshop(w)).map((w) => [`/workshops/${w.slug}`, '']),
       ...repo.publicArticles({ limit: 5000 }).map((a) => [view.articleUrl(a), repo.publicModified(a)]),

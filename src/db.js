@@ -201,6 +201,22 @@ CREATE TABLE IF NOT EXISTS settings (
   key TEXT PRIMARY KEY,
   value TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS page_signoffs (
+  id INTEGER PRIMARY KEY,
+  page TEXT NOT NULL,
+  lang TEXT NOT NULL,
+  content_hash TEXT NOT NULL,
+  signed_by TEXT NOT NULL,
+  signed_role TEXT NOT NULL DEFAULT '',
+  language_checked_by TEXT NOT NULL DEFAULT '',
+  statement TEXT NOT NULL,
+  recorded_by TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  withdrawn_at TEXT,
+  withdrawn_by TEXT,
+  withdrawn_note TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX IF NOT EXISTS page_signoffs_latest ON page_signoffs(page, lang, id);
 CREATE TABLE IF NOT EXISTS outbox (
   id INTEGER PRIMARY KEY,
   to_email TEXT NOT NULL,

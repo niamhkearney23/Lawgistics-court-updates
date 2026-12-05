@@ -601,6 +601,304 @@ test('lawyers: a page of their own, reader type on signup, the practitioner edit
   q.run("DELETE FROM sources WHERE article_id = ? AND source_type = 'own_summary'", id);
 });
 
+/* ---------- scam first aid ---------- */
+
+const scam = await import('../src/scamhelp.js');
+/** A reader with no workspace session. */
+const reader = async (p, headers = {}) => {
+  const res = await fetch(base + p, { redirect: 'manual', headers: { 'user-agent': UA, ...headers } });
+  return { status: res.status, text: await res.text(), headers: res.headers, location: res.headers.get('location') };
+};
+const LAWYER = { signed_by: 'Aisha Rahman', signed_role: 'Advocate and Solicitor of the High Court of Malaya', points: '1', confirm: '1' };
+const signOff = (lang, over = {}) => adminPost(`/admin/scam-help/${lang}/signoff`, { ...LAWYER, hash: scam.contentHash(lang), ...over });
+
+test('scam first aid: nothing is public until a lawyer has signed off the exact text', async () => {
+  for (const p of ['/scam-help', '/bantuan-scam', '/scam', '/kena-scam', '/scam-help?thanks=1', '/scam-help/share.png', '/bantuan-scam/share.png']) assert.equal((await reader(p)).status, 404, p);
+  assert.doesNotMatch((await reader('/sitemap.xml')).text, /scam-help|bantuan-scam/);
+  for (const p of ['/', '/about', '/legal-help', '/privacy']) assert.doesNotMatch((await reader(p)).text, /scam-help|bantuan-scam|scam help page/i, p);
+  // Nothing can be counted for a page that is not public.
+  assert.equal((await post('/scam-help/count', { a: 'call', l: 'en' })).status, 404);
+  assert.equal((await post('/scam-help/feedback', { a: 'yes', l: 'en' })).status, 404);
+
+  // The workspace shows the draft, the points to settle, and the text version a sign-off would cover.
+  const anon = await reader('/admin/scam-help/preview/en');
+  assert.equal(anon.status, 303);
+  assert.equal(anon.location, '/admin/login');
+  const ws = await get('/admin/scam-help');
+  assert.equal(ws.status, 200);
+  assert.equal((ws.text.match(/Not public/g) || []).length, 2);
+  assert.match(ws.text, /Check before sign-off/);
+  assert.match(ws.text, new RegExp(`<code>${scam.contentHash('en')}</code>`));
+  assert.match(ws.text, new RegExp(`<code>${scam.contentHash('ms')}</code>`));
+  assert.match(ws.text, /No sign-off has been recorded\./);
+  assert.match((await get('/admin')).text, /Scam first aid page signed off by a lawyer \(English\)/);
+
+  const draft = await get('/admin/scam-help/preview/en');
+  assert.equal(draft.status, 200);
+  assert.match(draft.text, /<meta name="robots" content="noindex, nofollow">/);
+  assert.match(draft.text, /Workspace preview, English, text version [0-9a-f]{12}\. Not signed off\. Not visible to the public\./);
+  assert.match(draft.text, /Draft\. A lawyer has not checked this text yet\./);
+  assert.match(draft.text, /<a class="call" href="tel:997" data-count="call">/);
+  assert.doesNotMatch(draft.text, /application\/ld\+json/, 'a draft makes no claim to search engines');
+  assert.match(draft.text, /<button class="btn" type="submit" name="a" value="yes" disabled>/, 'a draft cannot be answered');
+  // Points for the lawyer never appear on the page itself.
+  const esc = (t) => t.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  for (const notes of Object.values(scam.REVIEW_NOTES)) for (const n of notes) assert.equal(draft.text.includes(esc(n).slice(0, 60)), false);
+  assert.match((await get('/admin/scam-help/preview/ms')).text, /<html lang="ms-MY">/);
+  assert.equal((await get('/admin/scam-help/preview/zz')).status, 404);
+});
+
+test('scam first aid: a sign-off needs names, both confirmations and the text as it stands', async () => {
+  const count = () => q.get('SELECT COUNT(*) AS n FROM page_signoffs').n;
+  const empty = await adminPost('/admin/scam-help/en/signoff', {});
+  assert.equal(empty.status, 422);
+  for (const re of [/Name the lawyer who checked this text/, /Say what the lawyer is/, /every point listed/, /Tick the approval statement/, /The text has changed since this page was opened/]) assert.match(empty.text, re);
+  for (const [over, re] of [
+    [{ signed_by: '   ' }, /Name the lawyer/],
+    [{ signed_role: '' }, /Say what the lawyer is/],
+    [{ points: '' }, /every point listed/],
+    [{ confirm: '' }, /Tick the approval statement/],
+    [{ hash: '000000000000' }, /The text has changed/],
+    [{ hash: scam.contentHash('ms') }, /The text has changed/],
+  ]) {
+    const res = await signOff('en', over);
+    assert.equal(res.status, 422);
+    assert.match(res.text, re);
+  }
+  // What was typed is kept, so the form does not have to be filled in again.
+  assert.match((await signOff('en', { confirm: '' })).text, /name="signed_by" maxlength="200" value="Aisha Rahman"/);
+  // Bahasa Malaysia also needs whoever checked it against the English.
+  const noReader = await signOff('ms');
+  assert.equal(noReader.status, 422);
+  assert.match(noReader.text, /Name the person who checked the Bahasa Malaysia against the English/);
+  assert.equal((await adminPost('/admin/scam-help/zz/signoff', LAWYER)).status, 404);
+  // A sign-off is a workspace action: it needs a session and its token.
+  assert.equal((await post('/admin/scam-help/en/signoff', { ...LAWYER, hash: scam.contentHash('en') })).status, 303);
+  assert.equal((await post('/admin/scam-help/en/signoff', { ...LAWYER, hash: scam.contentHash('en'), _csrf: 'wrong' }, { headers: { cookie } })).status, 403);
+  assert.equal(count(), 0);
+  assert.equal((await reader('/scam-help')).status, 404);
+});
+
+test('scam first aid: the signed-off English page gives the steps, names who checked it and asks for nothing', async () => {
+  const done = await signOff('en');
+  assert.equal(done.status, 303);
+  assert.equal(done.location, '/admin/scam-help?msg=signedoff');
+  const record = q.get("SELECT * FROM page_signoffs WHERE lang = 'en'");
+  assert.equal(record.content_hash, scam.contentHash('en'));
+  assert.equal(record.recorded_by, 'Test Editor');
+  assert.equal(record.statement, 'Aisha Rahman has read every line of the English text of this page against its sources, and approves it for the public.');
+
+  const page = await reader('/scam-help');
+  assert.equal(page.status, 200);
+  assert.equal(page.headers.get('cache-control'), 'no-cache', 'a page that is taken down must not linger in a cache');
+  assert.match(page.text, /<html lang="en-MY">/);
+  assert.match(page.text, /<title>Scammed in Malaysia\? What to do in the first hour \| Lawgistics Malaysia<\/title>/);
+  assert.match(page.text, /<meta name="robots" content="max-image-preview:large, max-snippet:-1">/);
+  assert.match(page.text, /<link rel="canonical" href="http:\/\/site\.test\/scam-help">/);
+  assert.match(page.text, /<h1 class="sos__title">Scammed\?<br>Do this now\.<\/h1>/);
+  assert.match(page.text, /<a class="call" href="tel:997" data-count="call">/);
+  assert.match(page.text, /This page is free\. Nobody from Lawgistics will ask you for money, your name, your IC number or your bank details\./);
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kuala_Lumpur' }).format(new Date());
+  assert.match(page.text, new RegExp(`Checked by Aisha Rahman, Advocate and Solicitor of the High Court of Malaya\\. Last checked: <time datetime="${today}">\\d{1,2} [A-Z][a-z]+ \\d{4}</time>\\.`));
+  assert.doesNotMatch(page.text, /Draft\./);
+  assert.match(page.text, /<script src="\/assets\/js\/scamhelp\.js" defer><\/script>/);
+  assert.match(page.text, /General information|general information/);
+  assert.match(page.text, /It is not legal advice/);
+
+  // Every step is there, in order, each under its own heading.
+  const ids = [...page.text.matchAll(/<h2 class="row__h" id="([a-z]+)">/g)].map((m) => m[1]);
+  assert.deepEqual(ids, ['call', 'bank', 'police', 'evidence', 'second', 'help', 'you', 'about']);
+  const levels = [...page.text.matchAll(/<h([1-6])\b/g)].map((m) => Number(m[1]));
+  assert.equal(levels.filter((n) => n === 1).length, 1);
+  levels.forEach((n, i) => assert.ok(i === 0 || n <= levels[i - 1] + 1, 'no heading level is skipped'));
+  // Telephone links: 997 to open, 997 again under free help, and the two support lines.
+  assert.deepEqual([...page.text.matchAll(/href="tel:([^"]+)"/g)].map((m) => m[1]), ['997', '997', '+60376272929', '15555']);
+  // A source in Malay is marked as Malay for screen readers.
+  assert.match(page.text, /<a href="https:\/\/www\.sinarharian\.com\.my\/[^"]+" rel="noopener" lang="ms" hreflang="ms">/);
+  assert.equal((page.text.match(/<ul class="sources">(.*?)<\/ul>/s)[1].match(/<li>/g) || []).length, scam.pageSources('en').length);
+
+  // What search engines are told: who reviewed it, when, and what it rests on.
+  const ld = JSON.parse(page.text.match(/application\/ld\+json">(.*?)<\/script>/s)[1]);
+  const node = (ld['@graph'] || [ld]).find((x) => x['@type'] === 'WebPage');
+  assert.equal(node.inLanguage, 'en-MY');
+  assert.equal(node.isAccessibleForFree, true);
+  assert.equal(node.lastReviewed, today);
+  assert.deepEqual(node.reviewedBy, { '@type': 'Person', name: 'Aisha Rahman', jobTitle: 'Advocate and Solicitor of the High Court of Malaya' });
+  assert.equal(node.citation.length, scam.pageSources('en').length);
+
+  // The page asks for nothing: no fields to type in, and nothing that leads to a sign-up, a lawyer or an enquiry.
+  assert.doesNotMatch(page.text, /<textarea|<select|type="(text|email|tel|search|password|number)"/);
+  assert.deepEqual([...page.text.matchAll(/<input[^>]*name="([^"]+)"/g)].map((m) => m[1]), ['l']);
+  assert.doesNotMatch(page.text, /href="\/(newsletter|for-lawyers|legal-help|workshops|court-edit|can-they-do-that)\b/);
+  assert.doesNotMatch(page.text, /Subscribe|lawgistics\.my/);
+  assert.match(page.text, /<header class="mh mh--slim">/);
+  assert.match(page.text, /<footer class="ft ft--slim">/);
+
+  // A shared link shows the headline and the number. The picture is served only while the page is public.
+  assert.match(page.text, /<meta property="og:image" content="http:\/\/site\.test\/scam-help\/share\.png">\n<meta property="og:image:width" content="1200">\n<meta property="og:image:height" content="630">/);
+  assert.match(page.text, /<meta property="og:image:alt" content="Scammed\? Do this now\. Call 997, National Scam Response Centre\.">/);
+  const card = await fetch(`${base}/scam-help/share.png`, { headers: { 'user-agent': 'WhatsApp/2.23' } });
+  assert.equal(card.status, 200);
+  assert.equal(card.headers.get('content-type'), 'image/png');
+  const bytes = Buffer.from(await card.arrayBuffer());
+  assert.equal(bytes.subarray(0, 8).toString('hex'), '89504e470d0a1a0a', 'a PNG file');
+  assert.deepEqual([bytes.readUInt32BE(16), bytes.readUInt32BE(20)], [1200, 630]);
+  assert.equal((await reader('/bantuan-scam/share.png')).status, 404);
+
+  // Bahasa Malaysia is not signed off, so it is not offered, to readers or to search engines.
+  assert.equal((await reader('/bantuan-scam')).status, 404);
+  assert.doesNotMatch(page.text, /bantuan-scam|hreflang="ms-MY"|sos__lang/);
+  const short = await reader('/scam');
+  assert.equal(short.status, 301);
+  assert.equal(short.location, '/scam-help');
+  assert.equal(short.headers.get('cache-control'), 'no-cache');
+  assert.equal((await reader('/kena-scam')).status, 404);
+
+  // Now that it is public, the rest of the site points to it.
+  const sitemap = (await reader('/sitemap.xml')).text;
+  assert.match(sitemap, /<loc>http:\/\/site\.test\/scam-help<\/loc><lastmod>\d{4}-\d{2}-\d{2}T/);
+  assert.doesNotMatch(sitemap, /bantuan-scam/);
+  assert.match((await reader('/about')).text, /<a href="\/scam-help">Scammed\? Do this now<\/a>/);
+  assert.match((await reader('/legal-help')).text, /href="\/scam-help"/);
+  assert.match((await reader('/privacy')).text, /On the scam help page we also count how many times the call button is tapped/);
+  const ws = await get('/admin/scam-help');
+  assert.match(ws.text, /Signed off by <strong>Aisha Rahman<\/strong> \(Advocate and Solicitor of the High Court of Malaya\) on .*\. Recorded by Test Editor\./);
+  assert.doesNotMatch(ws.text.match(/<section class="stack narrow" aria-labelledby="sh-en">.*?<\/section>/s)[0], /action="\/admin\/scam-help\/en\/signoff"/, 'a page that is signed off is not signed off twice');
+  assert.match(ws.text, /action="\/admin\/scam-help\/en\/withdraw"/);
+  assert.match((await get('/admin/scam-help/preview/en')).text, /This text is signed off and public\./);
+});
+
+test('scam first aid: Bahasa Malaysia is signed off separately, and then each page offers the other', async () => {
+  const done = await signOff('ms', { language_checked_by: 'Nurul Huda' });
+  assert.equal(done.status, 303);
+  assert.match(q.get("SELECT statement FROM page_signoffs WHERE lang = 'ms'").statement, /Bahasa Malaysia text of this page against its sources.*Nurul Huda has checked the Bahasa Malaysia against the English\./);
+
+  const ms = await reader('/bantuan-scam');
+  assert.equal(ms.status, 200);
+  assert.match(ms.text, /<html lang="ms-MY">/);
+  assert.match(ms.text, /<meta property="og:locale" content="ms_MY">/);
+  assert.match(ms.text, /<h1 class="sos__title">Kena scam\?<br>Buat ini sekarang\.<\/h1>/);
+  assert.match(ms.text, /<a class="call" href="tel:997" data-count="call">/);
+  assert.match(ms.text, /Disemak oleh Aisha Rahman, Advocate and Solicitor of the High Court of Malaya\. Kali terakhir disemak: <time datetime="\d{4}-\d{2}-\d{2}">\d{1,2} [A-Z][a-z]+ \d{4}<\/time>\. Bahasa Malaysia disemak oleh Nurul Huda\./);
+  // The masthead and footer are English, and say so, on a page that is otherwise Malay.
+  assert.match(ms.text, /<header class="mh mh--slim" lang="en-MY">/);
+  assert.match(ms.text, /<footer class="ft ft--slim" lang="en-MY">/);
+  assert.match(ms.text, /<a class="skip" href="#main">Terus ke kandungan<\/a>/);
+  assert.match(ms.text, /<a href="https:\/\/www\.bnm\.gov\.my\/faqs\/scams" rel="noopener" lang="en" hreflang="en">/);
+  assert.deepEqual([...ms.text.matchAll(/href="tel:([^"]+)"/g)].map((m) => m[1]), ['997', '997', '+60376272929', '15555']);
+  assert.deepEqual([...ms.text.matchAll(/<h2 class="row__h" id="([a-z]+)">/g)].map((m) => m[1]), ['call', 'bank', 'police', 'evidence', 'second', 'help', 'you', 'about']);
+
+  const en = await reader('/scam-help');
+  for (const [page, other, label, lang] of [[en, '/bantuan-scam', 'Bahasa Malaysia', 'ms-MY'], [ms, '/scam-help', 'English', 'en-MY']]) {
+    assert.match(page.text, new RegExp(`<a class="sos__lang" href="${other}" lang="${lang}" hreflang="${lang}">${label}<span aria-hidden="true">→</span></a>`));
+    assert.match(page.text, /<link rel="alternate" hreflang="en-MY" href="http:\/\/site\.test\/scam-help">/);
+    assert.match(page.text, /<link rel="alternate" hreflang="ms-MY" href="http:\/\/site\.test\/bantuan-scam">/);
+    assert.match(page.text, /<link rel="alternate" hreflang="x-default" href="http:\/\/site\.test\/scam-help">/);
+  }
+  const short = await reader('/kena-scam');
+  assert.equal(short.status, 301);
+  assert.equal(short.location, '/bantuan-scam');
+  assert.match((await reader('/sitemap.xml')).text, /<loc>http:\/\/site\.test\/bantuan-scam<\/loc>/);
+});
+
+test('scam first aid: opens, call taps and yes or no are counted, and nothing about the reader', async () => {
+  q.run('DELETE FROM events');
+  const types = () => q.all('SELECT type, path FROM events ORDER BY id').map((e) => `${e.type} ${e.path}`);
+  assert.equal((await reader('/scam-help?utm_source=partner-clinic')).status, 200);
+  assert.equal((await reader('/bantuan-scam')).status, 200);
+  assert.deepEqual(types(), ['pageview /scam-help', 'pageview /bantuan-scam']);
+  assert.equal(q.get("SELECT source FROM events WHERE path = '/scam-help'").source, 'partner-clinic');
+
+  const tap = await post('/scam-help/count', { a: 'call', l: 'en' });
+  assert.equal(tap.status, 204);
+  assert.equal(tap.text, '');
+  assert.equal((await post('/scam-help/count', { a: 'call', l: 'ms' })).status, 204);
+  assert.deepEqual(types().slice(2), ['scam_call_997 /scam-help', 'scam_call_997 /bantuan-scam']);
+
+  // Readers who ask not to be counted, editors and bots are answered the same way, and not counted.
+  assert.equal((await post('/scam-help/count', { a: 'call', l: 'en' }, { headers: { dnt: '1' } })).status, 204);
+  assert.equal((await post('/scam-help/count', { a: 'call', l: 'en' }, { headers: { 'sec-gpc': '1' } })).status, 204);
+  assert.equal((await post('/scam-help/count', { a: 'call', l: 'en' }, { headers: { cookie } })).status, 204);
+  assert.equal((await post('/scam-help/count', { a: 'call', l: 'en' }, { headers: { 'user-agent': 'Googlebot/2.1' } })).status, 204);
+  assert.equal(types().length, 4);
+
+  // Only the known actions and languages are accepted, and only from this site.
+  assert.equal((await post('/scam-help/count', { a: 'call', l: 'en' }, { headers: { origin: 'https://evil.test' } })).status, 403);
+  for (const data of [{ a: 'yes', l: 'en' }, { a: 'constructor', l: 'en' }, { a: 'call', l: '__proto__' }, { a: 'call', l: 'zz' }, { a: 'call' }, {}]) {
+    assert.equal((await post('/scam-help/count', data)).status, 400, JSON.stringify(data));
+  }
+  assert.equal((await post('/scam-help/feedback', { a: 'call', l: 'en' })).status, 400);
+  assert.equal((await reader('/scam-help/count')).status, 405);
+  assert.equal(types().length, 4);
+
+  const yes = await post('/scam-help/feedback', { a: 'yes', l: 'ms' });
+  assert.equal(yes.status, 303);
+  assert.equal(yes.location, '/bantuan-scam?thanks=1#feedback');
+  const no = await post('/scam-help/feedback', { a: 'no', l: 'en' });
+  assert.equal(no.location, '/scam-help?thanks=1#feedback');
+  assert.deepEqual(types().slice(4), ['scam_helped_yes /bantuan-scam', 'scam_helped_no /scam-help']);
+  // The thank-you is the same page with the question answered. It is not a second visit.
+  const thanks = await reader('/scam-help?thanks=1');
+  assert.equal(thanks.status, 200);
+  assert.match(thanks.text, /<p class="fb fb--done" id="feedback" role="status">Thank you\. That is all we record: one yes or one no\.<\/p>/);
+  assert.doesNotMatch(thanks.text, /<form/);
+  assert.match(thanks.text, /<link rel="canonical" href="http:\/\/site\.test\/scam-help">/);
+  assert.equal(types().length, 6);
+
+  const events = q.all('SELECT * FROM events ORDER BY id');
+  assert.deepEqual(Object.keys(events[2]).sort(), ['article_id', 'created_at', 'day', 'id', 'is_returning', 'new_visit', 'path', 'ref_host', 'source', 'type', 'utm_campaign']);
+  assert.doesNotMatch(JSON.stringify(events), /Mozilla|127\.0\.0\.1|Aisha/, 'no user agents, addresses or names');
+
+  const { scamHelpCounts } = await import('../src/analytics.js');
+  const counts = scamHelpCounts(['/scam-help', '/bantuan-scam']);
+  assert.deepEqual(counts.pages, [{ path: '/scam-help', opens: 1, calls: 1, yes: 0, no: 1 }, { path: '/bantuan-scam', opens: 1, calls: 1, yes: 1, no: 0 }]);
+  assert.deepEqual(counts.sources.map((x) => `${x.source} ${x.visits}`).sort(), ['direct 1', 'partner-clinic 1']);
+  const ws = await get('/admin/scam-help');
+  assert.match(ws.text, /<td>\/scam-help<\/td><td class="num">1<\/td><td class="num">1<\/td><td class="num">0<\/td><td class="num">1<\/td>/);
+  assert.match(ws.text, /partner-clinic/);
+});
+
+test('scam first aid: withdrawing a sign-off, or changing a word, takes that language down at once', async () => {
+  // Taking a page down needs a reason, and the record of it is kept.
+  const noReason = await adminPost('/admin/scam-help/en/withdraw', { note: '  ' });
+  assert.equal(noReason.status, 422);
+  assert.match(noReason.text, /Say why the page is being taken down/);
+  assert.equal((await reader('/scam-help')).status, 200);
+  const down = await adminPost('/admin/scam-help/en/withdraw', { note: 'The centre changed its hours.' });
+  assert.equal(down.location, '/admin/scam-help?msg=withdrawn');
+  for (const p of ['/scam-help', '/scam', '/scam-help?thanks=1', '/scam-help/share.png']) assert.equal((await reader(p)).status, 404, p);
+  assert.equal((await post('/scam-help/count', { a: 'call', l: 'en' })).status, 404);
+  assert.equal((await adminPost('/admin/scam-help/en/withdraw', { note: 'again' })).status, 422, 'there is nothing left to withdraw');
+
+  // The Malay page stays up, and stops offering an English page that is no longer there.
+  const ms = await reader('/bantuan-scam');
+  assert.equal(ms.status, 200);
+  assert.doesNotMatch(ms.text, /sos__lang|rel="alternate" hreflang/);
+  assert.match((await reader('/about')).text, /<a href="\/bantuan-scam" lang="ms-MY">Kena scam\? Buat ini sekarang<\/a>/);
+  assert.doesNotMatch((await reader('/legal-help')).text, /scam-help/);
+  const ws = await get('/admin/scam-help');
+  assert.match(ws.text, /Taken down on .* by Test Editor: The centre changed its hours\./);
+
+  // A sign-off covers one exact text. Here the stored version stands in for an edit to the words.
+  q.run("UPDATE page_signoffs SET content_hash = '0123456789ab' WHERE lang = 'ms'");
+  assert.equal((await reader('/bantuan-scam')).status, 404);
+  assert.equal((await reader('/kena-scam')).status, 404);
+  assert.doesNotMatch((await reader('/sitemap.xml')).text, /scam-help|bantuan-scam/);
+  assert.doesNotMatch((await reader('/about')).text, /bantuan-scam/);
+  assert.match((await get('/admin/scam-help')).text, /Not public: text changed/);
+
+  // A fresh sign-off of the current text brings a page back. One past its recheck date stays up and says when it was checked.
+  assert.equal((await signOff('en')).status, 303);
+  assert.equal((await reader('/scam-help')).status, 200);
+  q.run("UPDATE page_signoffs SET created_at = '2026-01-15T02:00:00.000Z' WHERE lang = 'en' AND withdrawn_at IS NULL");
+  const old = await reader('/scam-help');
+  assert.equal(old.status, 200);
+  assert.match(old.text, /Last checked: <time datetime="2026-01-15">15 January 2026<\/time>/);
+  assert.match((await get('/admin/scam-help')).text, /Public: recheck due/);
+  assert.equal(q.get('SELECT COUNT(*) AS n FROM page_signoffs').n, 3, 'earlier sign-offs are kept as a record');
+  assert.match((await get('/admin/scam-help')).text, /The centre changed its hours\./);
+});
+
 test('unknown pages and wrong methods fail cleanly', async () => {
   assert.equal((await get('/no-such-page')).status, 404);
   assert.equal((await post('/about', {})).status, 405);

@@ -185,3 +185,36 @@ export function checkWorkshopConfirm(w, nowDate = new Date()) {
  * and how that person or organisation is connected to Lawgistics.
  */
 export const helpOpen = (s = {}) => s.help_enabled === '1' && Boolean(s.help_recipient) && Boolean(s.help_connection);
+
+/* ---------- pages that a named person must sign off ---------- */
+
+/** A signed-off page is checked again at least this often. Past it, the workspace says a recheck is due. */
+export const RECHECK_DAYS = 90;
+
+/**
+ * Whether a signed-off page may be shown to the public.
+ * A sign-off covers one exact text, recorded as a hash. If the words change, the hash no longer matches and the page
+ * comes down until the new text is signed off. A page whose recheck is overdue stays up, showing its real check date.
+ */
+export function signoffState(signoff, currentHash, nowDate = new Date()) {
+  if (!signoff) return { live: false, state: 'none' };
+  if (signoff.withdrawn_at) return { live: false, state: 'withdrawn' };
+  if (signoff.content_hash !== currentHash) return { live: false, state: 'changed' };
+  const days = (nowDate.getTime() - new Date(signoff.created_at).getTime()) / 86400000;
+  return { live: true, state: days > RECHECK_DAYS ? 'recheck_due' : 'live' };
+}
+
+/**
+ * Decide whether a sign-off may be recorded.
+ * input: { signedBy, signedRole, languageCheckedBy, hash, points, confirm }
+ */
+export function checkSignoff(input, currentHash, { needsLanguageCheck = false } = {}) {
+  const p = [];
+  if (!String(input.signedBy || '').trim()) p.push('Name the lawyer who checked this text. Readers are shown the name.');
+  if (!String(input.signedRole || '').trim()) p.push('Say what the lawyer is, for example "Advocate and Solicitor of the High Court of Malaya". Readers are shown this.');
+  if (needsLanguageCheck && !String(input.languageCheckedBy || '').trim()) p.push('Name the person who checked the Bahasa Malaysia against the English.');
+  if (!input.points) p.push('Confirm that every point listed under "Check before sign-off" has been settled.');
+  if (!input.confirm) p.push('Tick the approval statement.');
+  if (input.hash !== currentHash) p.push('The text has changed since this page was opened. Read the current text, then sign it off.');
+  return { ok: p.length === 0, problems: p };
+}
