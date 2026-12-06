@@ -2,7 +2,7 @@
 
 A public legal publication built around court updates: what happened in court, and why it might matter to the reader.
 
-This repository contains the public website, the newsletter and workshop-interest capture, and a protected editorial workspace with a source-check and approval workflow and a social drafting tool.
+This repository contains the public website, the newsletter and workshop-interest capture, and a protected editorial workspace with a source-check and approval workflow, a social drafting tool, a daily engine that drafts court updates from new judgments, and a legal gate that holds anything that may be restricted until a lawyer has looked at it.
 
 It is separate from Lawgistics Australia and from the B2B practice operations offer.
 
@@ -23,6 +23,10 @@ Lawgistics also runs a practice platform for lawyers at lawgistics.my, which ref
 | Public site | Front page (masthead with edition number, split-screen lead, The Brief, "Can they do that?", The Court Edit, desks, newsletter), court updates at `/explained`, explainers at `/can-they-do-that`, The Court Edit, topic desks (only topics with published articles appear), newsletter, workshops, legal help, about, privacy, corrections, RSS, sitemap. |
 | Article format | A split cover (hook line, headline, summary, photograph or typographic cover with a linked credit), a case file panel, what happened, what the court decided or the current stage, a labelled record (alleged / argued / found / ordered / appeal), why it matters, limits, sources, dates, corrections, a next step. |
 | Editorial workspace (`/admin`) | Draft → Source checked → Reviewed → Scheduled → Published. Sources with types, automatic and manual checks, review notes, full history, corrections and updates. |
+| Daily engine (`/admin/engine`) | Once a day per edition: collects new judgments from feeds whose permission is recorded, runs the legal gate, scores them, and drafts the best few as articles that stop at Draft. People can also paste a judgment. See `docs/ENGINE.md`. |
+| Legal gate | 31 rules that look for signs a story may be restricted: suppression orders, children, family, sexual offences, criminal cases, protected people, pending appeals, private names, personal details and more. It runs on judgments, articles, social drafts and library entries, and holds what it finds for a person, or for a lawyer. It finds signals; it never makes a legal conclusion. See `docs/LEGAL_GATE.md`. |
+| Restrictions register and complaints | A register of suppression and non-publication orders, entered from court media lists, that the gate checks everything against. A complaints log: a court order, a suppression order or a lawyer's letter takes the article down at once. |
+| Users and roles | Owners and editors, and separately lawyers, marked by an owner with a note. Only a lawyer can clear a legal check or release a held judgment. |
 | Social drafts | For each reviewed article: Instagram carousel, Reel script, caption, newsletter paragraph. English and Bahasa Malaysia, reviewed separately. Carousel layout preview. Nothing is posted automatically. |
 | For lawyers | A page for practitioners: The Court Edit, the case library, newsletter signup as a lawyer, and the practice platform in a block marked "Also from Lawgistics". Each story's case file links to its full library summary. |
 | Newsletter | Signup with consent, topic preferences and an optional reader type (public, lawyer, law student, business), unsubscribe, CSV export by reader type, an edition composer that can add The Court Edit for lawyers. |
@@ -40,6 +44,14 @@ ADMIN_EMAIL=you@example.com ADMIN_PASSWORD='at-least-12-chars' ADMIN_NAME='Your 
 
 # Tests
 npm test
+```
+
+The daily engine and the legal gate also run from the command line (see `docs/ENGINE.md`):
+
+```bash
+npm run gate:report                 # what the legal gate would raise on every article; changes nothing
+npm run engine -- --edition MY      # one engine run now; add --dry-run to change nothing
+echo '{"edition":"AU",...}' | node scripts/gate.js   # the gate on JSON; exit code 2 means hold
 ```
 
 For a real installation, copy `.env.example` to `.env`, fill it in, and run:
@@ -65,6 +77,14 @@ Data lives in `DATA_DIR` (default `./data`): one SQLite database and an `uploads
 - Social drafts can only be generated after review. A Bahasa Malaysia draft cannot be marked reviewed while it contains untranslated text.
 - A subscription is reported as successful only after it has been saved. With email configured, signups are double opt-in.
 - Legal help enquiries stay closed until the recipient, and their connection to Lawgistics, are named in Settings. Passing enquiries to lawyers is off by default, needs recorded verification, and there is no referral-fee feature.
+- The legal gate runs on every judgment before it is scored or sent to AI, on every article edit and move between stages, before a scheduled article goes live, and on social drafts and library entries. A block, redact or lawyer finding is a check only a lawyer can resolve, and it takes a live article down at once.
+- When the gate cannot check something, it holds the story: a rule that fails, or a judgment it has not read in full, holds it.
+- A legal check that stops being detected after an edit is not deleted. It waits for a lawyer.
+- The engine never publishes and never moves an article forward. Nothing it drafts goes live without a named person's approval.
+- A source with no recorded permission is never collected from. A judgment goes to AI only when the owner has recorded that AI use is allowed for its source.
+- An article drafted with AI says so on the page and in the RSS feed.
+- This site schedules and publishes only its own edition (`SITE_EDITION`). When a lawyer gives a taken-down article a new address, the old address answers "This page has been removed" (410) and is kept out of search.
+- The bulk re-checks of live articles, and the engine, wait until an owner has applied the legal gate to existing articles.
 
 ## Layout
 
@@ -74,15 +94,22 @@ src/app.js           request handling, static files, analytics hook
 src/routes/          public and admin routes
 src/views/           HTML templates (auto-escaped)
 src/workflow.js      transition and workshop-confirmation rules (pure functions)
-src/repo.js          database access
+src/repo.js          database access, and where the gate meets the articles (syncAutoFlags)
+src/gate/            the legal gate: rules with their legal basis, pure and dependency-free
+src/engine/          the daily engine: sources, collection, triage, drafting, intake, release
+src/registers.js     the restrictions register and the complaints log
+src/users.js         users, roles and lawyers
 src/social.js        template social drafts
 src/ai.js            optional Claude drafting and translation
 src/analytics.js     aggregate measurement
 scripts/             seed script and seed content
+scripts/gate.js      the legal gate on JSON from stdin, for other publishers' tasks
+scripts/engine.js    one engine run (npm run engine)
+scripts/gate-report.js  what the gate would raise on every article (npm run gate:report)
 public/              styles, self-hosted fonts (SIL Open Font License), favicon and social image
 scripts/photos/      licensed seed photographs; credits in scripts/photos/CREDITS.md
 test/                unit and end-to-end tests
-docs/                workshop proposal, 30-day experiment, launch checklist
+docs/                legal gate, engine, launch checklist, workshop proposal, 30-day experiment
 ```
 
 ## Not yet connected
@@ -93,3 +120,6 @@ These need credentials or decisions and are listed in `docs/LAUNCH_CHECKLIST.md`
 - AI drafting and Bahasa Malaysia translation (needs `ANTHROPIC_API_KEY`; not exercised against the live service).
 - Online payment. Bookings are requests; payment is by your own link or instructions and recorded by hand.
 - Instagram publishing is manual by design.
+- The daily engine collects nothing until an owner records a permission for a source. Every source starts as "Not recorded" or "Refused".
+- No account is a lawyer until an owner marks one. Until then, nothing the gate holds can move on.
+- The Lawgistics Australia daily court note does not call this gate yet, so its notes have not passed it.

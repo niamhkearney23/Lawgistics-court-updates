@@ -2,6 +2,7 @@ import { html, raw, jsonLd } from '../html.js';
 import { config } from '../config.js';
 import { fmtWeekday, fmtDate } from '../format.js';
 import { editionNumber } from '../repo.js';
+import { LIBRARY_EDITION } from '../library.js';
 
 export const SITE_NAME = 'Lawgistics';
 export const TAGLINE = 'Malaysian court cases, explained simply.';
@@ -27,6 +28,12 @@ function edition() {
   return html`<p class="mh__edition">${n ? html`<span class="mh__no">No.&nbsp;${String(n).padStart(3, '0')}</span>` : ''}<time datetime="${today.slice(0, 10)}"><span class="d-long">${fmtWeekday(today)}</span><span class="d-short">${fmtDate(today)}</span></time><span class="mh__city">Kuala Lumpur</span></p>`;
 }
 
+/**
+ * The Court Edit shows entries from the Malaysian case library, so it appears only on a site of that edition.
+ * A site of any other edition, or one whose edition setting is not exactly a known value, never shows it.
+ */
+export const courtEditOn = () => config.siteEdition === LIBRARY_EDITION;
+
 /** Section links. "The" is dropped on narrow screens so all four fit without scrolling. */
 const NAV = [
   ['/explained', html`<span class="nav-the">The </span>Brief`],
@@ -34,6 +41,7 @@ const NAV = [
   ['/court-edit', html`<span class="nav-the">The </span>Court Edit`],
   ['/workshops', 'Workshops'],
 ];
+const navLinks = () => NAV.filter(([href]) => href !== '/court-edit' || courtEditOn());
 
 export function layout({ title, description = `${TAGLINE} ${STANDING_NOTE}`, path = '/', body, og = {}, ld = null, noindex = false, banner = null, bodyClass = '' }) {
   const fullTitle = title ? `${title} | ${SITE_NAME}` : `${SITE_NAME} Malaysia: ${TAGLINE}`;
@@ -87,7 +95,7 @@ ${banner ? html`<p class="notice notice--preview" role="note">${banner}</p>` : '
   <div class="wrap mh__main">
     ${wordmark()}
     <nav class="mh__nav" aria-label="Sections">
-      ${NAV.map(([href, label]) => html`<a href="${href}"${here(href)}>${label}</a>`)}
+      ${navLinks().map(([href, label]) => html`<a href="${href}"${here(href)}>${label}</a>`)}
     </nav>
   </div>
 </header>
@@ -105,7 +113,7 @@ ${body}
       <p class="ft__h">Read</p>
       <a href="/explained">The Daily Brief</a>
       <a href="/can-they-do-that">Can they do that?</a>
-      <a href="/court-edit">The Court Edit</a>
+      ${courtEditOn() ? html`<a href="/court-edit">The Court Edit</a>` : ''}
       <a href="${config.libraryUrl}">Case library</a>
       <a href="/feed.xml">RSS</a>
     </nav>

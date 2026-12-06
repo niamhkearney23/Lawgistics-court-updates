@@ -7,7 +7,9 @@ Legal and regulatory items are flagged for you to confirm. They are prompts, not
 ## Must have
 
 ### 1. Your content
-The live site already has a library of case summaries at `lawgistics.my/court-updates`, each checked against the judgment and reviewed by a named lawyer. This publication is the public-facing layer on top of it: the Instagram stories in long form.
+The live site already has a library of case summaries at `lawgistics.my/court-updates`. Its pages say each summary was prepared from the full text of the judgment and checked against it. They name no reviewer, and nothing in this system shows whether a lawyer reviewed any of them: the library's index has no such field. This publication is the public-facing layer on top of it: the Instagram stories in long form.
+
+- [ ] **Who checks the library.** Decide whether library summaries are reviewed by a lawyer before they go up. Say so on the library only if it is true for every summary. The Court Edit runs each library entry through the legal gate's library rules before showing it, which looks for criminal, family, children's and similar cases and for register matches. It does not check the summary itself.
 
 - [ ] **Explainers drafted from your library.** Four explainers were drafted from decisions in the library, using only what each library page says. Each was corrected by a sceptical checker and then passed an independent check against that page; the PERKESO explainer failed its first check, was corrected, and passed two further checks. The verdicts are kept in `scripts/library-explainers.json`. They are still drafts written by software. `npm run seed:example` adds them to the workspace as drafts with open checks. A person must read each against the judgment, put a named author on it, and approve it before it is published.
 - [ ] **The cases behind your Instagram posts.** The posts visible on the feed (the car park theft appeal, the AirAsia pilot, MYAirline, the hospital meal award, the cloned car, the contractor refund) are not in the library, so I could not source them. To publish those as explainers, enter each as a draft with its judgment or other source.
@@ -38,6 +40,7 @@ The publication is written for the public and for lawyers. Lawgistics also runs 
 ### 3. Hosting
 - [ ] A Node.js 22.13+ host with a **persistent disk** for `DATA_DIR`. A serverless or static host will not keep data.
 - [ ] The public domain, with HTTPS. Set `SITE_URL`.
+- [ ] `SITE_EDITION` (`MY` for this site). The site schedules and publishes only articles of its own edition.
 - [ ] `SESSION_SECRET` (32+ random characters), `ADMIN_EMAIL`, `ADMIN_PASSWORD` (12+ characters), `ADMIN_NAME`.
 - [ ] `TRUST_PROXY=1` if the host puts a proxy in front of the app, so rate limits see real addresses.
 - [ ] A backup of the data folder, at least daily.
@@ -57,9 +60,25 @@ Without email configured the site still works: signups are saved straight away (
 - [ ] Confirm where the hosting and email providers store data, and that this is covered in the notice.
 
 ### 6. Editorial safeguards
-- [ ] Name the people who may source-check, review and approve. The system records who did each step and notes when one person did both the source check and the review. There is one editor account at present; add accounts before more than one person uses it (see "Later").
-- [ ] A short house policy on: reporting restrictions and anonymisation (for example cases involving children, sexual offences, and family proceedings), ongoing proceedings and contempt risk, and defamation. The system raises checks for these; it cannot judge them.
+- [ ] Name the people who may source-check, review and approve. The system records who did each step and notes when one person did both the source check and the review. Give each person their own account (`/admin/users`, owners only). An owner manages users and settings; an editor does the editorial work. The `ADMIN_EMAIL` account is always an owner.
+- [ ] A short house policy on: reporting restrictions and anonymisation (for example cases involving children, sexual offences, and family proceedings), ongoing proceedings and contempt risk, and defamation. The legal gate raises checks for these (`docs/LEGAL_GATE.md`); it cannot judge them.
 - [ ] Where judgments will be obtained (the judiciary's portal, law reports you subscribe to) so that court updates rest on the decision itself.
+
+### 7. The legal gate and the daily engine
+Do these in this order. The gate is described in `docs/LEGAL_GATE.md` and the engine in `docs/ENGINE.md`. Until step 3 is done, the bulk re-checks of live articles and the engine do nothing; edits and moves of an article are checked from the start.
+
+- [ ] **1. A lawyer account.** Add the lawyer who will review held stories (`/admin/users`), and mark them as a lawyer with a note on what you checked (for example, their practising certificate). Only a lawyer can clear a legal check or release a held judgment. With no lawyer, nothing the gate holds can move on.
+- [ ] **2. Read the dry run.** Run `npm run gate:report` with the same `DATA_DIR` as the server (for example `node --env-file=.env --disable-warning=ExperimentalWarning scripts/gate-report.js`), or open `/admin/engine`. It lists what the gate would raise on every article, which live articles would come down, and which live court updates were never checked against a judgment. It changes nothing. Go through it with the lawyer.
+- [ ] **3. Apply the gate.** An owner presses "Apply the legal gate to existing articles" on `/admin/engine` and ticks to confirm. Live articles with a new block, redact or lawyer finding come down then. Court updates published before this moment are listed as never checked against the judgment, each with a way to paste the judgment and check it.
+- [ ] **4. Record source permissions.** For each source on `/admin/engine/sources`, write to the court or publisher and keep the answer. Record the permission with a note saying who granted it and where it is written down, and tick "AI allowed" only if AI use is allowed in writing. Every source starts as "Not recorded" or "Refused", so until this is done the engine collects nothing and judgments can only be pasted from a source an owner has allowed. The research notes on each source are starting points, not answers.
+- [ ] **5. Join the court media lists.** Join the lists for every court you report on (the contacts are in `docs/ENGINE.md`; confirm each with the court), and decide who enters each suppression or non-publication notice in the restrictions register (`/admin/restrictions`) the day it arrives. Malaysia has no public register of gag orders that the research could find: ask your lawyer how such orders reach publishers.
+- [ ] **6. Switch the engine on.** Set `ENGINE_EDITIONS`, `ENGINE_RUN_AT` and `SITE_EDITION`, then `ENGINE_ENABLED=1`, and restart. Watch the first runs on `/admin/engine`.
+
+Also before relying on the gate:
+- [ ] **A lawyer confirms the legal basis** of each rule. None of the statutes was read from an official site while the gate was built. `docs/LEGAL_GATE.md` lists what to confirm first, for Malaysia and for Australia.
+- [ ] **The open choices** in `docs/LEGAL_GATE.md` ("Decisions for the owner"), each currently set to hold more rather than less.
+- [ ] **Known bodies** (Settings, engine): public bodies and companies the gate should not treat as private people, for example acronyms. Empty by default.
+- [ ] **The Australian daily court note.** It is published by its own scheduled task with no review, and it does not call this gate. Until that task calls `scripts/gate.js` and stops when told to, its notes have not passed this gate.
 
 ## Before any workshop is advertised
 - [ ] A presenter who has agreed in writing.
@@ -83,12 +102,11 @@ This is off by default. There is no referral-fee or fee-sharing feature in the s
 - [ ] Record who verified this and what they verified in Settings. The system requires both before the option can be switched on.
 
 ## Optional
-- [ ] `ANTHROPIC_API_KEY` for AI-assisted social drafts and Bahasa Malaysia translation. Run `npm install` first. Output is saved as an unreviewed draft. This path has not been run against the live service.
+- [ ] `ANTHROPIC_API_KEY` for AI-assisted social drafts, Bahasa Malaysia translation, and the engine's scoring and drafting on sources where AI use is recorded as allowed. Run `npm install` first. Output is saved as an unreviewed draft. This path has not been run against the live service. Check that `DRAFTING_MODEL` names the model you want.
 - [ ] A named Bahasa Malaysia reviewer. Without AI, Bahasa Malaysia drafts keep the article text in English, marked `[TERJEMAH]`, for a person to translate.
 - [ ] A typeface licence review. The site self-hosts Libre Caslon Display, Newsreader and Hanken Grotesk under the SIL Open Font License (licences in `public/fonts/`). If you want a commercial typeface for the wordmark, replace the files and the `@font-face` rules in `public/css/site.css`.
 
 ## Later
-- Individual accounts and roles for several editors.
 - A payment provider integration, once a workshop has sold by link or transfer.
 - Sending editions from the workspace.
 - A Bahasa Malaysia version of the public site.

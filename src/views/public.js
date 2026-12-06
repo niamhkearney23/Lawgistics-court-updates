@@ -1,11 +1,13 @@
 import { html, raw } from '../html.js';
 import { renderText, plainText } from '../markdown.js';
 import { config } from '../config.js';
-import { layout, errorList, wordmark, SITE_NAME, TAGLINE, PROMISE, QUESTION, STANDING_NOTE, NEWSLETTER_NAME } from './layout.js';
-import { TOPICS, TOPIC_BY_SLUG, KINDS, STAGES, SOURCE_TYPES, RECORD_TYPES, PRICE_BANDS, FORMAT_PREFS, AUDIENCES } from '../constants.js';
+import { layout, errorList, wordmark, courtEditOn, SITE_NAME, TAGLINE, PROMISE, QUESTION, STANDING_NOTE, NEWSLETTER_NAME } from './layout.js';
+import { TOPICS, TOPIC_BY_SLUG, KINDS, STAGES, stageNote, SOURCE_TYPES, RECORD_TYPES, PRICE_BANDS, FORMAT_PREFS, AUDIENCES } from '../constants.js';
 import { parseRecord, reliesOnSecondary, helpOpen } from '../workflow.js';
 import { fmtDate, fmtDayMonth, fmtWeekday, fmtTime, rm } from '../format.js';
 import { areaUrl } from '../library.js';
+import { getFlags } from '../repo.js';
+import { hideCaseName } from '../gate/index.js';
 
 export const CONSENT_NEWSLETTER =
   'I agree to receive the Lawgistics Malaysia newsletter by email and to my email address being stored for that purpose. I can unsubscribe at any time.';
@@ -14,6 +16,32 @@ export const CONSENT_INTEREST =
 export const CONSENT_ENQUIRY = 'I agree that my enquiry may be stored and read by the recipient named above, and that they may contact me about it.';
 export const CONSENT_SHARE =
   'I also agree that my name, contact details and message may be passed to a lawyer or law firm so they can contact me. I will be told who before this happens.';
+
+/** The line every article drafted with AI carries, word for word, on the page and in the RSS item. */
+export const AI_LABEL =
+  "AI-assisted summary. A first draft was written with AI from the court's published judgment. A person read it against the judgment, and a named editor approved it before publication.";
+
+/** True for an article whose first draft was written with AI. */
+export const isAiAssisted = (a) => Number(a?.ai_assisted) === 1;
+
+/**
+ * The case name the public may see (A23, DECISIONS 6). It is '' when the article stores none, and also when the
+ * article has a flag, resolved or not, for a private person, a pseudonym, a child, a family matter, a sexual
+ * offence or a protected person. When the flags cannot be read, the name is left out (fail closed).
+ */
+export function publicCaseName(a, flags) {
+  if (!a || !a.case_name) return '';
+  let list = flags;
+  if (list === undefined) {
+    try {
+      list = a.id === undefined || a.id === null ? null : getFlags(a.id);
+    } catch {
+      list = null;
+    }
+  }
+  if (!Array.isArray(list) || hideCaseName(list)) return '';
+  return a.case_name;
+}
 
 export const articleUrl = (a) => `/${KINDS[a.kind].path}/${a.slug}`;
 const topicName = (slug) => TOPIC_BY_SLUG[slug]?.name || '';
@@ -462,12 +490,14 @@ export function forLawyersPage({ edit = [], stats = {}, values = {}, problems = 
       title: 'The decisions, and how they are explained to the public',
       intro: 'Lawgistics is written for the public and for lawyers. The explainers set out decisions for the people they affect. The case library and The Court Edit give you the decisions themselves.',
     })}
-      ${row({
-        label: 'The Court Edit', heading: 'The latest decisions, at a glance', id: 'fl-edit',
-        body: edit.length
-          ? html`${ledgerRows(edit, { compact: true })}<p class="row__more">${readMore('/court-edit', 'The full Court Edit')}</p>`
-          : html`<p class="empty">The Court Edit is not available right now. <a href="${config.libraryUrl}">Search the case library directly</a>.</p>`,
-      })}
+      ${courtEditOn()
+        ? row({
+            label: 'The Court Edit', heading: 'The latest decisions, at a glance', id: 'fl-edit',
+            body: edit.length
+              ? html`${ledgerRows(edit, { compact: true })}<p class="row__more">${readMore('/court-edit', 'The full Court Edit')}</p>`
+              : html`<p class="empty">The Court Edit is not available right now. <a href="${config.libraryUrl}">Search the case library directly</a>.</p>`,
+          })
+        : ''}
       ${row({
         label: 'The case library', heading: 'Search the decisions', id: 'fl-library',
         body: html`<p class="row__lede">High Court and Court of Appeal civil decisions, searchable by area of law, legislation and judge. Each summary is checked against the full judgment.${stats.count ? ` ${stats.count} decisions so far.` : ''}</p>
@@ -547,11 +577,15 @@ function relatedRow(a, i) {
       </li>`;
 }
 
-export function articlePage({ article: a, sources, revisions, related, preview = null }) {
+export function articlePage({ article: a, sources, revisions, related, preview = null, flags }) {
   const path = articleUrl(a);
   const ctdt = isCtdt(a);
   const labels = SECTION_LABELS[a.kind];
   const stage = STAGES[a.procedural_stage];
+  // The stage note names the highest court of the article's own edition (A34).
+  const note = stage ? stageNote(a.procedural_stage, a.edition || config.siteEdition) : '';
+  const caseName = ctdt ? '' : publicCaseName(a, flags);
+  const ai = isAiAssisted(a);
   const secondary = reliesOnSecondary(a, sources);
   const record = ctdt ? [] : parseRecord(a.record).items;
   const updated = a.published_at && a.updated_at && a.updated_at.slice(0, 10) > a.published_at.slice(0, 10) && revisions.length;
@@ -610,15 +644,17 @@ export function articlePage({ article: a, sources, revisions, related, preview =
     ? html`<div class="casefile casefile--ctdt">
         <p class="casefile__h">About this answer</p>
         <p>This explainer describes the law in general terms using a made-up situation. It is not a report of a real case, and it is not legal advice.</p>
+        ${ai ? html`<p class="casefile__ai">${AI_LABEL}</p>` : ''}
       </div>`
     : html`<div class="casefile">
         <p class="casefile__h">Case file</p>
         <dl>
           ${a.court ? html`<div><dt>Court</dt><dd>${a.court}${a.court_place ? html`<span class="casefile__place">, ${a.court_place}</span>` : ''}</dd></div>` : ''}
-          ${a.case_name ? html`<div><dt>Case</dt><dd><i>${a.case_name}</i></dd></div>` : ''}
+          ${caseName ? html`<div><dt>Case</dt><dd><i>${caseName}</i></dd></div>` : ''}
           ${a.case_ref ? html`<div><dt>Reference</dt><dd>${a.case_ref}</dd></div>` : ''}
           ${a.decision_date ? html`<div><dt>Decided</dt><dd><time datetime="${a.decision_date}">${fmtDate(a.decision_date)}</time></dd></div>` : ''}
-          ${stage ? html`<div><dt>Stage</dt><dd><strong class="${stage.open ? 'stage stage--open' : 'stage'}">${stage.label}</strong><span class="casefile__note">${stage.note}</span></dd></div>` : ''}
+          ${stage ? html`<div><dt>Stage</dt><dd><strong class="${stage.open ? 'stage stage--open' : 'stage'}">${stage.label}</strong><span class="casefile__note">${note}</span></dd></div>` : ''}
+          ${ai ? html`<div class="casefile__ai"><dt>How it was written</dt><dd>${AI_LABEL}</dd></div>` : ''}
         </dl>
         ${librarySource ? html`<p class="casefile__more"><a href="${librarySource.url}">Full case summary for lawyers<span class="vh"> (in the case library)</span><span aria-hidden="true"> ↗</span></a><span class="casefile__note">Judges, legislation and reasoning, in the case library.</span></p>` : ''}
       </div>`;
@@ -631,7 +667,7 @@ export function articlePage({ article: a, sources, revisions, related, preview =
         <nav class="toc" aria-label="On this page"><p class="toc__h">On this page</p>${sections.map(([id, label]) => html`<a href="#${id}">${label}</a>`)}</nav>
       </aside>
       <div class="story__main">
-        ${!ctdt && stage?.open ? html`<p class="alert alert--stage"><strong>${stage.label}.</strong> ${stage.note}</p>` : ''}
+        ${!ctdt && stage?.open ? html`<p class="alert alert--stage"><strong>${stage.label}.</strong> ${note}</p>` : ''}
         ${sections.map(([id, label, content], i) => html`<section class="sec" aria-labelledby="${id}">
           <h2 class="sec__h" id="${id}">${label}</h2>
           ${content}
@@ -951,6 +987,7 @@ export function aboutPage({ settings }) {
         <li><strong>Allegations are not findings.</strong> Each court update separates what was alleged or argued from what the court found and ordered, and says whether an appeal is possible or pending.</li>
         <li><strong>One case is one case.</strong> A decision turns on its facts. Every article says what the decision does not tell you.</li>
         <li><strong>Care with people.</strong> We check for reporting restrictions, and we do not name children or people the law protects.</li>
+        <li><strong>AI-assisted summaries are labelled.</strong> When a first draft was written with AI from the court's published judgment, the article says so.</li>
         <li><strong>A named person approves every article</strong> after its sources have been checked and it has been reviewed.</li>
       </ul>
       <h2>What we are not</h2>
@@ -1026,6 +1063,21 @@ export function notFoundPage() {
       <h1 class="msg__title">We could not find that page.</h1>
       <p class="msg__p">It may have moved, or the address may be mistyped.</p>
       <p class="msg__act"><a class="btn btn--ink" href="/">Front page</a><a class="btn btn--line" href="${config.libraryUrl}">Search the case library</a></p>
+    </div></section>`,
+  });
+}
+
+/** The page for an address retired when a lawyer gave a taken-down article a new one (DECISIONS 9). Served with 410. */
+export function removedPage() {
+  return layout({
+    path: '/410',
+    title: 'Page removed',
+    noindex: true,
+    body: html`<section class="msg"><div class="wrap msg__inner">
+      <p class="msg__big" aria-hidden="true">410</p>
+      <h1 class="msg__title">This page has been removed.</h1>
+      <p class="msg__p">It is no longer available on this site.</p>
+      <p class="msg__act"><a class="btn btn--ink" href="/">Front page</a></p>
     </div></section>`,
   });
 }

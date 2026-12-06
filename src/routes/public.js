@@ -3,7 +3,7 @@ import { config, mailConfigured } from '../config.js';
 import { TOPIC_BY_SLUG, KINDS } from '../constants.js';
 import * as repo from '../repo.js';
 import * as view from '../views/public.js';
-import { SITE_NAME, TAGLINE } from '../views/layout.js';
+import { SITE_NAME, TAGLINE, courtEditOn } from '../views/layout.js';
 import { HttpError, rateLimit, sameOrigin } from '../http.js';
 import { recordConversion } from '../analytics.js';
 import { sendMail, confirmationEmail } from '../mailer.js';
@@ -14,6 +14,12 @@ import { html } from '../html.js';
 
 const PER_PAGE = 12;
 const page = (body, extra = {}) => ({ status: 200, body, ...extra });
+/** The Court Edit entries, only on a site of the case library's edition (nothing of another edition is shown). */
+const edit = (n) => (courtEditOn() ? courtEdit(n) : []);
+/** A retired address: 410, kept out of search, with a short page that says nothing about what was there. */
+const gone = () => ({ status: 410, headers: { 'X-Robots-Tag': 'noindex' }, body: view.removedPage() });
+/** The RSS description: the standfirst, then the AI-assisted line for an article drafted with AI. */
+const feedDescription = (a) => [plainText(a.dek), view.isAiAssisted(a) ? view.AI_LABEL : ''].filter(Boolean).join(' ');
 const safePath = (v) => (typeof v === 'string' && /^\/[A-Za-z0-9\-/_]*$/.test(v) && v.length <= 200 ? v : '/');
 
 async function guardedForm(ctx, bucket, max = 8) {
@@ -73,7 +79,7 @@ export function registerPublic(router) {
         lead,
         brief: updates.filter((a) => a !== lead).slice(0, 4),
         explainers: explainers.filter((a) => a !== lead).slice(0, 4),
-        edit: courtEdit(6),
+        edit: edit(6),
         editStats: libraryStats(),
         topics: topics(),
         topicCounts: repo.topicCounts(),
@@ -83,9 +89,9 @@ export function registerPublic(router) {
     );
   });
 
-  router.get('/court-edit', () => page(view.courtEditPage({ edit: courtEdit(40), stats: libraryStats() }), { track: true }));
+  router.get('/court-edit', () => (courtEditOn() ? page(view.courtEditPage({ edit: edit(40), stats: libraryStats() }), { track: true }) : null));
 
-  router.get('/for-lawyers', () => page(view.forLawyersPage({ edit: courtEdit(3), stats: libraryStats(), values: {}, settings: repo.allSettings() }), { track: true }));
+  router.get('/for-lawyers', () => page(view.forLawyersPage({ edit: edit(3), stats: libraryStats(), values: {}, settings: repo.allSettings() }), { track: true }));
 
   const listing = (kind, path, title, intro, eyebrow) => (ctx) => {
     const n = Math.max(1, Number(ctx.query.get('page')) || 1);
@@ -114,6 +120,8 @@ export function registerPublic(router) {
   });
 
   const article = (kind) => (ctx) => {
+    // An address retired by a lawyer answers 410 for good, whatever else is stored (DECISIONS 9).
+    if (repo.slugGone(ctx.params.slug)) return gone();
     const a = repo.publicArticleBySlug(kind, ctx.params.slug);
     if (!a) return null;
     const sameTopic = a.topic ? repo.publicArticles({ topic: a.topic, limit: 3, exceptId: a.id }) : [];
@@ -146,7 +154,7 @@ export function registerPublic(router) {
     // A problem with the form on the For lawyers page is shown on that page, not on the general newsletter page.
     const again = (list, status = 422) => ({
       status,
-      body: src === '/for-lawyers' ? view.forLawyersPage({ edit: courtEdit(3), stats: libraryStats(), values, problems: list, settings: repo.allSettings() }) : view.newsletterPage({ topics: topics(), values, problems: list }),
+      body: src === '/for-lawyers' ? view.forLawyersPage({ edit: edit(3), stats: libraryStats(), values, problems: list, settings: repo.allSettings() }) : view.newsletterPage({ topics: topics(), values, problems: list }),
     });
     if (problems.length) return again(problems);
     const res = await subscribe({ email: form.email, topics: form.topics, audience: form.audience, src });
@@ -325,7 +333,7 @@ export function registerPublic(router) {
 
   router.get('/sitemap.xml', () => {
     const urls = [
-      ['/', ''], ['/explained', ''], ['/court-edit', ''], ['/for-lawyers', ''], ['/can-they-do-that', ''], ['/newsletter', ''], ['/workshops', ''], ['/legal-help', ''], ['/about', ''], ['/corrections', ''], ['/privacy', ''],
+      ['/', ''], ['/explained', ''], ...(courtEditOn() ? [['/court-edit', '']] : []), ['/for-lawyers', ''], ['/can-they-do-that', ''], ['/newsletter', ''], ['/workshops', ''], ['/legal-help', ''], ['/about', ''], ['/corrections', ''], ['/privacy', ''],
       ...topics().map((t) => [`/topics/${t}`, '']),
       ...repo.publicWorkshops().map((w) => [`/workshops/${w.slug}`, '']),
       ...repo.publicArticles({ limit: 5000 }).map((a) => [view.articleUrl(a), a.updated_at]),
@@ -344,7 +352,7 @@ export function registerPublic(router) {
 ${items
   .map(
     (a) => `<item><title>${esc(a.title)}</title><link>${esc(config.siteUrl + view.articleUrl(a))}</link><guid isPermaLink="true">${esc(config.siteUrl + view.articleUrl(a))}</guid>
-<pubDate>${new Date(a.published_at).toUTCString()}</pubDate><category>${esc(KINDS[a.kind].label)}</category><description>${esc(plainText(a.dek))}</description></item>`,
+<pubDate>${new Date(a.published_at).toUTCString()}</pubDate><category>${esc(KINDS[a.kind].label)}</category><description>${esc(feedDescription(a))}</description></item>`,
   )
   .join('\n')}
 </channel></rss>\n`;

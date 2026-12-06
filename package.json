@@ -11,7 +11,9 @@
     "demo": "DEMO_MODE=1 node --disable-warning=ExperimentalWarning scripts/seed.js --demo && DEMO_MODE=1 node --disable-warning=ExperimentalWarning server.js",
     "seed:example": "node --disable-warning=ExperimentalWarning scripts/seed.js --example",
     "seed:demo": "node --disable-warning=ExperimentalWarning scripts/seed.js --demo",
-    "test": "node --disable-warning=ExperimentalWarning --test \"test/*.test.js\""
+    "test": "node --disable-warning=ExperimentalWarning --test \"test/*.test.js\"",
+    "engine": "node --disable-warning=ExperimentalWarning scripts/engine.js",
+    "gate:report": "node --disable-warning=ExperimentalWarning scripts/gate-report.js"
   },
   "optionalDependencies": {
     "@anthropic-ai/sdk": "^1.14.0"

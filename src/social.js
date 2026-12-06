@@ -1,5 +1,9 @@
 import { fitSentences, plainText, sentences } from './markdown.js';
-import { TOPIC_BY_SLUG, KINDS, STAGES, lookup } from './constants.js';
+import { TOPIC_BY_SLUG, KINDS, STAGES, SEVERITIES, SOCIAL_FORMATS, LANGS, isLawyerSeverity, lookup } from './constants.js';
+import { q, tx, now } from './db.js';
+import { getArticle, getFlags, getSocialDraft, getSocialDrafts, upsertSocialDraft, listActiveRestrictions, getSetting } from './repo.js';
+import { runGate, extractPartyTerms } from './gate/index.js';
+import { asList, clip, hashKey } from './gate/normalise.js';
 
 /**
  * Template-based social drafts.
@@ -195,6 +199,254 @@ export function draftWarnings(format, content) {
   }
   if (format === 'newsletter' && text.split(/\s+/).length > 130) w.push('Longer than 130 words. The newsletter paragraph should be a quick read that earns the click.');
   return w;
+}
+
+/* ---------- the legal gate on social drafts (A29) ---------- */
+
+/*
+ * Social and newsletter drafts are gated when they are generated, edited and marked reviewed. Only the social
+ * rules run: NAME_IN_DRAFT, HONORIFIC_NAME, PII_DRAFT, REGISTER, SUPPRESSION and GUILT_WORDS. The findings are
+ * stored on the draft row (social_drafts.gate: a JSON list, '' when never gated; gate_at). A draft with a finding
+ * at block, lawyer or redact level cannot be marked reviewed. Nothing here is resolved by hand: the text is
+ * changed until the gate passes it. Use these functions, not repo.upsertSocialDraft or repo.editSocialDraft,
+ * which do not gate.
+ */
+
+/** A finding that holds a draft: block, lawyer or redact, or a severity the app does not know (fail closed). */
+export const holdsSocialDraft = (f) => !f || !SEVERITIES[f.severity] || isLawyerSeverity(f.severity);
+
+function clock(at) {
+  if (at instanceof Date && !Number.isNaN(at.getTime())) return at;
+  if (at !== undefined && at !== null && at !== '') {
+    const d = new Date(at);
+    if (!Number.isNaN(d.getTime())) return d;
+  }
+  return new Date();
+}
+
+const actorName = (actor) => String((actor && typeof actor === 'object' ? actor.name : actor) ?? '').trim();
+const draftKey = (lang, format) => `${lang}:${format}`;
+const draftLabel = (format) => SOCIAL_FORMATS[format] || String(format);
+
+/** Party names in a case name typed on the article, read as the gate reads them. */
+const extraTerms = (caseName) => extractPartyTerms(caseName, '', { known_bodies: getSetting('known_bodies', '') });
+
+function linkedCandidate(a) {
+  if (a.candidate_id === null || a.candidate_id === undefined || a.candidate_id === '') return null;
+  return q.get('SELECT * FROM candidates WHERE id = ?', a.candidate_id) || null;
+}
+
+/** The case facts the social gate reads: from the linked candidate when there is one (A23), else the article. */
+function socialMeta(a, candidate) {
+  if (candidate) {
+    return {
+      citation: candidate.citation, case_name: candidate.case_name, court: candidate.court, court_code: candidate.court_code,
+      decision_date: candidate.decision_date, file_numbers: asList(candidate.file_numbers),
+      // The public case name, if someone typed one in, is read as well: its party names count too (fail closed).
+      party_terms: [...asList(candidate.party_terms), ...asList(a.party_terms), ...(a.case_name && a.case_name !== candidate.case_name ? extraTerms(a.case_name) : [])],
+      parties: candidate.parties_text, restriction_notice: candidate.restriction_notice, url: candidate.url,
+    };
+  }
+  return { citation: a.case_ref, case_name: a.case_name, court: a.court, court_code: a.court_code, decision_date: a.decision_date, party_terms: asList(a.party_terms) };
+}
+
+function gateError(err) {
+  const why = clip(err && err.message ? err.message : String(err), 160);
+  return {
+    rule_id: 'GATE_ERROR', flag_type: 'other', severity: 'block', message: `The legal gate could not run on this draft: ${why}`,
+    evidence: '', cond_key: hashKey('GATE_ERROR', 'block', 'social'), field: '',
+  };
+}
+
+/** What is stored for each finding. */
+const slim = (f) => ({
+  rule_id: String(f.rule_id ?? ''), flag_type: String(f.flag_type ?? 'other'), severity: SEVERITIES[f.severity] ? f.severity : 'block',
+  message: String(f.message ?? ''), evidence: clip(f.evidence ?? '', 200), cond_key: String(f.cond_key ?? ''), field: String(f.field ?? ''),
+});
+
+/**
+ * Gate some drafts of one article in one run. drafts: [{ lang, format, content }]. Returns a Map from
+ * "lang:format" to that draft's findings. A finding not tied to one draft (a register entry that matches the
+ * case name, or an error) is given to every draft in the run.
+ */
+function gateDrafts(a, drafts, at) {
+  const out = new Map(drafts.map((d) => [draftKey(d.lang, d.format), []]));
+  const fields = drafts
+    .filter((d) => String(d.content ?? '').trim())
+    .map((d) => ({ key: draftKey(d.lang, d.format), label: draftLabel(d.format), text: String(d.content) }));
+  if (!fields.length) return out;
+  let findings;
+  try {
+    const candidate = linkedCandidate(a);
+    findings = runGate({
+      edition: a.edition,
+      stage: 'social',
+      meta: socialMeta(a, candidate),
+      text: candidate ? String(candidate.text ?? '') : '',
+      candidate,
+      article: a,
+      surface: fields,
+      restrictions: listActiveRestrictions(a.edition, at),
+      findingsSoFar: getFlags(a.id).map((f) => ({ rule_id: f.rule_id, flag_type: f.flag_type, severity: f.severity })),
+      known_bodies: getSetting('known_bodies', ''),
+      now: at,
+    }).findings;
+  } catch (err) {
+    findings = [gateError(err)];
+  }
+  for (const f of findings) {
+    const stored = slim(f);
+    if (stored.field && out.has(stored.field)) out.get(stored.field).push(stored);
+    else for (const list of out.values()) list.push(stored);
+  }
+  return out;
+}
+
+/**
+ * The stored findings of a draft row: a list, or null when it has never been gated. A gate column that cannot
+ * be read counts as a block (fail closed).
+ */
+export function socialDraftFindings(draft) {
+  const raw = String(draft?.gate ?? '');
+  if (!raw) return null;
+  try {
+    const list = JSON.parse(raw);
+    if (Array.isArray(list)) return list;
+  } catch {
+    /* fall through */
+  }
+  return [gateError(new Error('the stored findings could not be read'))];
+}
+
+/** True when the draft may not be used: never gated, or a finding at block, lawyer or redact level. */
+export function socialDraftHeld(draft) {
+  const list = socialDraftFindings(draft);
+  return list === null || list.some(holdsSocialDraft);
+}
+
+/** A reviewed draft the gate has passed. The newsletter composer should use only these. */
+export const usableSocialDraft = (draft) => Boolean(draft) && draft.review_status === 'reviewed' && !socialDraftHeld(draft);
+
+/** Set every social draft of an article back to unreviewed. Returns how many changed. */
+export function unreviewSocialDrafts(articleId) {
+  const res = q.run(`UPDATE social_drafts SET review_status = 'unreviewed', reviewed_by = NULL, reviewed_at = NULL WHERE article_id = ? AND review_status != 'unreviewed'`, articleId);
+  return Number(res.changes) || 0;
+}
+
+/**
+ * Save freshly generated drafts (template or AI) for one language, unreviewed, and gate them.
+ * drafts: { carousel, reel, caption, newsletter } (any subset). Returns
+ * { ok, findings: { format: [...] }, held: [formats with a finding that holds them] } or { ok: false, problems }.
+ */
+export function saveSocialDrafts(articleId, lang, drafts, { origin = 'template', translated = true } = {}, { now: at } = {}) {
+  if (!LANGS[lang]) return { ok: false, problems: ['Choose a language.'] };
+  const when = clock(at);
+  return tx(() => {
+    const a = getArticle(articleId);
+    if (!a) return { ok: false, problems: ['Article not found.'] };
+    const formats = Object.keys(SOCIAL_FORMATS).filter((f) => drafts && drafts[f] !== undefined && drafts[f] !== null);
+    if (!formats.length) return { ok: false, problems: ['There were no drafts to save.'] };
+    const list = formats.map((format) => ({ lang, format, content: String(drafts[format]) }));
+    for (const d of list) upsertSocialDraft(articleId, lang, d.format, d.content, { origin, translated });
+    const found = gateDrafts(a, list, when);
+    const findings = {};
+    for (const d of list) {
+      const row = getSocialDraft(articleId, lang, d.format);
+      findings[d.format] = found.get(draftKey(lang, d.format)) || [];
+      q.run('UPDATE social_drafts SET gate = ?, gate_at = ? WHERE id = ?', JSON.stringify(findings[d.format]), when.toISOString(), row.id);
+    }
+    return { ok: true, findings, held: formats.filter((f) => findings[f].some(holdsSocialDraft)) };
+  });
+}
+
+const REVIEWABLE = ['reviewed', 'scheduled', 'published'];
+
+/**
+ * A person edits a draft, and may mark it reviewed. The text is gated every time.
+ *  - Any change to the text clears the review mark, as before.
+ *  - A draft with a finding at block, lawyer or redact level is saved unreviewed and cannot be marked reviewed.
+ *  - It also cannot be marked reviewed while the article is not reviewed, scheduled or published, or while the
+ *    article has an open check that needs a lawyer.
+ * Returns { ok, findings, status }, or { ok: false, problems } (saved: true when the text was saved anyway).
+ */
+export function editSocialDraft(articleId, lang, format, content, { markReviewed = false, markTranslated = false } = {}, actor, { now: at } = {}) {
+  const when = clock(at);
+  return tx(() => {
+    const d = getSocialDraft(articleId, lang, format);
+    if (!d) return { ok: false, problems: ['Draft not found. Generate drafts first.'] };
+    const a = getArticle(articleId);
+    if (!a) return { ok: false, problems: ['Article not found.'] };
+    const text = String(content ?? '').replace(/\r\n/g, '\n').trim();
+    const changed = text !== d.content;
+    const translated = d.translated || markTranslated ? 1 : 0;
+    if (markReviewed && !translated) return { ok: false, problems: ['This draft still contains untranslated text. Translate it, tick "translation complete", then mark it reviewed.'] };
+    if (markReviewed && !text) return { ok: false, problems: ['An empty draft cannot be marked reviewed.'] };
+
+    const findings = gateDrafts(a, [{ lang, format, content: text }], when).get(draftKey(lang, format)) || [];
+    const held = findings.filter(holdsSocialDraft);
+    const problems = [];
+    if (markReviewed) {
+      if (held.length) {
+        problems.push('This draft cannot be marked reviewed until the legal gate passes it. Change the text and save it again.');
+        problems.push(...new Set(held.map((f) => f.message)));
+      }
+      if (!REVIEWABLE.includes(a.status)) problems.push('A social draft can be marked reviewed only while its article is reviewed, scheduled or published.');
+      if (getFlags(articleId).some((f) => !f.resolved && holdsSocialDraft(f))) problems.push('This draft cannot be marked reviewed while the article has an open check that only a lawyer can resolve.');
+    }
+    const refuse = problems.length > 0;
+    let status;
+    if (held.length) status = 'unreviewed';
+    else if (markReviewed && !refuse) status = 'reviewed';
+    else status = changed ? 'unreviewed' : d.review_status;
+    const keepOld = status === 'reviewed' && !markReviewed;
+    q.run(
+      `UPDATE social_drafts SET content = ?, translated = ?, origin = ?, review_status = ?, reviewed_by = ?, reviewed_at = ?, updated_at = ?, gate = ?, gate_at = ? WHERE id = ?`,
+      text, translated, changed ? 'edited' : d.origin, status,
+      status === 'reviewed' ? (keepOld ? d.reviewed_by : actorName(actor)) : null,
+      status === 'reviewed' ? (keepOld ? d.reviewed_at : when.toISOString()) : null,
+      now(), JSON.stringify(findings), when.toISOString(), d.id,
+    );
+    if (refuse) return { ok: false, saved: true, findings, status, problems };
+    return { ok: true, findings, status };
+  });
+}
+
+/**
+ * Gate the social drafts again: one article's (articleId), one edition's, or all of them. A reviewed draft that
+ * now has a finding at block, lawyer or redact level goes back to unreviewed. Each article runs in its own
+ * transaction. Returns { checked, held: [draft ids], unreviewed: [draft ids], errors: [{ article_id, message }] }.
+ */
+export function regateSocialDrafts({ articleId, edition, now: at } = {}) {
+  const when = clock(at);
+  let ids;
+  if (articleId !== undefined && articleId !== null && articleId !== '') ids = [Number(articleId)];
+  else if (edition && edition !== '*') ids = q.all('SELECT DISTINCT d.article_id AS id FROM social_drafts d JOIN articles a ON a.id = d.article_id WHERE a.edition = ? ORDER BY d.article_id', String(edition)).map((r) => r.id);
+  else ids = q.all('SELECT DISTINCT article_id AS id FROM social_drafts ORDER BY article_id').map((r) => r.id);
+  const out = { checked: 0, held: [], unreviewed: [], errors: [] };
+  for (const id of ids) {
+    try {
+      tx(() => {
+        const a = getArticle(id);
+        if (!a) return;
+        const drafts = getSocialDrafts(id);
+        const found = gateDrafts(a, drafts.map((d) => ({ lang: d.lang, format: d.format, content: d.content })), when);
+        for (const d of drafts) {
+          const list = found.get(draftKey(d.lang, d.format)) || [];
+          const held = list.some(holdsSocialDraft);
+          q.run('UPDATE social_drafts SET gate = ?, gate_at = ? WHERE id = ?', JSON.stringify(list), when.toISOString(), d.id);
+          if (held && d.review_status !== 'unreviewed') {
+            q.run(`UPDATE social_drafts SET review_status = 'unreviewed', reviewed_by = NULL, reviewed_at = NULL WHERE id = ?`, d.id);
+            out.unreviewed.push(d.id);
+          }
+          if (held) out.held.push(d.id);
+          out.checked++;
+        }
+      });
+    } catch (err) {
+      out.errors.push({ article_id: id, message: String(err && err.message ? err.message : err) });
+    }
+  }
+  return out;
 }
 
 export { KINDS };

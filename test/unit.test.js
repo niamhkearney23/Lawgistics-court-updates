@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
 process.env.NODE_ENV = 'test';
-const { checkTransition, parseRecord, requiredAutoFlags, checkWorkshopConfirm, reliesOnSecondary } = await import('../src/workflow.js');
+const { checkTransition, parseRecord, requiredAutoFlags, checkWorkshopConfirm, reliesOnSecondary, isWorkflowRule, editionProblem, WORKFLOW_RULES } = await import('../src/workflow.js');
 const { visitState, classifySource } = await import('../src/analytics.js');
 const { renderText, fitSentences, plainText } = await import('../src/markdown.js');
 const { generateTemplateDrafts, draftWarnings, parseSlides, UNTRANSLATED_MARK, slideKind } = await import('../src/social.js');
@@ -96,6 +96,37 @@ test('automatic flags: open proceedings, uncertain status, secondary-only sourci
   assert.equal(reliesOnSecondary(article(), [src({ source_type: 'secondary_news' })]), true);
   assert.equal(reliesOnSecondary(article(), [src({ checked: 0 })]), true, 'an unread judgment does not count');
   assert.equal(reliesOnSecondary(article(), [src()]), false);
+});
+
+test('automatic workflow flags carry a rule id and a key that follows the condition (A3)', () => {
+  const [open] = requiredAutoFlags(article({ procedural_stage: 'appeal_pending' }), [src()]);
+  assert.equal(open.rule_id, WORKFLOW_RULES.ongoing_proceedings);
+  assert.equal(open.severity, 'warn');
+  assert.equal(open.sticky, false);
+  assert.match(open.cond_key, /^[0-9a-f]{16}$/);
+  assert.ok(isWorkflowRule(open.rule_id));
+  assert.equal(isWorkflowRule('FAMILY'), false);
+  // The same condition gives the same key; a different open stage asks again.
+  assert.equal(requiredAutoFlags(article({ procedural_stage: 'appeal_pending' }), [src()])[0].cond_key, open.cond_key);
+  assert.notEqual(requiredAutoFlags(article({ procedural_stage: 'ongoing', decision_date: '' }), [src()])[0].cond_key, open.cond_key);
+  // An empty stage and 'unknown' are the same condition.
+  assert.equal(requiredAutoFlags(article({ procedural_stage: '' }), [src()])[0].cond_key, requiredAutoFlags(article({ procedural_stage: 'unknown' }), [src()])[0].cond_key);
+});
+
+test('only this site\'s edition can be scheduled or published (A16, A39)', () => {
+  const a = article({ status: 'reviewed', edition: 'AU' });
+  const res = checkTransition(a, [src()], [], 'published', { approve: true, siteEdition: 'MY' });
+  assert.equal(res.ok, false);
+  assert.ok(res.problems.some((p) => /AU edition/.test(p) && /MY stories only/.test(p)));
+  assert.equal(checkTransition(a, [src()], [], 'published', { approve: true, siteEdition: 'AU' }).ok, true);
+  const now = new Date('2026-06-01T00:00:00Z');
+  assert.equal(checkTransition(a, [src()], [], 'scheduled', { approve: true, scheduledFor: '2026-06-02T00:00:00Z', now, siteEdition: 'MY' }).ok, false);
+  // Drafting and review are allowed for another edition.
+  assert.equal(checkTransition(article({ status: 'source_checked', edition: 'AU' }), [src()], [], 'reviewed', { note: 'ok', siteEdition: 'MY' }).ok, true);
+  // A site edition that is not MY or AU publishes nothing, and neither does an article with no edition.
+  assert.match(editionProblem({ edition: 'MY' }, 'my'), /not MY or AU/);
+  assert.match(editionProblem({ edition: '' }, 'MY'), /unknown edition/);
+  assert.equal(editionProblem({ edition: 'MY' }, 'MY'), '');
 });
 
 test('a workshop cannot be confirmed until every commercial detail is real', () => {

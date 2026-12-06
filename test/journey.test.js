@@ -21,17 +21,24 @@ const { openDb, q } = await import('../src/db.js');
 const { bootstrapAdmin } = await import('../src/auth.js');
 const { createApp } = await import('../src/app.js');
 const repo = await import('../src/repo.js');
+const users = await import('../src/users.js');
+const { isWorkflowRule } = await import('../src/workflow.js');
 const { refreshLibrary } = await import('../src/library.js');
 
 let server;
 let base;
 let cookie = '';
 let csrf = '';
+let lawyer;
 const UA = 'Mozilla/5.0 (test browser)';
 
 before(async () => {
   openDb(path.join(dir, 'test.db'));
   bootstrapAdmin();
+  // The legal gate holds hand-written court updates for a lawyer (NO_JUDGMENT_GATE), and only a lawyer can
+  // resolve those checks (A13). The bootstrap account is the owner; it is also recorded as a lawyer here.
+  const owner = users.getUser(q.get('SELECT id FROM users WHERE email = ?', 'editor@site.test').id);
+  lawyer = users.setLawyer(owner.id, true, 'Test lawyer account for the journey tests.', owner).user;
   await refreshLibrary();
   server = createApp();
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
@@ -102,7 +109,8 @@ test('draft to published, one checked step at a time', async () => {
 
   const save = await adminPost(`/admin/articles/${id}`, {
     kind: 'court_update', topic: 'work', title: 'Court orders employer to pay <unpaid> wages', dek: 'A test summary of the decision.',
-    author: 'Test Reporter', court: 'Industrial Court', jurisdiction: 'Malaysia', case_name: 'A v B Sdn Bhd', case_ref: 'Award 1 of 2026',
+    // Two organisations (A13): initials such as 'A v B' read as a pseudonymous person, which the gate holds for a lawyer.
+    author: 'Test Reporter', court: 'Industrial Court', jurisdiction: 'Malaysia', case_name: 'Alpha Workers Union v Beta Sdn Bhd', case_ref: 'Award 1 of 2026',
     decision_date: '2026-02-03', procedural_stage: 'appeal_pending',
     what_happened: 'An employee said wages were unpaid.', decision: 'The court ordered payment. The employer has appealed.',
     record: 'Allegation: The employee said three months of wages were unpaid.\nOrder: The employer was ordered to pay.\nAppeal: The employer has applied for judicial review.',
@@ -129,13 +137,18 @@ test('draft to published, one checked step at a time', async () => {
   assert.equal(repo.getArticle(id).status, 'source_checked');
 
   const flags = repo.getFlags(id);
-  assert.deepEqual(flags.map((f) => f.flag_type).sort(), ['ongoing_proceedings', 'secondary_only']);
+  // The workflow's own checks (A13: asserted on the legacy flag types only)...
+  assert.deepEqual(flags.filter((f) => isWorkflowRule(f.rule_id)).map((f) => f.flag_type).sort(), ['ongoing_proceedings', 'secondary_only']);
+  // ...and the legal gate's: a hand-written court update has not been checked against the judgment.
+  assert.deepEqual(flags.filter((f) => !isWorkflowRule(f.rule_id)).map((f) => [f.rule_id, f.severity]), [['NO_JUDGMENT_GATE', 'lawyer']]);
 
   // Review is blocked until the automatic checks are resolved and a note is given.
   res = await adminPost(`/admin/articles/${id}/transition`, { to: 'reviewed', note: 'Looks fine.' });
   assert.equal(res.status, 422);
   assert.match(res.text, /Unresolved check/);
+  // The signed-in account is a lawyer, so it may resolve the lawyer-level check too.
   for (const f of flags) await adminPost(`/admin/articles/${id}/flags/${f.id}/resolve`, { note: 'Checked and acceptable.' });
+  assert.ok(repo.getFlags(id).every((f) => f.resolved), 'every check is resolved');
   res = await adminPost(`/admin/articles/${id}/transition`, { to: 'reviewed', note: '' });
   assert.equal(res.status, 422);
   res = await adminPost(`/admin/articles/${id}/transition`, { to: 'reviewed', note: 'Read against the report; wording on the appeal checked.' });
@@ -243,8 +256,8 @@ test('scheduled articles publish at their time, carrying the earlier human appro
   repo.transitionArticle(a.id, 'reviewed', { note: 'ok' }, 'T');
   const when = new Date(Date.now() + 60000).toISOString();
   assert.equal(repo.transitionArticle(a.id, 'scheduled', { approve: true, scheduledFor: when }, 'Approver').ok, true);
-  assert.equal(repo.publishDue(new Date()), 0);
-  assert.equal(repo.publishDue(new Date(Date.now() + 120000)), 1);
+  assert.deepEqual(repo.publishDue(new Date()), { published: 0, skipped: 0 });
+  assert.equal(repo.publishDue(new Date(Date.now() + 120000)).published, 1);
   const after = repo.getArticle(a.id);
   assert.equal(after.status, 'published');
   assert.equal(after.approved_by, 'Approver');
@@ -453,6 +466,11 @@ test('the hook line and court city appear on the article and lead the social cov
   repo.addSource(a.id, { title: 'Judgment', source_type: 'judgment', url: 'https://law.test/j' }, 'T');
   repo.setSourceChecked(a.id, repo.getSources(a.id)[0].id, true, 'T');
   repo.transitionArticle(a.id, 'source_checked', {}, 'T');
+  // A hand-written court update waits for a lawyer (NO_JUDGMENT_GATE) before review.
+  const held = repo.getFlags(a.id).filter((f) => !f.resolved);
+  assert.deepEqual(held.map((f) => f.rule_id), ['NO_JUDGMENT_GATE']);
+  assert.equal(repo.resolveFlag(a.id, held[0].id, 'Read against the judgment.', 'T').forbidden, true, 'an editor cannot resolve it');
+  assert.equal(repo.resolveFlag(a.id, held[0].id, 'Read against the judgment.', lawyer).ok, true);
   repo.transitionArticle(a.id, 'reviewed', { note: 'ok' }, 'T');
   assert.equal(repo.transitionArticle(a.id, 'published', { approve: true }, 'T').ok, true);
   const page = await get(`/explained/${a.slug}`);

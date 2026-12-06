@@ -28,7 +28,11 @@ export const STATUS_LABEL = lookup({
   published: 'Published',
 });
 
-/** Procedural stage of a reported case. `open` stages mean nothing final has been decided. */
+/**
+ * Procedural stage of a reported case. `open` stages mean nothing final has been decided.
+ * The notes here are the Malaysian ones. Use stageNote(key, edition) wherever the edition is known:
+ * the note for a final decision names a different court in each edition.
+ */
 export const STAGES = lookup({
   allegation: { label: 'Allegation or charge', note: 'Nothing has been decided by a court. Allegations are untested.', open: true },
   ongoing: { label: 'Hearing under way', note: 'The court has not given its decision.', open: true },
@@ -38,6 +42,21 @@ export const STAGES = lookup({
   final: { label: 'Final decision', note: 'Decided by the Federal Court, the highest court in Malaysia.', open: false },
   unknown: { label: 'Status not confirmed', note: 'We could not confirm the current stage of this case.', open: true },
 });
+
+/** The stage notes that differ by edition. Any stage not listed here uses its note in STAGES. */
+export const STAGE_NOTES = lookup({
+  MY: lookup({ final: 'Decided by the Federal Court, the highest court in Malaysia.' }),
+  AU: lookup({ final: 'Decided by the High Court of Australia, the highest court in Australia.' }),
+});
+
+/** The reader's note for a stage in an edition. An unknown edition gets a note that names no court. */
+export function stageNote(stageKey, edition) {
+  const stage = STAGES[stageKey];
+  if (!stage) return '';
+  const byEdition = STAGE_NOTES[edition];
+  if (byEdition) return byEdition[stageKey] || stage.note;
+  return stageKey === 'final' ? 'Decided by the highest court in the country.' : stage.note;
+}
 
 export const SOURCE_TYPES = lookup({
   judgment: { label: 'Judgment', primary: true },
@@ -61,6 +80,121 @@ export const FLAG_TYPES = lookup({
   uncertain_status: 'Case status uncertain',
   secondary_only: 'Relies on secondary coverage only',
   other: 'Other check needed',
+  // Raised by the legal gate, or by hand.
+  suppression_order: 'Possible suppression or non-publication order',
+  family_matter: 'Family or matrimonial proceedings',
+  child: 'A child is involved',
+  sexual_offence: 'Sexual offence: complainant identity',
+  criminal_matter: 'Criminal proceedings',
+  private_names: 'A private person is named',
+  pending_appeal: 'May be appealed, or an appeal is pending',
+  protected_person: 'Protected witness, trafficking victim or protected party',
+  sensitive_subject: 'Race, religion or royalty (3R) or sedition risk',
+  restricted_tribunal: 'Guardianship, mental health, coroner or domestic violence',
+  source_permission: 'Source permission not recorded',
+  register_match: 'Matches the suppression and restrictions register',
+  ai_draft: 'Drafted by AI: read it against the judgment',
+  complaint: 'Complaint or legal letter received',
+  image_identity: 'The image may identify someone the law protects',
+});
+
+/**
+ * How serious a finding or flag is. Higher rank is more serious.
+ *  - block: the candidate stops and is never sent to AI; on an article, only a lawyer can resolve it.
+ *  - lawyer: held for a lawyer; only a lawyer can resolve it.
+ *  - redact: drafted without identifying the people concerned, then held for a lawyer.
+ *  - warn: an editor can resolve it. It never takes a published article down.
+ */
+export const SEVERITIES = lookup({
+  block: lookup({ label: 'Blocked until a lawyer releases it', rank: 4, lawyerOnly: true }),
+  lawyer: lookup({ label: 'Held for a lawyer', rank: 2, lawyerOnly: true }),
+  redact: lookup({ label: 'Redact, then a lawyer checks it', rank: 3, lawyerOnly: true }),
+  warn: lookup({ label: 'Check before it moves on', rank: 1, lawyerOnly: false }),
+});
+/** The severities only a lawyer can resolve, and that take a published article down. */
+export const LAWYER_SEVERITIES = Object.freeze(['block', 'lawyer', 'redact']);
+export const isLawyerSeverity = (severity) => LAWYER_SEVERITIES.includes(severity);
+/** The most serious of a list of severities, or null for an empty list. Unknown values count as block. */
+export function worstSeverity(list) {
+  let worst = null;
+  for (const s of list || []) {
+    const sev = SEVERITIES[s] ? s : 'block';
+    if (!worst || SEVERITIES[sev].rank > SEVERITIES[worst].rank) worst = sev;
+  }
+  return worst;
+}
+
+/**
+ * The lowest severity a flag raised by hand (or by a complaint) may have, by flag type (amendment A37).
+ * The form offers no lower choice. It does not apply to findings of the legal gate, whose severity the
+ * rule sets: a bare mention of "the children" is a warn finding of type child, for example.
+ * image_identity is held at lawyer level too, because the gate raises it at that level (A28).
+ */
+const LAWYER_FLOOR = [
+  'reporting_restriction', 'anonymisation', 'suppression_order', 'family_matter', 'child', 'sexual_offence',
+  'criminal_matter', 'protected_person', 'restricted_tribunal', 'register_match', 'complaint', 'image_identity',
+];
+export const SEVERITY_FLOOR = lookup(Object.fromEntries(Object.keys(FLAG_TYPES).map((t) => [t, LAWYER_FLOOR.includes(t) ? 'lawyer' : 'warn'])));
+/** The severity a hand-raised flag gets: the one chosen, raised to the floor for its type. Unknown values become lawyer. */
+export function manualSeverity(flagType, chosen) {
+  const floor = SEVERITY_FLOOR[flagType] || 'lawyer';
+  const want = SEVERITIES[chosen] ? chosen : 'lawyer';
+  return SEVERITIES[want].rank >= SEVERITIES[floor].rank ? want : floor;
+}
+/** The severities the form offers for a hand-raised flag of this type. */
+export const manualSeverityChoices = (flagType) => ((SEVERITY_FLOOR[flagType] || 'lawyer') === 'warn' ? ['warn', 'lawyer'] : ['lawyer']);
+
+/** Editions. This site publishes only SITE_EDITION; other editions can be drafted and reviewed here. */
+export const EDITIONS = lookup({
+  MY: lookup({ name: 'Malaysia', jurisdiction: 'Malaysia', timeZone: 'Asia/Kuala_Lumpur' }),
+  AU: lookup({ name: 'Australia', jurisdiction: 'Australia', timeZone: 'Australia/Sydney' }),
+});
+
+/** Roles. Being a lawyer is separate (users.is_lawyer), set by an owner together with a note. */
+export const USER_ROLES = lookup({
+  owner: 'Owner',
+  editor: 'Editor',
+});
+
+/** What the owner has recorded about a judgment source. */
+export const SOURCE_PERMISSIONS = lookup({
+  not_recorded: 'Not recorded',
+  auto_allowed: 'Automatic collection allowed',
+  person_only: 'A person may enter judgments from it',
+  refused: 'Refused',
+});
+
+export const CANDIDATE_STATUSES = lookup({
+  new: 'New',
+  blocked: 'Blocked',
+  triaged: 'Triaged',
+  drafting: 'Drafting',
+  rejected: 'Rejected',
+  drafted: 'Drafted',
+  dismissed: 'Dismissed',
+});
+
+/** Whether the gate read the whole judgment: only 'full' with 2,000 or more characters avoids NO_TEXT. */
+export const TEXT_STATUSES = lookup({
+  full: 'Full text read',
+  none: 'No text',
+  truncated: 'Cut off at the read limit',
+});
+
+/**
+ * Kinds of complaint (amendment A37). For each:
+ *  - autoTakedown: logging it takes a published article down at once;
+ *  - flagType and severity: the flag it raises on the article (inserted by hand, auto = 0);
+ *  - prefillRestriction: the form opens a restrictions entry filled in from it.
+ * A takedown request and "other" do not take the article down on their own; the form offers "Take it down now".
+ */
+export const COMPLAINT_KINDS = lookup({
+  court_order: lookup({ label: 'Court order', autoTakedown: true, flagType: 'complaint', severity: 'lawyer', prefillRestriction: true }),
+  suppression_or_nonpublication: lookup({ label: 'Suppression or non-publication order', autoTakedown: true, flagType: 'complaint', severity: 'lawyer', prefillRestriction: true }),
+  lawyer_letter: lookup({ label: "Lawyer's letter", autoTakedown: true, flagType: 'complaint', severity: 'lawyer', prefillRestriction: true }),
+  correction_request: lookup({ label: 'Correction request', autoTakedown: false, flagType: 'other', severity: 'warn', prefillRestriction: false }),
+  takedown_request: lookup({ label: 'Takedown request', autoTakedown: false, flagType: 'complaint', severity: 'lawyer', prefillRestriction: false }),
+  other: lookup({ label: 'Other', autoTakedown: false, flagType: 'complaint', severity: 'lawyer', prefillRestriction: false }),
 });
 
 export const RECORD_TYPES = lookup({

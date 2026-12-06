@@ -1,4 +1,5 @@
-import { STAGES, SOURCE_TYPES, DECISION_SOURCE_TYPES, RECORD_TYPES, lookup } from './constants.js';
+import { STAGES, SOURCE_TYPES, DECISION_SOURCE_TYPES, RECORD_TYPES, EDITIONS, lookup } from './constants.js';
+import { hashKey } from './gate/normalise.js';
 
 /** Allowed moves. Every forward move is a single step; nothing skips a check. */
 const FORWARD = lookup({
@@ -28,30 +29,48 @@ export function reliesOnSecondary(article, sources) {
 }
 
 /**
+ * The rule ids of the three workflow flags. They are automatic flags like the legal gate's, identified by
+ * (flag_type, rule_id, cond_key), at warn level, and not sticky: they go when their condition goes.
+ */
+export const WORKFLOW_RULES = lookup({
+  uncertain_status: 'WORKFLOW_STATUS',
+  ongoing_proceedings: 'WORKFLOW_OPEN_STAGE',
+  secondary_only: 'WORKFLOW_SECONDARY',
+});
+const WORKFLOW_RULE_IDS = new Set(Object.values(WORKFLOW_RULES));
+export const isWorkflowRule = (ruleId) => WORKFLOW_RULE_IDS.has(String(ruleId ?? ''));
+
+/** One workflow flag: the cond_key follows what the condition is about, so a changed stage asks again. */
+function workflowFlag(flagType, input, note) {
+  const ruleId = WORKFLOW_RULES[flagType];
+  return { flag_type: flagType, rule_id: ruleId, cond_key: hashKey(ruleId, 'warn', input), severity: 'warn', sticky: false, note, message: note };
+}
+
+/**
  * Flags the system raises by itself from the article's facts.
- * Returns [{flag_type, note}] that should exist for this article.
+ * Returns [{ flag_type, note, message, rule_id, cond_key, severity: 'warn', sticky: false }] that should exist
+ * for this article.
  */
 export function requiredAutoFlags(article, sources) {
   const out = [];
   if (article.kind === 'court_update') {
     const stage = article.procedural_stage;
     if (stage === 'unknown' || !stage) {
-      out.push({ flag_type: 'uncertain_status', note: 'The procedural stage of this case has not been confirmed.' });
+      out.push(workflowFlag('uncertain_status', 'unknown', 'The procedural stage of this case has not been confirmed.'));
     } else if (STAGES[stage]?.open) {
-      out.push({
-        flag_type: 'ongoing_proceedings',
-        note: `Stage is "${STAGES[stage].label}". Check wording for prejudgment and confirm nothing reported is restricted.`,
-      });
+      out.push(workflowFlag('ongoing_proceedings', stage, `Stage is "${STAGES[stage].label}". Check wording for prejudgment and confirm nothing reported is restricted.`));
     }
   }
   if (sources.length && reliesOnSecondary(article, sources.map((s) => ({ ...s, checked: 1 })))) {
-    out.push({
-      flag_type: 'secondary_only',
-      note:
+    out.push(
+      workflowFlag(
+        'secondary_only',
+        article.kind === 'court_update' ? 'court_update' : 'other',
         article.kind === 'court_update'
           ? 'No judgment, court release or law report is listed. The article will carry a public note that it relies on secondary coverage.'
           : 'No legislation or other primary source is listed.',
-    });
+      ),
+    );
   }
   return out;
 }
@@ -114,8 +133,22 @@ function contentProblems(article) {
 }
 
 /**
+ * The edition guard: this site schedules and publishes only its own edition (SITE_EDITION). An unknown
+ * site edition publishes nothing. Returns a problem or ''.
+ */
+export function editionProblem(article, siteEdition) {
+  const site = String(siteEdition ?? '');
+  if (!EDITIONS[site]) return `This site's edition (SITE_EDITION) is "${site}", which is not MY or AU, so nothing can be scheduled or published.`;
+  const ed = String(article?.edition ?? '');
+  if (ed !== site) return `This story belongs to the ${ed || 'unknown'} edition. This site publishes ${site} stories only.`;
+  return '';
+}
+
+/**
  * Decide whether an article may move to `to`.
- * input: { approve: boolean, note: string, scheduledFor: ISO string|'' , now: Date }
+ * input: { approve: boolean, note: string, scheduledFor: ISO string|'' , now: Date, siteEdition: 'MY'|'AU' }
+ * When siteEdition is given (the repo always gives it), scheduling and publishing are refused for an
+ * article of another edition.
  */
 export function checkTransition(article, sources, flags, to, input = {}) {
   const problems = [];
@@ -148,6 +181,10 @@ export function checkTransition(article, sources, flags, to, input = {}) {
   }
 
   if (to === 'scheduled' || to === 'published') {
+    if (input.siteEdition !== undefined) {
+      const ed = editionProblem(article, input.siteEdition);
+      if (ed) problems.push(ed);
+    }
     if (flags.some((f) => !f.resolved)) problems.push('There are unresolved checks.');
     if (from === 'reviewed' && !input.approve) problems.push('Publication needs explicit approval from a named person.');
     if (from === 'scheduled' && to === 'published' && !article.approved_by) problems.push('This article has no recorded approval.');

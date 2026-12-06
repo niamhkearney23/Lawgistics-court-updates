@@ -2,16 +2,15 @@ import { html, raw } from '../html.js';
 import { config, mailConfigured } from '../config.js';
 import {
   TOPICS, TOPIC_BY_SLUG, KINDS, STATUSES, STATUS_LABEL, STAGES, SOURCE_TYPES, FLAG_TYPES, NEXT_STEPS,
-  SOCIAL_FORMATS, LANGS, PRICE_BANDS, FORMAT_PREFS, AUDIENCES, lookup,
+  SOCIAL_FORMATS, LANGS, PRICE_BANDS, FORMAT_PREFS, AUDIENCES, SEVERITIES, EDITIONS, lookup, manualSeverityChoices,
 } from '../constants.js';
 import { fmtDate, fmtDateTime, rm, toLocalInput } from '../format.js';
 import { articleUrl } from './public.js';
-import { parseSlides, draftWarnings, slideKind } from '../social.js';
+import { parseSlides, draftWarnings, slideKind, socialDraftFindings, socialDraftHeld, usableSocialDraft } from '../social.js';
 import { helpOpen } from '../workflow.js';
-
-const sel = (on) => (on ? raw(' selected') : '');
-const chk = (on) => (on ? raw(' checked') : '');
-const csrfField = (csrf) => html`<input type="hidden" name="_csrf" value="${csrf}">`;
+import {
+  sel, chk, csrfField, severityPill, lawyerOnlySeverity, ruleOf, flagSticky, evidenceLine, findingList, judgmentGateForm, editionName,
+} from './admin-parts.js';
 
 const MESSAGES = lookup({
   saved: 'Saved.',
@@ -20,19 +19,51 @@ const MESSAGES = lookup({
   source: 'Sources updated.',
   flag: 'Checks updated.',
   generated: 'Drafts generated. They are unreviewed until a person marks them reviewed.',
+  generated_held: 'Drafts generated. The legal gate holds at least one of them: read its findings and change the text before it is marked reviewed.',
   sentback: 'Saved. Because the text changed after checks were done, the article has gone back to Draft and the checks must be repeated.',
   deleted: 'Deleted.',
   demoted: 'Saved. The workshop is no longer complete, so it has gone back to "proposed" and is not open for booking.',
+  takendown: 'Taken down. The article is back at Reviewed, and a check records why.',
+  judgment: 'The legal gate has checked the judgment. Its findings are now checks on this article.',
+  judgment_down: 'The legal gate has checked the judgment. A finding needs a lawyer, so the article has been taken down.',
+  image_pending: 'The new photograph is uploaded but not shown yet. Say whether it is a correction or an update, and apply it.',
+  image_applied: 'The new photograph is applied, and the note is shown to readers.',
+  image_discarded: 'The new photograph was discarded.',
+  image_down: 'The new photograph is applied. The legal gate found something in the changed article that needs a lawyer, so it has been taken down.',
+  restriction_none: 'Added to the register. It took no live article down.',
+  reslugged: 'The article has a new web address. The old address now says the page has been removed.',
+  gate_applied: 'The legal gate has been applied to existing articles. Any article it took down says so in its history.',
+  run_started: 'The run has started. Its result appears under Recent runs when it finishes. Reload the page to see it.',
+  released: 'Released. What may not be published is now on the register, and the candidate can be drafted.',
+  dismissed: 'Dismissed.',
+  drafting: 'Drafting has started. The article is linked here when it is ready. Reload the page to see it.',
+  held: 'The legal gate holds this judgment. A lawyer reads the findings and decides whether it may be drafted.',
+  entered: 'The judgment has been entered.',
+  duplicate: 'This judgment was entered before. This is the existing candidate.',
+  permission: 'Permission recorded.',
+  engine_settings: 'Engine settings saved.',
+  restriction: 'Added to the register. Live articles it matches have been checked again and taken down. Each one says why in its history.',
+  expiry: 'Expiry saved.',
+  removed: 'Removed from the register.',
+  complaint: 'Complaint logged.',
+  complaint_prefill: 'Complaint logged. If the article was live, it has been taken down. Complete the register entry below from the order or letter, and save it.',
+  closed: 'Complaint closed.',
+  user_added: 'User added. Give them the temporary password in person or by a separate channel.',
+  user_saved: 'User updated.',
 });
 
-export function adminLayout({ title, body, user, csrf, active = '', msg = '', problems = [] }) {
+export function adminLayout({ title, body, user, csrf, active = '', msg = '', flash = '', problems = [] }) {
   const nav = [
     ['/admin', 'Dashboard', 'dashboard'],
     ['/admin/articles', 'Articles', 'articles'],
+    ['/admin/engine', 'Engine', 'engine'],
+    ['/admin/restrictions', 'Register', 'restrictions'],
+    ['/admin/complaints', 'Complaints', 'complaints'],
     ['/admin/newsletter', 'Newsletter', 'newsletter'],
     ['/admin/workshops', 'Workshops', 'workshops'],
     ['/admin/enquiries', 'Enquiries', 'enquiries'],
     ['/admin/settings', 'Settings', 'settings'],
+    ...(user && user.role === 'owner' && Number(user.active) === 1 ? [['/admin/users', 'Users', 'users']] : []),
   ];
   return html`<!doctype html>
 <html lang="en">
@@ -62,12 +93,23 @@ ${user
   : ''}
 <main id="main" class="main wrap${user ? '' : ' main--bare'}">
 ${msg && MESSAGES[msg] ? html`<p class="flash" role="status">${MESSAGES[msg]}</p>` : ''}
+${flash ? html`<p class="flash" role="status">${flash}</p>` : ''}
 ${problems.length ? html`<div class="errors" role="alert"><p><strong>That did not go through.</strong></p><ul>${problems.map((p) => html`<li>${p}</li>`)}</ul></div>` : ''}
 ${body}
 </main>
 <footer class="foot"><div class="wrap foot__in"><p class="brand brand--light">Lawgistics<span class="brand__dot" aria-hidden="true"></span></p><p>Editorial workspace</p></div></footer>
 </body>
 </html>`;
+}
+
+/** A refusal inside the workspace (403): the action needs a lawyer or an owner. */
+export function forbiddenPage({ user, csrf, title = 'Not allowed', message, active = '', back = '' }) {
+  return adminLayout({
+    title, user, csrf, active,
+    body: html`<h1>${title}</h1>
+    <div class="errors" role="alert"><p>${message}</p></div>
+    ${back ? html`<p><a href="${back}">Go back</a></p>` : ''}`,
+  });
 }
 
 export function loginPage({ problem = '', noUsers = false }) {
@@ -89,16 +131,21 @@ export function loginPage({ problem = '', noUsers = false }) {
 
 /* ---------- dashboard ---------- */
 
+/** Shown wherever held stories wait for a lawyer, while no active lawyer account exists. */
+export const noLawyerBanner = () =>
+  html`<div class="errors" role="alert"><p><strong>No lawyer account. Stories held for a lawyer cannot move on.</strong> An owner records a lawyer on <a href="/admin/users">Users</a>, with a note of what shows they are a lawyer.</p></div>`;
+
 function stat(label, value, note = '') {
   return html`<div class="stat"><dt>${label}</dt><dd class="stat__n">${value}</dd>${note ? html`<dd class="stat__note">${note}</dd>` : ''}</div>`;
 }
 const pct = (a, b) => (b ? `${Math.round((a / b) * 100)}%` : 'n/a');
 
-export function dashboardPage({ user, csrf, d, counts, readiness, msg }) {
+export function dashboardPage({ user, csrf, d, counts, readiness, msg, noLawyer = false }) {
   const maxVisits = Math.max(1, ...d.daily.map((x) => x.visits));
   return adminLayout({
     title: 'Dashboard', user, csrf, active: 'dashboard', msg,
     body: html`<h1>Dashboard</h1>
+    ${noLawyer ? noLawyerBanner() : ''}
     <p class="muted">Figures are real activity recorded by this site over the last ${d.days} days (since ${fmtDate(d.since)}). Sample content creates no figures. Subscriber details are never part of these counts.</p>
 
     <h2>The journey</h2>
@@ -212,19 +259,80 @@ function textarea(name, label, value, { rows = 6, hint = '' } = {}) {
   return html`<label>${label}${hint ? html`<span class="hint">${hint}</span>` : ''}<textarea name="${name}" rows="${rows}">${value}</textarea></label>`;
 }
 
-export function articleEditor({ user, csrf, article: a, sources, flags, history, revisions, blockers, values = null, problems = [], msg = '' }) {
+const CLEARED_NOTE = 'No longer detected in the text; a lawyer confirms.';
+const LIVE_STATUSES = ['published', 'scheduled'];
+
+/** One check on the article: severity, type, rule, sticky, note, escaped evidence, and who may resolve it. */
+function flagItem(f, { action, csrf, canLawyer }) {
+  const lawyerOnly = lawyerOnlySeverity(f.severity);
+  const r = ruleOf(f.rule_id);
+  const sticky = flagSticky(f);
+  const origin = !f.auto && !r.fromCandidate
+    ? 'Raised by hand'
+    : r.workflow
+      ? 'Workflow check'
+      : r.id
+        ? `Rule ${r.id}${r.fromCandidate ? ', found in the judgment' : ''}`
+        : 'Raised automatically';
+  const stickyText = sticky === true
+    ? 'Sticky: it stays until a lawyer confirms, even if the words go from the text.'
+    : sticky === false ? 'Not sticky: it goes when the text no longer trips it.' : '';
+  const note = f.cleared_at ? String(f.note || '').replace(CLEARED_NOTE, '').trim() : f.note;
+  return html`<li class="${f.resolved ? 'is-resolved' : 'is-open'}">
+    <p>${severityPill(f.severity)} <strong>${FLAG_TYPES[f.flag_type] || f.flag_type}</strong></p>
+    <p class="small muted">${origin}.${stickyText ? ` ${stickyText}` : ''}</p>
+    ${note ? html`<p class="small">${note}</p>` : ''}
+    ${evidenceLine(f.evidence)}
+    ${f.cleared_at && !f.resolved ? html`<p class="small todo">${CLEARED_NOTE} Not found since ${fmtDateTime(f.cleared_at)}.</p>` : ''}
+    ${f.resolved
+      ? html`<p class="small muted">Resolved by ${f.resolved_by}, ${fmtDateTime(f.resolved_at)}: ${f.resolution_note}</p>`
+      : lawyerOnly && !canLawyer
+        ? html`<p class="small warn">Only a lawyer can resolve this.</p>`
+        : html`<form method="post" action="${action}/flags/${f.id}/resolve" class="stack">${csrfField(csrf)}
+            <label>How was this resolved?${lawyerOnly ? html`<span class="hint">You are resolving this as a lawyer. Your name is recorded.</span>` : ''}<textarea name="note" rows="2" required></textarea></label><button class="btn btn--quiet" type="submit">Resolve</button></form>`}
+  </li>`;
+}
+
+/** The hand-raised check form. It offers only the severities manualSeverityChoices allows for each type (A37). */
+function raiseCheckForm({ action, csrf, published }) {
+  const types = Object.entries(FLAG_TYPES).filter(([k]) => k !== 'secondary_only');
+  const group = (sev, label) => {
+    const list = types.filter(([k]) => manualSeverityChoices(k).includes(sev));
+    return list.length ? html`<optgroup label="${label}">${list.map(([k, l]) => html`<option value="${k}:${sev}">${l}</option>`)}</optgroup>` : '';
+  };
+  return html`<form method="post" action="${action}/flags" class="stack">${csrfField(csrf)}
+    <label>Type of check<span class="hint">Checks about children, families, sexual offences, crime, protected people, orders, the register, complaints and images are always held for a lawyer.${published ? ' On a published article, a check held for a lawyer takes it down at once.' : ''}</span>
+      <select name="flag_choice" required><option value="">Choose</option>
+        ${group('lawyer', `${SEVERITIES.lawyer.label}: only a lawyer can resolve it`)}
+        ${group('warn', `${SEVERITIES.warn.label}: an editor can resolve it`)}
+      </select></label>
+    <label>Note<textarea name="note" rows="2"></textarea></label>
+    <label>Words in the text that raised it <span class="hint">Optional. Up to 200 characters.</span><input type="text" name="evidence" maxlength="200"></label>
+    <button class="btn btn--quiet" type="submit">Raise check</button></form>`;
+}
+
+export function articleEditor({
+  user, csrf, article: a, sources, flags, history, revisions, blockers, values = null, problems = [], msg = '',
+  canLawyer = false, siteEdition = config.siteEdition, judgmentSources = [], judgmentValues = null, pendingImage = '', complaints = [],
+}) {
   const v = values || a;
   const isCourt = v.kind === 'court_update';
   const published = a.status === 'published';
+  const live = LIVE_STATUSES.includes(a.status);
   const openFlags = flags.filter((f) => !f.resolved);
   const action = `/admin/articles/${a.id}`;
   const canSocial = ['reviewed', 'scheduled', 'published'].includes(a.status);
+  const otherEdition = String(a.edition ?? '') !== String(siteEdition ?? '');
+  const offEdition = otherEdition ? raw(' disabled') : '';
 
   const workflow = (() => {
     const note = html`<label>Note <span class="hint">Recorded in the history.</span><textarea name="note" rows="2"></textarea></label>`;
     const back = (to, label) => html`<form method="post" action="${action}/transition" class="stack minor">${csrfField(csrf)}<input type="hidden" name="to" value="${to}">
       <label>Reason<textarea name="note" rows="2" required></textarea></label><button class="btn btn--quiet" type="submit">${label}</button></form>`;
     const approve = html`<label class="check"><input type="checkbox" name="approve" value="1" required> <span>I, ${user.name}, have read this article against its sources and approve it for publication.</span></label>`;
+    const takeDown = html`<form method="post" action="${action}/takedown" class="stack minor" data-confirm="Take this article down now?">${csrfField(csrf)}
+      <p><strong>Take it down</strong></p><p class="small">Anyone can do this. The article goes back to Reviewed at once, and a check records why.</p>
+      <label>Why it is coming down<textarea name="reason" rows="2" required></textarea></label><button class="btn" type="submit">Take it down</button></form>`;
     if (a.status === 'draft') {
       return html`<form method="post" action="${action}/transition" class="stack">${csrfField(csrf)}<input type="hidden" name="to" value="source_checked">
         <p>Confirms that every listed source has been read and the article matches them.</p>${note}<button class="btn" type="submit">Mark source checked</button></form>`;
@@ -239,29 +347,71 @@ export function articleEditor({ user, csrf, article: a, sources, flags, history,
     if (a.status === 'reviewed') {
       return html`<p>Reviewed by ${a.reviewed_by}, ${fmtDateTime(a.reviewed_at)}. Publication needs a named person's approval.</p>
         <form method="post" action="${action}/transition" class="stack">${csrfField(csrf)}<input type="hidden" name="to" value="published">${approve}
-          <button class="btn" type="submit">Approve and publish now</button></form>
+          <button class="btn" type="submit"${offEdition}>Approve and publish now</button></form>
         <form method="post" action="${action}/transition" class="stack">${csrfField(csrf)}<input type="hidden" name="to" value="scheduled">
           <label>Publish at (Malaysia time)<input type="datetime-local" name="scheduled_for" required></label>${approve}
-          <button class="btn btn--quiet" type="submit">Approve and schedule</button></form>
+          <button class="btn btn--quiet" type="submit"${offEdition}>Approve and schedule</button></form>
         ${back('draft', 'Send back to draft')}`;
     }
     if (a.status === 'scheduled') {
       return html`<p>Approved by ${a.approved_by}, ${fmtDateTime(a.approved_at)}. Will publish at <strong>${fmtDateTime(a.scheduled_for)}</strong> Malaysia time.</p>
-        <form method="post" action="${action}/transition" class="stack">${csrfField(csrf)}<input type="hidden" name="to" value="published"><button class="btn" type="submit">Publish now</button></form>
-        ${back('reviewed', 'Cancel schedule')}`;
+        <form method="post" action="${action}/transition" class="stack">${csrfField(csrf)}<input type="hidden" name="to" value="published"><button class="btn" type="submit"${offEdition}>Publish now</button></form>
+        ${back('reviewed', 'Cancel schedule')}
+        ${takeDown}`;
     }
     return html`<p>Published ${fmtDateTime(a.published_at)}. Approved by ${a.approved_by}.</p>
       <p><a href="${articleUrl(a)}" target="_blank" rel="noopener">View the published page</a></p>
+      ${takeDown}
       ${back('reviewed', 'Unpublish')}`;
   })();
+
+  const judgmentPanel = isCourt || a.candidate_id
+    ? html`<section class="panel" id="judgment">
+        <h2>The judgment</h2>
+        ${a.candidate_id !== null && a.candidate_id !== undefined
+          ? html`<p>This article is linked to a judgment the legal gate has read. <a href="/admin/engine/candidates/${a.candidate_id}">Open the judgment's record</a></p>`
+          : html`<p class="hint">This court update has not been checked against the judgment. Paste the judgment here and the legal gate reads it. Its findings become checks on this article. Without it, a lawyer confirms the check.</p>
+              <details${judgmentValues ? raw(' open') : ''}><summary>Run the legal gate on the judgment</summary>
+                ${judgmentGateForm({ action: `${action}/judgment`, csrf, article: a, sources: judgmentSources, values: judgmentValues || {} })}
+              </details>`}
+      </section>`
+    : '';
+
+  const pendingPanel = pendingImage
+    ? html`<section class="panel" id="new-image">
+        <h2>New photograph, not shown yet</h2>
+        <img class="thumb" src="${pendingImage}" alt="">
+        <form method="post" action="${action}/image/apply" class="stack">${csrfField(csrf)}
+          ${published ? html`<p class="small">This article is live. Readers are told about the change.</p>
+            <label>Kind of change<select name="revision_kind" required><option value="">Choose</option><option value="correction">Correction (we got something wrong)</option><option value="update">Update (new information)</option></select></label>
+            <label>Public note<input type="text" name="revision_note" maxlength="400" required placeholder="e.g. The photograph has been replaced."></label>` : ''}
+          <button class="btn btn--quiet" type="submit">Apply the new photograph</button></form>
+        <form method="post" action="${action}/image/discard" class="minor">${csrfField(csrf)}<button class="linkbtn linkbtn--danger" type="submit">Discard it</button></form>
+      </section>`
+    : '';
+
+  const wasTakenDown = Boolean(a.published_at) && !live;
+  const reslugPanel = wasTakenDown
+    ? html`<section class="panel" id="address">
+        <h2>Web address</h2>
+        <p class="small">This article was published and is not live now. Its address is <code>/${a.slug}</code>.</p>
+        ${canLawyer
+          ? html`<form method="post" action="${action}/reslug" class="stack" data-confirm="Give this article a new address? The old address will say the page has been removed, for good.">${csrfField(csrf)}
+              <label>New address <span class="hint">Optional. Made from the headline if left empty. The legal gate checks it.</span><input type="text" name="slug" maxlength="140"></label>
+              <button class="btn btn--quiet" type="submit">Give it a new address</button></form>`
+          : html`<p class="small warn">Only a lawyer can give it a new address.</p>`}
+      </section>`
+    : '';
 
   return adminLayout({
     title: a.title || 'Untitled draft', user, csrf, active: 'articles', msg, problems,
     body: html`<div class="head">
       <div><p class="crumb"><a href="/admin/articles">Articles</a></p><h1 class="h1--long">${a.title || 'Untitled draft'} ${a.is_demo ? html`<span class="sample">Sample</span>` : ''}</h1></div>
       <p class="head__links"><a href="${action}/preview" target="_blank" rel="noopener">Preview</a>
-        ${canSocial ? html`<a href="${action}/social">Social drafts</a>` : html`<span class="muted" title="Available once the article is reviewed">Social drafts (after review)</span>`}</p>
+        ${canSocial ? html`<a href="${action}/social">Social drafts</a>` : html`<span class="muted" title="Available once the article is reviewed">Social drafts (after review)</span>`}
+        <a href="/admin/complaints?article=${a.id}">Log a complaint${complaints.length ? ` (${complaints.length})` : ''}</a></p>
     </div>
+    ${otherEdition ? html`<p class="notice">This is an ${a.edition || 'unknown edition'} story. This site publishes ${siteEdition} stories only.</p>` : ''}
     ${pipeline(a.status)}
 
     <div class="editor">
@@ -281,7 +431,7 @@ export function articleEditor({ user, csrf, article: a, sources, flags, history,
         <label>Summary <span class="hint">One or two sentences. Up to 300 characters.</span><textarea name="dek" rows="2" data-count="300">${v.dek}</textarea></label>
         <div class="grid2">
           <label>Reporter or author<input type="text" name="author" value="${v.author}"></label>
-          <label>Web address <span class="hint">${a.published_at ? 'Fixed once published.' : 'Editable while in draft.'}</span><input type="text" name="slug" value="${a.slug}"${a.status === 'draft' && !a.published_at ? '' : raw(' disabled')}></label>
+          <label>Web address <span class="hint">${a.published_at ? 'Fixed once published.' : 'Editable while in draft. Before first publication it follows the headline, once the legal gate passes it.'}</span><input type="text" name="slug" value="${a.slug}"${a.status === 'draft' && !a.published_at ? '' : raw(' disabled')}></label>
         </div>
 
         <fieldset class="case"${isCourt ? '' : raw(' data-explainer')}>
@@ -316,9 +466,11 @@ export function articleEditor({ user, csrf, article: a, sources, flags, history,
           <label>Search title <span class="hint">Defaults to the headline.</span><input type="text" name="seo_title" value="${v.seo_title}" maxlength="70" data-count="60"></label>
           <label>Search description <span class="hint">Defaults to the summary.</span><textarea name="seo_description" rows="2" data-count="160">${v.seo_description}</textarea></label>
         </details>
-        <details${a.image_path ? raw(' open') : ''}><summary>Photograph</summary>
+        <details${a.image_path || pendingImage ? raw(' open') : ''}><summary>Photograph</summary>
           <p class="hint">Use only photography you have the right to publish. Without one, the story gets a typographic cover. The treatment is applied automatically: black and white for work, business and scams; natural colour for property, consumers and family; cobalt for every Can they do that? explainer. JPEG, PNG or WebP up to 5 MB.</p>
           ${a.image_path ? html`<img class="thumb" src="${a.image_path}" alt="">` : ''}
+          ${published ? html`<p class="notice">This article is live. A new photograph is uploaded first and is not shown until it is applied as a correction or an update, with a note readers see.</p>` : ''}
+          <p class="small">The legal gate checks every photograph. While the article has a check about a child, a family, a sexual offence, a protected person or a private person, adding one raises a check that a lawyer resolves.</p>
           <p><input type="file" accept="image/jpeg,image/png,image/webp" data-upload="${action}/image" data-csrf="${csrf}" aria-label="Upload image"> <span data-upload-status role="status"></span></p>
           <label>Alt text <span class="hint">Describe what the image shows.</span><input type="text" name="image_alt" value="${v.image_alt}"></label>
           <div class="grid2"><label>Credit <span class="hint">If the picture does not show the actual place or people, begin with a note and a colon: Illustrative, not the house in this case: Name, Source</span><input type="text" name="image_credit" value="${v.image_credit}" placeholder="Photographer, source"></label>
@@ -336,6 +488,8 @@ export function articleEditor({ user, csrf, article: a, sources, flags, history,
             : ''}
           ${workflow}
         </section>
+
+        ${pendingPanel}
 
         <section class="panel" id="sources">
           <h2>Sources</h2>
@@ -360,29 +514,25 @@ export function articleEditor({ user, csrf, article: a, sources, flags, history,
           </details>
         </section>
 
+        ${judgmentPanel}
+
         <section class="panel" id="checks">
           <h2>Checks ${openFlags.length ? html`<span class="warn">${openFlags.length} open</span>` : ''}</h2>
-          <p class="hint">All checks must be resolved, with a note, before review can be completed.</p>
+          <p class="hint">All checks must be resolved, with a note, before review can be completed. A check held for a lawyer can be resolved only by an account recorded as a lawyer.</p>
           ${flags.length
-            ? html`<ul class="list">${flags.map((f) => html`<li class="${f.resolved ? 'is-resolved' : 'is-open'}">
-                <p><strong>${FLAG_TYPES[f.flag_type] || f.flag_type}</strong>${f.auto ? html` <span class="small muted">(raised automatically)</span>` : ''}</p>
-                ${f.note ? html`<p class="small">${f.note}</p>` : ''}
-                ${f.resolved
-                  ? html`<p class="small muted">Resolved by ${f.resolved_by}, ${fmtDateTime(f.resolved_at)}: ${f.resolution_note}</p>`
-                  : html`<form method="post" action="${action}/flags/${f.id}/resolve" class="stack">${csrfField(csrf)}
-                      <label>How was this resolved?<textarea name="note" rows="2" required></textarea></label><button class="btn btn--quiet" type="submit">Resolve</button></form>`}
-              </li>`)}</ul>`
+            ? html`<ul class="list">${flags.map((f) => flagItem(f, { action, csrf, canLawyer }))}</ul>`
             : html`<p class="empty">No checks raised.</p>`}
-          <details><summary>Raise a check</summary>
-            <form method="post" action="${action}/flags" class="stack">${csrfField(csrf)}
-              <label>Type<select name="flag_type" required>${Object.entries(FLAG_TYPES).filter(([k]) => k !== 'secondary_only').map(([k, l]) => html`<option value="${k}">${l}</option>`)}</select></label>
-              <label>Note<textarea name="note" rows="2"></textarea></label>
-              <button class="btn btn--quiet" type="submit">Raise check</button></form>
-          </details>
+          <details><summary>Raise a check</summary>${raiseCheckForm({ action, csrf, published })}</details>
         </section>
+
+        ${reslugPanel}
 
         ${revisions.length
           ? html`<section class="panel"><h2>Corrections and updates</h2><ul class="list">${revisions.map((r) => html`<li><p><strong>${r.kind}</strong>, ${fmtDateTime(r.created_at)}, ${r.created_by}</p><p class="small">${r.note}</p></li>`)}</ul></section>`
+          : ''}
+
+        ${complaints.length
+          ? html`<section class="panel"><h2>Complaints</h2><ul class="list">${complaints.map((c) => html`<li><p><strong>${c.kind_label}</strong>, received ${c.received_at}, ${c.status}</p><p class="small">${c.summary}</p></li>`)}</ul><p class="small"><a href="/admin/complaints?article=${a.id}">Open the complaints log</a></p></section>`
           : ''}
 
         <section class="panel">
@@ -431,6 +581,8 @@ export function socialPage({ user, csrf, article: a, drafts, lang, msg, problems
           const d = byFormat[format];
           if (!d) return '';
           const warnings = draftWarnings(format, d.content);
+          const findings = socialDraftFindings(d);
+          const held = socialDraftHeld(d);
           return html`<form method="post" action="${action}/save" class="draft stack" id="${format}">
             ${csrfField(csrf)}<input type="hidden" name="lang" value="${lang}"><input type="hidden" name="format" value="${format}">
             <div class="draft__head"><h2>${label}</h2>
@@ -440,13 +592,19 @@ export function socialPage({ user, csrf, article: a, drafts, lang, msg, problems
                 ${lang === 'ms' && !d.translated ? html` <span class="pill pill--warn">Translation not complete</span>` : ''}
                 <span class="small muted">Origin: ${d.origin === 'ai' ? 'AI draft' : d.origin === 'template' ? 'template' : 'edited by hand'}</span></p></div>
             ${warnings.length ? html`<ul class="warnings">${warnings.map((w) => html`<li>${w}</li>`)}</ul>` : ''}
+            ${findings === null
+              ? html`<p class="notice">The legal gate has not checked this draft yet. Save it to check it. It cannot be marked reviewed until then.</p>`
+              : findings.length
+                ? html`<div class="${held ? 'errors' : 'notice'}"><p><strong>${held ? 'The legal gate holds this draft.' : 'The legal gate found something to check.'}</strong>${held ? ' Change the text and save it. It cannot be marked reviewed until the gate passes it.' : ''}</p>${findingList(findings)}</div>`
+                : html`<p class="small muted">The legal gate passed this text${d.gate_at ? html` on ${fmtDateTime(d.gate_at)}` : ''}.</p>`}
             ${format === 'carousel' ? html`<p class="hint">One slide per block. Separate slides with a line containing only <code>---</code>. The first line of each block is the slide heading.</p>` : ''}
             <label class="sr">${label} text</label>
             <textarea name="content" rows="${format === 'carousel' ? 22 : format === 'reel' ? 20 : format === 'caption' ? 10 : 6}" aria-label="${label} text" data-copy-source>${d.content}</textarea>
             <div class="row row--gap draft__acts">
               <button class="btn btn--quiet" type="submit">Save</button>
               ${lang === 'ms' && !d.translated ? html`<label class="check"><input type="checkbox" name="mark_translated" value="1"> <span>Translation complete</span></label>` : ''}
-              <button class="btn" type="submit" name="mark_reviewed" value="1">Save and mark reviewed</button>
+              <button class="btn" type="submit" name="mark_reviewed" value="1"${held ? raw(' disabled') : ''}>Save and mark reviewed</button>
+              ${held ? html`<span class="small muted">Save the changed text first. Marking it reviewed opens once the legal gate passes it.</span>` : ''}
               <button class="linkbtn" type="button" data-copy>Copy text</button>
             </div>
           </form>`;
@@ -459,7 +617,8 @@ export function socialPage({ user, csrf, article: a, drafts, lang, msg, problems
 export function carouselPreview({ article: a, draft, lang }) {
   const slides = parseSlides(draft.content);
   const explainer = a.kind === 'explainer';
-  const reviewed = draft.review_status === 'reviewed';
+  const reviewed = usableSocialDraft(draft);
+  const gateHeld = socialDraftHeld(draft);
   const hasHook = Boolean(String(a.hook || '').trim());
   // Cover lines, in order: the hook (when the article has one), the headline, then any small lines.
   const treat = explainer ? 'cobalt' : { work: 'mono', business: 'mono', scams: 'mono' }[a.topic] || 'natural';
@@ -507,7 +666,7 @@ export function carouselPreview({ article: a, draft, lang }) {
   <h1>Carousel preview</h1>
   <p class="cz__for">${a.title}</p>
 </div>
-<p class="cz__bar ${reviewed ? 'cz__bar--ok' : 'cz__bar--hold'}"><span class="cz__state">${reviewed ? 'Reviewed draft.' : html`<strong>Unreviewed draft.</strong> Do not post.`} ${lang === 'ms' && !draft.translated ? html`<strong>Translation not complete.</strong>` : ''}</span> <span class="cz__meta">${slides.length} slides, 4:5. Preview for layout only; export from your design tool.</span></p>
+<p class="cz__bar ${reviewed ? 'cz__bar--ok' : 'cz__bar--hold'}"><span class="cz__state">${reviewed ? 'Reviewed draft.' : gateHeld ? html`<strong>Held by the legal gate.</strong> Do not post.` : html`<strong>Unreviewed draft.</strong> Do not post.`} ${lang === 'ms' && !draft.translated ? html`<strong>Translation not complete.</strong>` : ''}</span> <span class="cz__meta">${slides.length} slides, 4:5. Preview for layout only; export from your design tool.</span></p>
 <ol class="cz__grid">
 ${slides.map((s, i) => html`<li class="cz__slide${i === 0 ? ' cz__slide--cover' : ''}${i > 0 && i === slides.length - 1 ? ' cz__slide--end' : ''}"><div class="cz__in">
   <p class="cz__head"><span class="cz__brand">Lawgistics<span class="cz__sq" aria-hidden="true"></span></span><span class="cz__where">${i === 0 || !explainer ? slides[0].heading : KINDS[a.kind]?.label}</span></p>
@@ -685,11 +844,15 @@ export function enquiriesPage({ user, csrf, enquiries, settings, msg }) {
 
 /* ---------- settings ---------- */
 
-export function settingsPage({ user, csrf, settings: s, msg, problems = [] }) {
+export function settingsPage({ user, csrf, settings: s, msg, problems = [], canOwner = false, engine = {} }) {
+  // For anyone but an owner the forms are shown read-only; the server refuses their POSTs with 403 too.
+  const open = canOwner ? '' : raw('<fieldset disabled>');
+  const close = canOwner ? '' : raw('</fieldset>');
   return adminLayout({
     title: 'Settings', user, csrf, active: 'settings', msg, problems,
     body: html`<h1>Settings</h1>
-    <form method="post" action="/admin/settings" class="stack narrow">${csrfField(csrf)}
+    ${canOwner ? '' : html`<p class="notice">Only an owner can change settings. You can read them here.</p>`}
+    <form method="post" action="/admin/settings" class="stack narrow">${csrfField(csrf)}${open}
       <h2>Publisher</h2>
       <label>Legal name of the publisher <span class="hint">Shown on the About and Privacy pages.</span><input type="text" name="org_name" value="${s.org_name || ''}"></label>
       <label>Public contact email <span class="hint">For corrections and personal data requests.</span><input type="email" name="contact_email" value="${s.contact_email || ''}"></label>
@@ -709,6 +872,18 @@ export function settingsPage({ user, csrf, settings: s, msg, problems = [] }) {
       <div class="grid2"><label>Verified by <span class="hint">Required to enable.</span><input type="text" name="introductions_verified_by" value="${s.introductions_verified_by || ''}"></label>
       <label>What was verified, and when <span class="hint">Required to enable.</span><input type="text" name="introductions_verified_note" value="${s.introductions_verified_note || ''}"></label></div>
       <p class="savebar"><button class="btn" type="submit">Save settings</button></p>
-    </form>`,
+    ${close}</form>
+
+    <form method="post" action="/admin/settings/engine" class="stack narrow" id="engine">${csrfField(csrf)}${open}
+      <h2>The daily engine</h2>
+      <p class="small muted">ENGINE_ENABLED is ${engine.enabled ? 'on' : 'off'} on the server. Editions: ${(engine.editions || []).join(', ') || 'none'}. Runs at ${engine.runAt || 'no time set'}, in each edition's own time zone. These are set on the server, not here.</p>
+      <label>Known names <span class="hint">One per line. A case whose name includes one scores higher in triage. Empty by default.</span><textarea name="known_brands" rows="4">${s.known_brands || ''}</textarea></label>
+      <label>Known bodies <span class="hint">One per line, for example an acronym such as LHDN or ASIC. The legal gate counts a party with one of these names as an organisation, not a private person. Add only public bodies and companies. Empty by default.</span><textarea name="known_bodies" rows="4">${s.known_bodies || ''}</textarea></label>
+      <div class="grid2">
+        <label>Articles drafted per run <span class="hint">0 to 20. Default 3.</span><input type="number" name="engine_daily_limit" min="0" max="20" step="1" value="${s.engine_daily_limit ?? ''}" placeholder="3"></label>
+        <label>Minimum triage score <span class="hint">0 to 40. Default 16. Lower scores are rejected.</span><input type="number" name="engine_min_score" min="0" max="40" step="1" value="${s.engine_min_score ?? ''}" placeholder="16"></label>
+      </div>
+      <p class="savebar"><button class="btn btn--quiet" type="submit">Save engine settings</button></p>
+    ${close}</form>`,
   });
 }

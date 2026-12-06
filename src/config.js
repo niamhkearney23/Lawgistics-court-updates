@@ -1,5 +1,6 @@
 import path from 'node:path';
 import crypto from 'node:crypto';
+import { EDITIONS } from './constants.js';
 
 const env = process.env;
 const isProd = env.NODE_ENV === 'production';
@@ -8,6 +9,53 @@ const isTest = env.NODE_ENV === 'test';
 function bool(v) {
   return v === '1' || v === 'true';
 }
+
+/*
+ * The edition and engine settings are parsed here once. Each parser returns { value, problem }.
+ * A malformed value gives a problem, which validateConfig() reports so the server will not start,
+ * and a value that does nothing: the engine runs no edition and at no time.
+ */
+const EDITION_LIST = Object.keys(EDITIONS).join(' or ');
+
+/** SITE_EDITION: MY or AU exactly. Unset means MY. */
+export function parseSiteEdition(raw) {
+  const v = String(raw ?? '').trim();
+  if (!v) return { value: 'MY', problem: '' };
+  if (EDITIONS[v]) return { value: v, problem: '' };
+  return { value: v, problem: `SITE_EDITION must be ${EDITION_LIST}, in capitals.` };
+}
+
+/** ENGINE_ENABLED: 1 or true turns the daily engine on; unset, 0 or false leaves it off. */
+export function parseEngineEnabled(raw) {
+  const v = String(raw ?? '').trim();
+  if (v === '1' || v === 'true') return { value: true, problem: '' };
+  if (v === '' || v === '0' || v === 'false') return { value: false, problem: '' };
+  return { value: false, problem: 'ENGINE_ENABLED must be 0 or 1.' };
+}
+
+/** ENGINE_EDITIONS: a comma-separated list of MY and AU, each at most once. Unset means MY. */
+export function parseEngineEditions(raw) {
+  const v = String(raw ?? '').trim();
+  if (!v) return { value: ['MY'], problem: '' };
+  const items = v.split(',').map((x) => x.trim());
+  const ok = items.every((x) => EDITIONS[x]) && new Set(items).size === items.length;
+  if (ok) return { value: items, problem: '' };
+  return { value: [], problem: `ENGINE_EDITIONS must be a comma-separated list of ${Object.keys(EDITIONS).join(' and ')}, each once, in capitals.` };
+}
+
+/** ENGINE_RUN_AT: a 24-hour time, HH:MM, in each edition's own time zone. Unset means 07:00. */
+export function parseRunAt(raw) {
+  const v = String(raw ?? '').trim();
+  if (!v) return { value: '07:00', problem: '' };
+  if (/^([01]\d|2[0-3]):[0-5]\d$/.test(v)) return { value: v, problem: '' };
+  return { value: null, problem: 'ENGINE_RUN_AT must be a 24-hour time written HH:MM, such as 07:00.' };
+}
+
+const siteEdition = parseSiteEdition(env.SITE_EDITION);
+const engineEnabled = parseEngineEnabled(env.ENGINE_ENABLED);
+const engineEditions = parseEngineEditions(env.ENGINE_EDITIONS);
+const engineRunAt = parseRunAt(env.ENGINE_RUN_AT);
+const settingProblems = [siteEdition, engineEnabled, engineEditions, engineRunAt].map((r) => r.problem).filter(Boolean);
 
 export const config = {
   isProd,
@@ -40,6 +88,13 @@ export const config = {
   libraryIndexFile: env.LIBRARY_INDEX_FILE || '',
   mainSiteUrl: (env.MAIN_SITE_URL || 'https://lawgistics.my/'),
   timezone: 'Asia/Kuala_Lumpur',
+  // The only edition this site schedules and publishes. Articles of another edition can be drafted and reviewed.
+  siteEdition: siteEdition.value,
+  engine: {
+    enabled: engineEnabled.value,
+    editions: engineEditions.value,
+    runAt: engineRunAt.value,
+  },
 };
 
 export function mailConfigured() {
@@ -60,6 +115,7 @@ export function validateConfig() {
   if (config.mail.provider === 'resend' && !mailConfigured()) {
     problems.push('MAIL_PROVIDER=resend needs RESEND_API_KEY and MAIL_FROM.');
   }
+  problems.push(...settingProblems);
   return problems;
 }
 

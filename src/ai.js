@@ -2,13 +2,15 @@ import { config } from './config.js';
 import { plainText } from './markdown.js';
 import { STAGES, TOPIC_BY_SLUG } from './constants.js';
 import { SLIDE_BREAK } from './social.js';
+import { getFlags } from './repo.js';
+import { aiInstructions, hideCaseName, ruleById } from './gate/index.js';
 
 /**
  * Optional AI-assisted drafting with Claude. Used only when ANTHROPIC_API_KEY is set.
  * Output is always saved as an unreviewed draft: a person edits and approves it before use.
  */
 
-const SYSTEM = `You draft social media and newsletter copy for Lawgistics Malaysia, an independent publication that explains Malaysian court decisions to the public: employees, tenants, consumers, families and small business owners.
+export const SYSTEM = `You draft social media and newsletter copy for Lawgistics Malaysia, a publication that explains Malaysian court decisions to the public: employees, tenants, consumers, families and small business owners.
 
 You are given one article that an editor has already reviewed. Write drafts for four formats in the requested language.
 
@@ -19,6 +21,8 @@ Accuracy rules. These matter more than style:
 - Do not turn one decision into a universal rule. Keep the article's stated limits visible.
 - A hypothetical explainer must be described as hypothetical. Never imply it reports a real case.
 - No sensational wording, no exclamation marks, no emojis, no promises about outcomes, no advice to a specific person.
+- Name no private individual. Describe each person by role (the tenant, the employee, the buyer). Companies, public bodies and judges may be named. If the article gives no case name, do not supply one.
+- Follow every line under legal_instructions in the article. They come from the publication's legal checks and override the style guidance.
 
 Editorial structure for every format: hook, what happened, the legal point, why it matters, a useful next step.
 
@@ -50,8 +54,53 @@ const SCHEMA = {
   },
 };
 
-function articleBrief(article) {
+/**
+ * Flag types that mean the case name may identify someone the law protects, or someone the article must not
+ * name (A23), plus the restriction types. With any of them on the article, resolved or not, the case name is
+ * left out of what the AI is given.
+ */
+export const CASE_NAME_HIDDEN_TYPES = Object.freeze([
+  'private_names', 'child', 'family_matter', 'sexual_offence', 'protected_person',
+  'anonymisation', 'reporting_restriction', 'suppression_order', 'register_match',
+]);
+/** Rules whose instruction is about drafting from a judgment, not about what copy may say. */
+const NOT_FOR_COPY = new Set(['GATE_ERROR', 'NO_TEXT', 'SOURCE']);
+const ruleOf = (f) => String(f?.rule_id ?? '').replace(/^cand:/, '');
+
+/** The article's flags, or null when they cannot be read (then the case name is left out: fail closed). */
+function flagsOf(article, flags) {
+  if (Array.isArray(flags)) return flags;
+  if (!article || article.id === undefined || article.id === null) return null;
+  try {
+    return getFlags(article.id);
+  } catch {
+    return null;
+  }
+}
+
+/** True when the case name must be left out of the brief: a flag of a type above (resolved or not), or unknown flags. */
+export function briefHidesCaseName(flags) {
+  if (!Array.isArray(flags)) return true;
+  return hideCaseName(flags) || flags.some((f) => f && CASE_NAME_HIDDEN_TYPES.includes(f.flag_type));
+}
+
+/** The drafting instructions the article's checks carry, resolved or not (A30 wording), as lines. */
+function legalInstructions(flags) {
+  const list = (Array.isArray(flags) ? flags : [])
+    .filter((f) => f && !NOT_FOR_COPY.has(ruleOf(f)))
+    .map((f) => ({ rule_id: ruleOf(f), flag_type: f.flag_type, severity: f.severity, ai_instruction: ruleById(ruleOf(f))?.ai_instruction ?? null }));
+  return aiInstructions(list);
+}
+
+/**
+ * The article as the AI sees it, as JSON. options.flags are the article's flag rows; when they are not given they
+ * are read from the database. The case name is left out when briefHidesCaseName() says so.
+ */
+export function articleBrief(article, { flags } = {}) {
   const stage = STAGES[article.procedural_stage];
+  const known = flagsOf(article, flags);
+  const hide = briefHidesCaseName(known) || !String(article.case_name ?? '').trim();
+  const instructions = legalInstructions(known);
   return JSON.stringify(
     {
       type: article.kind === 'explainer' ? 'hypothetical explainer ("Can they do that?")' : 'report of a real court case',
@@ -68,22 +117,28 @@ function articleBrief(article) {
       limits: plainText(article.limits),
       next_step: plainText(article.next_step_text),
       court: article.court,
-      case_name: article.case_name,
+      ...(hide ? {} : { case_name: article.case_name }),
+      ...(instructions ? { legal_instructions: instructions } : {}),
     },
     null,
     2,
   );
 }
 
-export async function generateAiDrafts(article, lang, url) {
-  if (!config.ai.enabled) return { ok: false, error: 'AI drafting is not configured.' };
+/**
+ * Draft social copy with AI. options.flags: the article's flag rows (read from the database when not given).
+ * options.client: an Anthropic client to use instead of a new one (tests inject a fake).
+ */
+export async function generateAiDrafts(article, lang, url, { flags, client: injected } = {}) {
+  if (!config.ai.enabled && !injected) return { ok: false, error: 'AI drafting is not configured.' };
   let Anthropic;
   try {
     ({ default: Anthropic } = await import('@anthropic-ai/sdk'));
   } catch {
-    return { ok: false, error: 'The @anthropic-ai/sdk package is not installed. Run npm install.' };
+    if (!injected) return { ok: false, error: 'The @anthropic-ai/sdk package is not installed. Run npm install.' };
+    Anthropic = class {};
   }
-  const client = new Anthropic();
+  const client = injected || new Anthropic();
   let response;
   try {
     response = await client.messages.create({
@@ -94,15 +149,16 @@ export async function generateAiDrafts(article, lang, url) {
       messages: [
         {
           role: 'user',
-          content: `Language: ${lang === 'ms' ? 'Bahasa Malaysia' : 'English'}\n\nArticle:\n${articleBrief(article)}`,
+          content: `Language: ${lang === 'ms' ? 'Bahasa Malaysia' : 'English'}\n\nArticle:\n${articleBrief(article, { flags })}`,
         },
       ],
     });
   } catch (err) {
-    if (err instanceof Anthropic.AuthenticationError) return { ok: false, error: 'The Anthropic API key was rejected.' };
-    if (err instanceof Anthropic.RateLimitError) return { ok: false, error: 'The drafting service is rate limited. Try again in a minute.' };
-    if (err instanceof Anthropic.APIConnectionError) return { ok: false, error: 'Could not reach the drafting service.' };
-    if (err instanceof Anthropic.APIError) return { ok: false, error: `The drafting service returned an error (${err.status}).` };
+    const is = (name) => typeof Anthropic[name] === 'function' && err instanceof Anthropic[name];
+    if (is('AuthenticationError')) return { ok: false, error: 'The Anthropic API key was rejected.' };
+    if (is('RateLimitError')) return { ok: false, error: 'The drafting service is rate limited. Try again in a minute.' };
+    if (is('APIConnectionError')) return { ok: false, error: 'Could not reach the drafting service.' };
+    if (is('APIError')) return { ok: false, error: `The drafting service returned an error (${err.status}).` };
     throw err;
   }
   if (response.stop_reason === 'refusal') return { ok: false, error: 'The drafting model declined this request. Use the template drafts instead.' };
