@@ -1,9 +1,10 @@
 import { fitSentences, plainText, sentences } from './markdown.js';
 import { TOPIC_BY_SLUG, KINDS, STAGES, SEVERITIES, SOCIAL_FORMATS, LANGS, isLawyerSeverity, lookup } from './constants.js';
 import { q, tx, now } from './db.js';
-import { getArticle, getFlags, getSocialDraft, getSocialDrafts, upsertSocialDraft, listActiveRestrictions, getSetting } from './repo.js';
+import { getArticle, getFlags, getSocialDraft, getSocialDrafts, upsertSocialDraft, listActiveRestrictions, getSetting, syncAutoFlags } from './repo.js';
 import { runGate, extractPartyTerms } from './gate/index.js';
 import { asList, clip, hashKey } from './gate/normalise.js';
+import { getSource } from './engine/sources.js';
 
 /**
  * Template-based social drafts.
@@ -326,6 +327,60 @@ export function socialDraftHeld(draft) {
 
 /** A reviewed draft the gate has passed. The newsletter composer should use only these. */
 export const usableSocialDraft = (draft) => Boolean(draft) && draft.review_status === 'reviewed' && !socialDraftHeld(draft);
+
+/* ---------- what AI social copy may be given (Principles 3 and 4) ---------- */
+
+/** True when a judgment source lets its text go to an AI: permission auto_allowed and AI allowed, as for drafting. */
+export const sourceAllowsAi = (s) => Boolean(s) && s.permission === 'auto_allowed' && Number(s.ai_allowed) === 1;
+
+const AI_OPEN_LAWYER = 'This article has an open check that only a lawyer can resolve, so its text is not sent to the AI. Use the template drafts, or ask a lawyer to look at the check first.';
+const AI_OPEN = 'This article has an open check, so its text is not sent to the AI. Resolve the check first, or use the template drafts.';
+
+/**
+ * Whether an article's text may be sent to an AI for social copy. Run it before every AI call; it fails closed.
+ *  - It brings the article's checks up to date first (syncAutoFlags), so a register entry or a rule added since
+ *    the article was last checked counts, whatever the article's status. A live article that now needs a lawyer
+ *    is taken down by that sync, as anywhere else.
+ *  - It refuses while any check on the article is open: one that needs a lawyer means the gate holds the text,
+ *    and a reviewed article has no open checks unless something changed after review (a takedown, a new check).
+ *  - It refuses when the article is linked to a judgment whose source does not allow AI, because a person writes
+ *    such an article from the judgment, often quoting it.
+ * Returns { ok: true, article, flags } or { ok: false, problems, article?, flags? }.
+ */
+export function socialAiCheck(articleId, { now: at } = {}) {
+  const id = Number(articleId);
+  if (!Number.isInteger(id) || id <= 0) return { ok: false, problems: ['Save the article first. Its checks are read from the database before anything is sent to the AI.'] };
+  let a;
+  let flags;
+  try {
+    syncAutoFlags(id, { now: clock(at) });
+    a = getArticle(id);
+    flags = a ? getFlags(id) : null;
+  } catch {
+    return { ok: false, problems: ['The legal gate could not check this article, so nothing was sent to the AI. Use the template drafts.'] };
+  }
+  if (!a || !Array.isArray(flags)) return { ok: false, problems: ['Article not found.'] };
+  const problems = [];
+  const open = flags.filter((f) => !f.resolved);
+  if (open.some(holdsSocialDraft)) problems.push(AI_OPEN_LAWYER);
+  else if (open.length) problems.push(AI_OPEN);
+  if (a.candidate_id !== null && a.candidate_id !== undefined && a.candidate_id !== '') {
+    let source = null;
+    let found = false;
+    try {
+      const c = linkedCandidate(a);
+      found = Boolean(c);
+      source = c && c.source_key ? getSource(c.source_key) : null;
+    } catch {
+      source = null;
+    }
+    if (!found) problems.push('The judgment this article is linked to cannot be read, so its text is not sent to the AI. Use the template drafts.');
+    else if (!sourceAllowsAi(source)) {
+      problems.push(`This article is written from a judgment from "${source?.name || 'a source not in the registry'}", which does not allow AI use. Its text is not sent to the AI. Use the template drafts, or an owner records that AI use is allowed for that source.`);
+    }
+  }
+  return problems.length ? { ok: false, problems, article: a, flags } : { ok: true, article: a, flags };
+}
 
 /** Set every social draft of an article back to unreviewed. Returns how many changed. */
 export function unreviewSocialDrafts(articleId) {

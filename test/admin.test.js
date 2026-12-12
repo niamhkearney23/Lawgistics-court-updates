@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import http from 'node:http';
 
 /*
  * The admin pages for the legal gate and the engine (DESIGN.md "Admin pages"): roles answer 403, every new POST
@@ -22,6 +23,8 @@ const { createApp } = await import('../src/app.js');
 const repo = await import('../src/repo.js');
 const users = await import('../src/users.js');
 const registers = await import('../src/registers.js');
+const { config } = await import('../src/config.js');
+const engine = await import('../src/engine/index.js');
 
 let server;
 let base;
@@ -60,12 +63,13 @@ function makeClient(cookie, csrf) {
 }
 
 /** An article written by hand, then put at a status directly (the workflow itself is tested elsewhere). */
-function makeArticle({ kind = 'court_update', title, status = 'draft', published = false } = {}) {
+function makeArticle({ kind = 'court_update', title, status = 'draft', published = false, fields = {}, options = {} } = {}) {
   const a = repo.createArticle({
     kind, title, slug: title, dek: 'A short summary of the decision.', author: 'Desk', topic: 'work', court: 'Industrial Court',
     case_name: 'Alpha Workers Union v Beta Sdn Bhd', case_ref: 'Award 9 of 2026', decision_date: '2026-03-01',
     what_happened: 'An employee said wages were unpaid.', decision: 'The court ordered payment.', why_it_matters: 'It shows how wage claims work.',
-  }, owner, { edition: 'MY' });
+    ...fields,
+  }, owner, { edition: 'MY', ...options });
   const at = new Date().toISOString();
   q.run('UPDATE articles SET status = ?, published_at = ? WHERE id = ?', status, published ? at : null, a.id);
   return repo.getArticle(a.id);
@@ -454,11 +458,28 @@ test('a lawyer releases a held candidate; "What may not be published" is require
   const cand = makeCandidate({ status: 'blocked', gate: [{ rule_id: 'CHILD', severity: 'block', flag_type: 'child', message: 'A child is named.', evidence: 'the girl', cond_key: 'child' }] });
   const page = await as.lawyer.get(`/admin/engine/candidates/${cand}`);
   assert.match(page.text, /What may not be published/);
+  // The release form posts the key of each block finding the page shows (F11).
+  const shownKeys = (text) => [...text.matchAll(/name="seen_key" value="([^"]*)"/g)].map((m) => m[1].replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>'));
+  assert.deepEqual(shownKeys(page.text), ['CHILD:child']);
   assert.match((await as.editor.get(`/admin/engine/candidates/${cand}`)).text, /Only a lawyer can release this\./);
   let res = await as.lawyer.post(`/admin/engine/candidates/${cand}/release`, { note: 'The child is not named in what we write.', may_not_publish: '' });
   assert.equal(res.status, 422);
   assert.equal(q.get('SELECT status FROM candidates WHERE id = ?', cand).status, 'blocked');
-  res = await as.lawyer.post(`/admin/engine/candidates/${cand}/release`, { note: 'The child is not named in what we write.', may_not_publish: 'The girl\nHer school', instruction: '' });
+  const release = { note: 'The child is not named in what we write.', may_not_publish: 'The girl\nHer school', instruction: '' };
+  // The gate runs again at release and finds what the page never showed (this candidate has no text and its source
+  // no recorded permission): the release is refused, and the page now shows those findings (F11).
+  res = await as.lawyer.post(`/admin/engine/candidates/${cand}/release`, { ...release, seen_key: 'CHILD:child' });
+  assert.equal(res.status, 422);
+  assert.match(res.text, /found something new/);
+  assert.equal(q.get('SELECT status FROM candidates WHERE id = ?', cand).status, 'blocked');
+  assert.equal(q.get('SELECT released_keys FROM candidates WHERE id = ?', cand).released_keys, '[]');
+  // The keys the page first showed still do not cover them; the keys the page shows now do.
+  res = await as.lawyer.post(`/admin/engine/candidates/${cand}/release`, { ...release, seen_key: 'CHILD:child' });
+  assert.equal(res.status, 422);
+  const nowShown = shownKeys(res.text);
+  // The gate ran again: the candidate has no text and its source no recorded permission, and those are what it shows.
+  assert.deepEqual(nowShown.map((k) => k.split(':')[0]).sort(), ['NO_TEXT', 'SOURCE']);
+  res = await as.lawyer.post(`/admin/engine/candidates/${cand}/release`, { ...release, seen_key: nowShown });
   assert.equal(res.status, 303);
   const c = q.get('SELECT * FROM candidates WHERE id = ?', cand);
   assert.equal(c.status, 'triaged');
@@ -551,4 +572,91 @@ test('the engine: a dry run works first; a real run waits for the gate; the owne
   assert.equal(res.status, 303);
   assert.ok(repo.getSetting(repo.GATE_APPLIED_SETTING, ''));
   assert.match((await as.owner.get('/admin/engine')).text, /Applied on/);
+});
+
+/* ---------- review findings F1, F9, F14: the AI social route, end to end ---------- */
+
+test('F1, F9, F14: the AI social route sends nothing after a takedown, against a new register entry, or from a source that does not allow AI', async () => {
+  // A stand-in for the AI service: the real route and SDK send to it, and it records every request.
+  const sent = [];
+  const fake = http.createServer((req, res) => {
+    let body = '';
+    req.on('data', (c) => (body += c));
+    req.on('end', () => {
+      sent.push({ url: req.url, body });
+      res.writeHead(200, { 'content-type': 'application/json' });
+      res.end(JSON.stringify({
+        id: 'msg_test', type: 'message', role: 'assistant', model: 'test', stop_reason: 'end_turn', stop_sequence: null, usage: { input_tokens: 1, output_tokens: 1 },
+        content: [{ type: 'text', text: JSON.stringify({ carousel: [{ heading: 'A heading', body: 'A body.' }], reel: 'A reel.', caption: 'A caption.', newsletter: 'A paragraph.' }) }],
+      }));
+    });
+  });
+  await new Promise((r) => fake.listen(0, '127.0.0.1', r));
+  const saved = { key: process.env.ANTHROPIC_API_KEY, url: process.env.ANTHROPIC_BASE_URL, enabled: config.ai.enabled, gate: repo.getSetting(repo.GATE_APPLIED_SETTING, '') };
+  Object.assign(process.env, { ANTHROPIC_API_KEY: 'test-key', ANTHROPIC_BASE_URL: `http://127.0.0.1:${fake.address().port}` });
+  config.ai.enabled = true;
+  if (!saved.gate) repo.setSetting(repo.GATE_APPLIED_SETTING, new Date().toISOString());
+  const generate = (id) => as.editor.post(`/admin/articles/${id}/social/generate`, { lang: 'en', engine: 'ai' });
+  const clear = (id) => {
+    for (const f of repo.getFlags(id).filter((x) => !x.resolved)) assert.ok(repo.resolveFlag(id, f.id, 'Checked for the tests.', lawyerUser).ok);
+  };
+  try {
+    // The control: a clean reviewed explainer is drafted with one request.
+    const control = makeArticle({ kind: 'explainer', title: 'Social control explainer', status: 'reviewed' });
+    clear(control.id);
+    let res = await generate(control.id);
+    assert.equal(res.status, 303, res.text.slice(0, 400));
+    assert.equal(sent.length, 1, 'the stand-in for the AI service was not reached');
+
+    // F1: a register entry takes a live article down to reviewed with an open REGISTER check.
+    const live = makeArticle({ kind: 'explainer', title: 'Social after a register takedown', status: 'published', published: true, fields: { what_happened: 'A buyer at Lorong Senyap Rahsia paid a deposit.' } });
+    clear(live.id);
+    assert.ok(registers.addRestriction({ edition: 'MY', terms: 'Lorong Senyap Rahsia', order_text: 'Suppression order over the location.', source: 'Court list' }, owner, { confirmed: true }).ok);
+    assert.equal(repo.getArticle(live.id).status, 'reviewed');
+    res = await generate(live.id);
+    assert.equal(res.status, 422);
+    assert.match(res.text, /open check/);
+    assert.equal(sent.length, 1, 'an article the gate took down was sent to the AI');
+
+    // F9: a reviewed article (never live) is not re-gated by the entry; the route checks it before any request.
+    const kept = makeArticle({ kind: 'explainer', title: 'Social on a reviewed article', status: 'reviewed', fields: { what_happened: 'A buyer at Jalan Tersembunyi Indah paid a fee.' } });
+    clear(kept.id);
+    assert.ok(registers.addRestriction({ edition: 'MY', terms: 'Jalan Tersembunyi Indah', order_text: 'Suppression order over the location.', source: 'Court list' }, owner, { confirmed: true }).ok);
+    assert.equal(repo.getFlags(kept.id).some((f) => !f.resolved), false, 'the register does not re-gate a reviewed article');
+    res = await generate(kept.id);
+    assert.equal(res.status, 422);
+    assert.equal(sent.length, 1, 'an article never checked against the new entry was sent to the AI');
+    assert.ok(repo.getFlags(kept.id).some((f) => !f.resolved && f.rule_id === 'REGISTER'));
+    assert.equal(sent.some((x) => /Lorong Senyap Rahsia|Jalan Tersembunyi Indah/.test(x.body)), false);
+
+    // F14: an article linked to a judgment from a source whose text may not go to the AI.
+    assert.ok(engine.recordPermission('manual', { permission: 'person_only', ai_allowed: 0, note: 'Editors may enter judgments by hand. No AI use.' }, owner).ok);
+    const text = `${'The worker was dismissed after asking for unpaid overtime, and the employer said the role had ended. '.repeat(30)}\nThe court ordered the employer to pay the wages.`;
+    const t = new Date().toISOString();
+    const cid = Number(q.run(
+      `INSERT INTO candidates(edition, source_key, citation, case_name, court, text, text_status, text_length, status, created_by, created_at, updated_at)
+       VALUES('MY', 'manual', '[2026] MLJU 8888', 'Gamma Workers Union v Delta Sdn Bhd', 'Industrial Court', ?, 'full', ?, 'drafted', 'Editor Person', ?, ?)`,
+      text, text.length, t, t,
+    ).lastInsertRowid);
+    const linked = makeArticle({ kind: 'explainer', title: 'Social from a judgment without AI permission', status: 'reviewed', options: { candidate_id: cid } });
+    repo.syncAutoFlags(linked.id);
+    clear(linked.id);
+    res = await generate(linked.id);
+    assert.equal(res.status, 422);
+    assert.match(res.text, /does not allow AI/);
+    assert.equal(sent.length, 1, 'text from a source without AI permission was sent to the AI');
+    // The template drafts stay available.
+    res = await as.editor.post(`/admin/articles/${linked.id}/social/generate`, { lang: 'en', engine: 'template' });
+    assert.equal(res.status, 303);
+    assert.equal(sent.length, 1);
+  } finally {
+    config.ai.enabled = saved.enabled;
+    if (saved.key === undefined) delete process.env.ANTHROPIC_API_KEY;
+    else process.env.ANTHROPIC_API_KEY = saved.key;
+    if (saved.url === undefined) delete process.env.ANTHROPIC_BASE_URL;
+    else process.env.ANTHROPIC_BASE_URL = saved.url;
+    if (!saved.gate) q.run('DELETE FROM settings WHERE key = ?', repo.GATE_APPLIED_SETTING);
+    engine.recordPermission('manual', { permission: 'not_recorded', note: 'Back to the default.' }, owner);
+    await new Promise((r) => fake.close(r));
+  }
 });

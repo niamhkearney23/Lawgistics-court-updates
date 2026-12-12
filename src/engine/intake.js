@@ -11,7 +11,7 @@ import { q, tx, now as nowIso } from '../db.js';
 import { getArticle, getSetting, logHistory, syncAutoFlags } from '../repo.js';
 import { EDITIONS, SOURCE_PERMISSIONS } from '../constants.js';
 import { resolveDeps } from './deps.js';
-import { getSource } from './sources.js';
+import { enteredLinkProblem, getSource } from './sources.js';
 import { CITATION_RX, headerFacts } from './extract.js';
 import { ENGINE_ACTOR, claimForDrafting, gateCandidate, getCandidateMeta, insertCandidate, textHash, findDuplicate } from './store.js';
 import { scoreRules } from './triage.js';
@@ -43,6 +43,16 @@ function checkJudgmentInput(input, edition, { needText }) {
   const text = String(input.text ?? '');
   const url = trim(input.url);
   if (url && !/^https:\/\/[^\s<>"]+$/i.test(url)) problems.push('The link must start with https://');
+  else if (url && src) {
+    // A judgment is entered under the source it came from, so that source's permission applies (F12).
+    let why;
+    try {
+      why = enteredLinkProblem(url, src);
+    } catch {
+      why = 'the source registry could not be read to check it';
+    }
+    if (why) problems.push(`The link cannot be used with "${src.name}": ${why}. Enter the judgment under the source it came from.`);
+  }
   if (url.length > 2000) problems.push('The link is too long.');
   if (needText && !text.trim()) problems.push('Paste the full judgment, including the cover page and the orders.');
   if (!needText && !text.trim() && !url) problems.push('Paste the full judgment, including the cover page and the orders.');

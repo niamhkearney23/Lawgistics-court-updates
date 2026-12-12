@@ -101,6 +101,57 @@ export function getSource(key) {
   return withHosts(q.get('SELECT * FROM judgment_sources WHERE key = ?', String(key ?? '')));
 }
 
+/**
+ * The sites each source publishes judgments on, matched with any subdomain (F12). They name the source a link
+ * belongs to even when no host is recorded for it (the refused sources have none), so a judgment from one source's
+ * site is never taken in under another source's permission. These domains were not read from the sites
+ * themselves: an owner should confirm them, and a source's recorded hosts count as well.
+ */
+export const KNOWN_DOMAINS = Object.freeze({
+  'au-austlii': Object.freeze(['austlii.edu.au']),
+  'au-qld': Object.freeze(['queenslandjudgments.com.au', 'sclqld.org.au']),
+  'au-fcfcoa': Object.freeze(['fcfcoa.gov.au', 'familycourt.gov.au', 'federalcircuitcourt.gov.au']),
+  'au-hca': Object.freeze(['hcourt.gov.au']),
+  'au-nswcaselaw': Object.freeze(['caselaw.nsw.gov.au']),
+  'au-fca': Object.freeze(['fedcourt.gov.au']),
+  'my-ejudgment': Object.freeze(['kehakiman.gov.my']),
+  'my-kehakiman-summaries': Object.freeze(['kehakiman.gov.my']),
+});
+
+const onDomain = (host, domain) => host === domain || host.endsWith(`.${domain}`);
+
+/** True when a host is one of the source's recorded hosts or on one of its known sites. */
+export function sourceHasHost(source, host) {
+  const h = normaliseHost(host);
+  if (!source || !h) return false;
+  return (source.hosts ?? []).includes(h) || (KNOWN_DOMAINS[source.key] ?? []).some((d) => onDomain(h, d));
+}
+
+/** The registry sources a host belongs to (recorded hosts or known sites). */
+export function sourcesForHost(host) {
+  return listSources().filter((s) => sourceHasHost(s, host));
+}
+
+/**
+ * Why a link a person entered may not be used under the chosen source, or ''. A link on a site that belongs to
+ * another source is refused, and so is a link on an unknown site when the chosen source has sites of its own.
+ * A link on no known site under a source with none (an editor's own copy) is accepted. Not https: refused.
+ * Throws when the registry cannot be read (callers treat that as a problem: fail closed).
+ */
+export function enteredLinkProblem(url, source) {
+  const raw = String(url ?? '').trim();
+  if (!raw) return '';
+  const host = httpsHost(raw);
+  if (!host) return 'the link is not a plain https address';
+  if (sourceHasHost(source, host)) return '';
+  const owners = sourcesForHost(host).filter((s) => s.key !== source?.key);
+  const chosen = source?.name || source?.key || 'the chosen source';
+  if (owners.length) return `${host} is a site of "${owners.map((s) => s.name).join('", "')}", not of "${chosen}"`;
+  const own = [...(source?.hosts ?? []), ...(KNOWN_DOMAINS[source?.key] ?? [])];
+  if (own.length) return `${host} is not one of the sites of "${chosen}" (${[...new Set(own)].join(', ')})`;
+  return '';
+}
+
 /** Sources a person may enter a judgment from for this edition (permission auto_allowed or person_only). */
 export function intakeSources(edition) {
   return listSources().filter((s) => (s.edition === '*' || s.edition === edition) && ['auto_allowed', 'person_only'].includes(s.permission));

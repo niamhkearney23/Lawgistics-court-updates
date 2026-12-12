@@ -8,7 +8,7 @@ import { q, tx, now as nowIso } from '../db.js';
 import { getSetting, listActiveRestrictions } from '../repo.js';
 import { runGate } from '../gate/index.js';
 import { asList, clip, hashKey, normalise, sha256 } from '../gate/normalise.js';
-import { getSource } from './sources.js';
+import { enteredLinkProblem, getSource } from './sources.js';
 import { linkProblem } from './fetch.js';
 
 /** The name the engine signs with. users.js reserves it, so no account can take it. */
@@ -68,6 +68,20 @@ export function storedFindings(c) {
   }
 }
 
+/**
+ * True when the AI may be given this candidate's judgment as far as its text goes (A6, DECISIONS 2): text_status
+ * 'full', at least MIN_TEXT characters, and no NO_TEXT finding, even a released one. findings: the gate's
+ * findings; the stored ones when not given. Drafting and triage both use it (F15).
+ */
+export function hasFullText(c, findings) {
+  const list = Array.isArray(findings) ? findings : storedFindings(c);
+  return (
+    c?.text_status === 'full' &&
+    String(c?.text ?? '').length >= MIN_TEXT &&
+    !list.some((f) => String(f?.rule_id ?? '').replace(/^cand:/, '') === 'NO_TEXT')
+  );
+}
+
 /** A hash of a judgment's text after normalising, for spotting the same text pasted twice, or ''. */
 export function textHash(text) {
   const t = normalise(text);
@@ -92,8 +106,13 @@ export function linkProblemOf(c, source) {
   if (i >= 0) return note.slice(i + LINK_REFUSED.length).split('\n')[0].trim() || 'the link was refused';
   // A collected candidate's link must be on the source's own hosts.
   if (c?.created_by === ENGINE_ACTOR && c?.url) return linkProblem(c.url, source?.hosts ?? []);
-  if (c?.url && !/^https:\/\//i.test(String(c.url))) return 'the link is not https';
-  return '';
+  // A link a person entered must not be on another source's site, nor off the chosen source's own sites (F12).
+  if (!c?.url) return '';
+  try {
+    return enteredLinkProblem(c.url, source);
+  } catch {
+    return 'the source registry could not be read to check the link';
+  }
 }
 export const linkRefusedNote = (problem) => `${LINK_REFUSED}${problem}`;
 

@@ -288,9 +288,11 @@ test('an http link, an oversized body, a PDF and a timeout each end blocked by N
 
 test('url-only intake is held by NO_TEXT, nothing is fetched and the AI is never called', () => {
   allowManual();
+  allowFca();
   const f = fakeFetch({});
   const { calls, ai } = fakeAi();
-  const r = engine.intakeManual(intakeFields({ url: fcaLink(3001), citation: '[2026] FCA 3001' }), editor, { ai, fetchImpl: f.impl, now: clock });
+  // A Federal Court link is entered under the Federal Court's own source (a link on its site under 'manual' is refused: F12).
+  const r = engine.intakeManual(intakeFields({ source_key: 'au-fca', url: fcaLink(3001), citation: '[2026] FCA 3001' }), editor, { ai, fetchImpl: f.impl, now: clock });
   assert.equal(r.ok, true, JSON.stringify(r.problems));
   assert.equal(r.blocked, true);
   assert.equal(r.background, null);
@@ -654,4 +656,182 @@ test('the gate reads the whole text before the storage cap, and keeps what it fo
   // Gating again from the stored copy keeps the finding.
   const again = engine.gateCandidate(c.id, { now: NOW });
   assert.ok(again.findings.some((f) => /SUPPRESSION/.test(f.rule_id)));
+});
+
+/* ---------- review findings: what may reach the AI (F10, F11, F12, F15, F22) ---------- */
+
+/** A register entry written straight into the table (the register module itself is tested in registers.test.js). */
+function registerEntry({ edition = 'AU', case_ref = '', terms = '', order_text = '' } = {}) {
+  return Number(q.run(
+    `INSERT INTO restrictions(edition, case_ref, terms, order_text, source, received_at, added_by, created_at) VALUES(?, ?, ?, ?, 'Court list', '2026-12-05', 'Test Editor', ?)`,
+    edition, case_ref, terms, order_text, NOW.toISOString(),
+  ).lastInsertRowid);
+}
+/** Everything one fake AI call was given: the system prompt and the messages. */
+const sentText = (call) => `${call.params.system ?? ''}\n${JSON.stringify(call.params.messages ?? [])}`;
+
+/** Draft a candidate: from intake's background when drafting started, else after a lawyer's release. */
+async function draftedFrom(r, ai, mayNotPublish = 'Nothing further') {
+  if (r.background) return r.background;
+  const rel = engine.releaseCandidate(r.candidate.id, { note: 'Checked by a lawyer for the tests.', may_not_publish: mayNotPublish }, owner, { now: NOW });
+  assert.equal(rel.ok, true, JSON.stringify(rel.problems));
+  const s = engine.startDraft(r.candidate.id, editor, { ai, now: clock });
+  assert.equal(s.ok, true, JSON.stringify(s.problems));
+  return s.background;
+}
+
+test('F10: a register entry never puts its names or order text into the drafting prompt', async () => {
+  allowManual();
+  const { calls, ai } = fakeAi();
+  // (a) Only one word of a restricted name appears in an unrelated judgment. The entry has no order text.
+  registerEntry({ terms: 'Jane Smithson' });
+  const title = 'Smithson Transport Pty Ltd v Sample Holdings Pty Ltd [2026] FCA 1001';
+  const r = engine.intakeManual(
+    { ...intakeFields({ citation: '[2026] FCA 1001', case_name: 'Smithson Transport Pty Ltd v Sample Holdings Pty Ltd', parties: 'Smithson Transport Pty Ltd and Sample Holdings Pty Ltd' }), text: judgment({ title }) },
+    editor, { ai, now: clock },
+  );
+  assert.equal(r.ok, true, JSON.stringify(r.problems));
+  assert.ok(findings(cand(r.candidate.id)).some((f) => f.rule_id === 'REGISTER'), 'the register entry is found');
+  const d = await draftedFrom(r, ai);
+  assert.equal(d.ok, true, d.error);
+  assert.equal(calls.length, 1);
+  assert.equal(sentText(calls[0]).includes('Jane Smithson'), false, 'the restricted name went to the AI');
+  assert.equal(sentText(calls[0]).includes(engine.REGISTER_AI_INSTRUCTION), true, 'the general instruction is given instead');
+
+  // (b) The order behind a judgment's pseudonyms: held, released by a lawyer, then drafted.
+  const order = 'Non-publication order: the applicant Jane Smithson and her daughter Amy Smithson, referred to in the judgment as AB and CD.';
+  registerEntry({ case_ref: '[2026] FCA 1002', order_text: order });
+  const r2 = engine.intakeManual(
+    { ...intakeFields({ citation: '[2026] FCA 1002', case_name: 'Example Retail Pty Ltd v Sample Holdings Pty Ltd' }), text: judgment({ title: 'Example Retail Pty Ltd v Sample Holdings Pty Ltd [2026] FCA 1002' }) },
+    editor, { ai, now: clock },
+  );
+  assert.equal(r2.ok, true, JSON.stringify(r2.problems));
+  assert.equal(r2.blocked, true, 'the citation matches the order');
+  const d2 = await draftedFrom(r2, ai, 'The names of the applicant and her daughter');
+  assert.equal(d2.ok, true, d2.error);
+  assert.equal(calls.length, 2);
+  for (const secret of ['Jane Smithson', 'Amy Smithson', 'Non-publication order: the applicant']) {
+    assert.equal(sentText(calls[1]).includes(secret), false, `"${secret}" went to the AI`);
+  }
+  assert.ok(sentText(calls[1]).includes(engine.REGISTER_AI_INSTRUCTION));
+});
+
+test('F11: a release covers only the findings the lawyer was shown; a register entry added since is not covered', async () => {
+  allowManual();
+  const { calls, ai } = fakeAi();
+  const text = `${judgment()}\n\nA non-publication order under section 37AF of the Federal Court of Australia Act 1976 covers the name of one witness. The witness Peter Example gave evidence about the vans.`;
+  const r = engine.intakeManual({ ...intakeFields({ citation: '[2026] FCA 1001', case_name: 'Example Retail Pty Ltd v Sample Holdings Pty Ltd' }), text }, editor, { ai, now: clock });
+  assert.equal(r.blocked, true);
+  const id = r.candidate.id;
+  const shownKeys = findings(cand(id)).filter((f) => f.severity === 'block').map(engine.findingKey);
+  assert.ok(shownKeys.length);
+  // After the page was shown, someone adds a register entry naming the witness. The stored findings do not have it.
+  registerEntry({ terms: 'Peter Example', order_text: 'Suppression order over the name of the witness.' });
+  assert.equal(ruleIds(cand(id)).includes('REGISTER'), false);
+
+  const input = { note: 'The order covers one witness only.', may_not_publish: 'The witness' };
+  const rel = engine.releaseCandidate(id, input, owner, { now: NOW });
+  assert.equal(rel.ok, false, 'the release covered a finding the lawyer never saw');
+  assert.match(rel.problems.join(' '), /found something new/);
+  assert.equal(cand(id).status, 'blocked');
+  assert.ok(ruleIds(cand(id)).includes('REGISTER'), 'the page now shows the new finding');
+  // The keys of the page as it was first shown are refused too.
+  assert.equal(engine.releaseCandidate(id, { ...input, seen_keys: shownKeys }, owner, { now: NOW }).ok, false);
+  await engine.runEngine({ edition: 'AU', ai, fetchImpl: fakeFetch({}).impl, now: clock });
+  assert.equal(calls.length, 0);
+  assert.equal(cand(id).status, 'blocked');
+
+  // Once the lawyer has been shown it, a release covers it.
+  const again = engine.releaseCandidate(id, input, owner, { now: NOW });
+  assert.equal(again.ok, true, JSON.stringify(again.problems));
+  assert.ok(again.released_keys.some((k) => k.startsWith('REGISTER:')));
+});
+
+test('F12: intake refuses a link on a refused or another source\'s site, and the gate holds one that got in, with no AI call', async () => {
+  allowFca();
+  allowManual();
+  const { calls, ai } = fakeAi();
+  const austlii = 'https://www.austlii.edu.au/cgi-bin/viewdoc/au/cases/cth/FCA/2026/1001.html';
+  const fields = (extra) => ({ ...intakeFields({ citation: '[2026] FCA 1001', case_name: 'Example Retail Pty Ltd v Sample Holdings Pty Ltd', ...extra }), text: judgment() });
+  for (const source_key of ['au-fca', 'manual']) {
+    const r = engine.intakeManual(fields({ source_key, url: austlii }), editor, { ai, now: clock });
+    assert.equal(r.ok, false, `${source_key}: an AustLII link was accepted`);
+    assert.match(r.problems.join(' '), /AustLII/);
+  }
+  // The Federal Court's own site, entered as a copy held by an editor: it belongs to another source.
+  const r2 = engine.intakeManual(fields({ source_key: 'manual', url: fcaLink(1001) }), editor, { ai, now: clock });
+  assert.equal(r2.ok, false);
+  assert.match(r2.problems.join(' '), /Federal Court of Australia judgments/);
+  // A site no source has recorded, under a source whose own hosts are recorded.
+  const r3 = engine.intakeManual(fields({ source_key: 'au-fca', url: 'https://judgments.example.test/2026/1001' }), editor, { ai, now: clock });
+  assert.equal(r3.ok, false);
+  assert.equal(q.get('SELECT COUNT(*) AS n FROM candidates').n, 0);
+  assert.equal(calls.length, 0);
+
+  // A candidate a person entered before the check: SOURCE holds it, and drafting never starts.
+  const t = NOW.toISOString();
+  const body = judgment({ title: 'Example Retail Pty Ltd v Sample Holdings Pty Ltd [2026] FCA 1002' });
+  const id = Number(q.run(
+    `INSERT INTO candidates(edition, source_key, url, citation, case_name, court, text, text_status, text_length, status, created_by, created_at, updated_at)
+     VALUES('AU', 'au-fca', ?, '[2026] FCA 1002', 'Example Retail Pty Ltd v Sample Holdings Pty Ltd', 'Federal Court of Australia', ?, 'full', ?, 'triaged', 'Test Editor', ?, ?)`,
+    austlii, body, body.length, t, t,
+  ).lastInsertRowid);
+  const g = engine.gateCandidate(id, { now: NOW });
+  assert.ok(g.unreleased.some((f) => f.rule_id === 'SOURCE'), 'SOURCE did not hold the AustLII link');
+  assert.equal(cand(id).status, 'blocked');
+  assert.equal(engine.startDraft(id, editor, { ai, now: clock }).ok, false);
+  assert.equal(calls.length, 0);
+
+  // Under its own source, on its own site, the same judgment is accepted.
+  const ok = engine.intakeManual(fields({ source_key: 'au-fca', url: fcaLink(1001) }), editor, { ai, now: clock });
+  assert.equal(ok.ok, true, JSON.stringify(ok.problems));
+  assert.equal(ruleIds(cand(ok.candidate.id)).includes('SOURCE'), false);
+  if (ok.background) await ok.background;
+});
+
+test('F15: a candidate released from NO_TEXT is scored by the rules only and drafted as a skeleton, with no AI call', async () => {
+  allowFca();
+  const link = fcaLink(1005);
+  const f = fakeFetch({
+    [FEED_URL]: () => new Response(rss([{ title: 'Tenant v Landlord Pty Ltd [2026] FCA 1005', link, desc: 'Summary: the tenant sued the landlord over a rental deposit.' }]), { status: 200 }),
+    [link]: () => new Response('%PDF-1.7 binary', { status: 200, headers: { 'content-type': 'application/pdf' } }),
+  });
+  await engine.collectFeeds({ edition: 'AU', fetchImpl: f.impl, now: clock });
+  const c0 = q.get('SELECT * FROM candidates WHERE citation = ?', '[2026] FCA 1005');
+  assert.ok(c0);
+  assert.equal(c0.status, 'blocked');
+  assert.ok(ruleIds(c0).includes('NO_TEXT'));
+  const rel = engine.releaseCandidate(c0.id, { note: 'Write it up from the judgment by hand.', may_not_publish: 'Nothing further' }, owner, { now: NOW });
+  assert.equal(rel.ok, true, JSON.stringify(rel.problems));
+  const { calls, ai } = fakeAi();
+  const run = await engine.runEngine({ edition: 'AU', ai, fetchImpl: f.impl, now: clock });
+  assert.equal(run.ok, true, JSON.stringify(run.errors));
+  assert.equal(calls.length, 0, 'the feed summary of a released NO_TEXT candidate went to the AI');
+  const c = cand(c0.id);
+  assert.equal(engine.storedScores(c).by, 'rules');
+  assert.equal(await engine.scoreAi(c, { ai, now: clock }).then((x) => x.ok), false, 'scoreAi refuses it too');
+  assert.equal(calls.length, 0);
+});
+
+test('F22: after a release, every finding copied to the article is for a lawyer; an editor cannot resolve a former warn', async () => {
+  allowManual();
+  const { ai } = fakeAi();
+  const r = engine.intakeManual(
+    { ...intakeFields({ citation: '[2026] FCA 1001', case_name: 'Example Retail Pty Ltd v Sample Holdings Pty Ltd', restriction_notice: 'A non-publication order under section 37AF covers the name of one witness.' }), text: judgment() },
+    editor, { ai, now: clock },
+  );
+  assert.equal(r.blocked, true);
+  const warns = findings(cand(r.candidate.id)).filter((f) => f.severity === 'warn');
+  assert.ok(warns.length, 'the candidate has warn findings');
+  const d = await draftedFrom(r, ai, 'The witness');
+  assert.equal(d.ok, true, d.error);
+  const flags = repo.getFlags(d.article.id);
+  for (const w of warns) {
+    const flag = flags.find((x) => x.rule_id === `cand:${w.rule_id}` && x.cond_key === w.cond_key);
+    assert.ok(flag, `cand:${w.rule_id} was not copied`);
+    assert.equal(flag.severity, 'lawyer', `cand:${w.rule_id} stayed ${flag.severity}`);
+    const res = repo.resolveFlag(d.article.id, flag.id, 'Looked at it.', editor, { now: NOW });
+    assert.equal(res.ok, false);
+    assert.equal(res.forbidden, true);
+  }
 });

@@ -8,15 +8,15 @@
  * the procedural stage comes from the court (A34). Everything after the AI call happens in one transaction.
  */
 import { tx, q, now as nowIso } from '../db.js';
-import { createArticle, addSource, addFlag, syncAutoFlags, logHistory, getArticle } from '../repo.js';
-import { EDITIONS, STAGES, TOPIC_BY_SLUG } from '../constants.js';
+import { createArticle, addSource, addFlag, syncAutoFlags, logHistory, getArticle, listActiveRestrictions } from '../repo.js';
+import { EDITIONS, SEVERITIES, STAGES, TOPIC_BY_SLUG, isLawyerSeverity } from '../constants.js';
 import { aiInstructions, hideCaseName, stageFromCourt } from '../gate/index.js';
 import { asList } from '../gate/normalise.js';
 import { resolveDeps } from './deps.js';
 import { callAi, DRAFT_SCHEMA } from './aiclient.js';
 import { getSource } from './sources.js';
 import { aiAllowedFor, guessTopic } from './triage.js';
-import { ENGINE_ACTOR, MIN_TEXT, claimForDrafting, gateCandidate, unclaim } from './store.js';
+import { ENGINE_ACTOR, claimForDrafting, gateCandidate, hasFullText, unclaim } from './store.js';
 
 export const FULL_TEXT_CHARS = 150_000;
 export const HEAD_CHARS = 120_000;
@@ -88,6 +88,37 @@ export function draftSystemPrompt(edition, { instructions = '', courtStage = '' 
 const str = (d, k) => (typeof d?.[k] === 'string' ? d[k] : null);
 
 /**
+ * What the AI is told about a restrictions register entry (F10): general words only. A register entry's names,
+ * case reference and order text are the protected content itself, so none of it goes into a prompt; the
+ * article-stage REGISTER check catches any of it that reaches a draft.
+ */
+export const REGISTER_AI_INSTRUCTION = 'A restriction recorded by the publication may cover this case. Name no party or other person, and give no detail that could identify anyone it may protect.';
+const REGISTER_HIDDEN = '[a detail the restrictions register protects]';
+const isRegisterFinding = (f) => String(f?.rule_id ?? '').replace(/^cand:/, '') === 'REGISTER';
+const escapeRx = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/**
+ * The legal instructions for the drafting prompt. REGISTER findings carry REGISTER_AI_INSTRUCTION instead of their
+ * own wording, and any term or order text of an active register entry of the edition (or '*') that still appears,
+ * for example in a lawyer's typed instruction, is replaced. Throws when the register cannot be read (fail closed).
+ */
+export function promptInstructions(findings, releaseInstruction, edition, { now } = {}) {
+  const list = (Array.isArray(findings) ? findings : []).filter(Boolean).map((f) => (isRegisterFinding(f) ? { ...f, ai_instruction: REGISTER_AI_INSTRUCTION } : f));
+  let text = aiInstructions(list, releaseInstruction);
+  const hidden = new Set();
+  for (const r of listActiveRestrictions(edition, now)) {
+    for (const t of asList(r.terms)) if (t.length >= 3) hidden.add(t);
+    const order = String(r.order_text ?? '').trim();
+    if (order.length >= 3) hidden.add(order);
+  }
+  // Longest first, so a full name is replaced before a shorter term inside it.
+  for (const t of [...hidden].sort((x, y) => y.length - x.length)) {
+    text = text.replace(new RegExp(`(?<![\\p{L}\\p{N}])${escapeRx(t)}(?![\\p{L}\\p{N}])`, 'giu'), REGISTER_HIDDEN);
+  }
+  return text;
+}
+
+/**
  * Draft a candidate into an article.
  *  user: the actor for history (default 'engine').
  *  options: { claimed (the caller already claimed it), signal, deadline, ai, now, fetchImpl }
@@ -105,7 +136,7 @@ export async function draftCandidate(candidateOrId, user = ENGINE_ACTOR, { claim
     const c = gate.candidate;
     const findings = gate.findings;
     const source = getSource(c.source_key);
-    const fullText = c.text_status === 'full' && String(c.text ?? '').length >= MIN_TEXT && !findings.some((f) => f.rule_id === 'NO_TEXT');
+    const fullText = hasFullText(c, findings);
     const aiPermitted = aiAllowedFor(source, deps);
     const appealPending = findings.some((f) => f.rule_id === 'APPEAL_PENDING');
     const courtStage = stageFromCourt(c.edition, c.court_code || c.citation, c.court, { appealPending });
@@ -122,7 +153,7 @@ export async function draftCandidate(candidateOrId, user = ENGINE_ACTOR, { claim
         stage_set_by_the_court: STAGES[courtStage]?.label ?? '',
       };
       const res = await callAi(deps, {
-        system: draftSystemPrompt(c.edition, { instructions: aiInstructions(findings, c.release_instruction), courtStage }),
+        system: draftSystemPrompt(c.edition, { instructions: promptInstructions(findings, c.release_instruction, c.edition, { now: deps.now() }), courtStage }),
         user: `Case details:\n${JSON.stringify(details, null, 2)}\n\n${note ? `${note}\n\n` : ''}The judgment:\n${body}`,
         schema: DRAFT_SCHEMA,
         signal,
@@ -175,10 +206,16 @@ export async function draftCandidate(candidateOrId, user = ENGINE_ACTOR, { claim
       const src = addSource(a.id, { title: judgmentTitle, url, source_type: 'judgment', note: `From the source registry entry "${sourceName}" (${c.source_key || 'none'}). Not yet checked.` }, actor, { now: deps.now() });
       if (!src.ok) throw new Error(`the judgment source could not be added: ${(src.problems || []).join(' ')}`);
       const t = deps.now().toISOString();
+      // After a lawyer's release every finding is for a lawyer (DESIGN, Severity; F22): a warn finding is copied at
+      // lawyer level, so an editor cannot clear it on an article the gate once held. An unknown severity is too.
+      const released = Boolean(c.released_at);
       for (const f of findings) {
+        const raise = released ? !isLawyerSeverity(f.severity) : !SEVERITIES[f.severity];
+        const severity = raise ? 'lawyer' : f.severity;
+        const note = raise && released ? `${String(f.message ?? '')} A lawyer released this judgment, so a lawyer checks this too.` : String(f.message ?? '');
         q.run(
           `INSERT OR IGNORE INTO flags(article_id, flag_type, note, auto, created_at, severity, rule_id, evidence, cond_key) VALUES(?,?,?,1,?,?,?,?,?)`,
-          a.id, f.flag_type || 'other', String(f.message ?? ''), t, f.severity, `cand:${f.rule_id}`, String(f.evidence ?? '').slice(0, 200), String(f.cond_key ?? ''),
+          a.id, f.flag_type || 'other', note.trim(), t, severity, `cand:${f.rule_id}`, String(f.evidence ?? '').slice(0, 200), String(f.cond_key ?? ''),
         );
       }
       if (!aiUsed) {

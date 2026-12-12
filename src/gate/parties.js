@@ -85,6 +85,31 @@ const PSEUDONYM_PARTY = [
 /** Read the owner's list of known bodies (acronyms or names), one per line or as an array. */
 export const knownBodiesList = (v) => asList(v);
 
+/** Words that mark a personal name ("bin", "a/l", "anak", "@"): a party with one is a person, whatever acronym it holds. */
+const PERSON_MARKER_RX = /(?<![\p{L}\p{N}])(?:bin|binti|binte|bte|bt|a\/l|a\/p|s\/o|d\/o|anak|alias)(?![\p{L}\p{N}])|\s@\s/iu;
+
+/** The party as a known body is written on its own: no leading "the" and no "(M)" or "(Malaysia)". */
+const bodyCore = (p) => p.replace(/^the\s+/i, '').replace(/\s*\((?:M|Malaysia)\)\s*/gi, ' ').replace(/\s+/g, ' ').trim();
+
+/**
+ * True when one of the owner's known bodies names this party (A36, review F19). A known body matches the whole
+ * party in any case. Inside a longer party it matches only where it cannot be part of a personal name: an
+ * acronym ("MARA") letter for letter in a party not written all in capitals ("Kolej MARA Banting", never
+ * "Mara binti Yusof" or "MARA BINTI YUSOF"), and a body of two or more words in any case. Never inside a party
+ * with a personal-name marker such as "bin" or "a/l".
+ */
+function knownBodyMatch(p, kb) {
+  const body = String(kb ?? '').replace(/\s+/g, ' ').trim();
+  if (!body) return false;
+  if (bodyCore(p).toLowerCase() === bodyCore(body).toLowerCase()) return true;
+  if (PERSON_MARKER_RX.test(p)) return false;
+  const src = `(?<![\\p{L}\\p{N}])${reEscape(body).replace(/\\? /g, '\\s+')}(?![\\p{L}\\p{N}])`;
+  if (/\s/.test(body)) return new RegExp(src, 'iu').test(p);
+  const acronym = /^[\p{L}\p{N}&.-]+$/u.test(body) && (body.match(/\p{Lu}/gu) || []).length >= 2;
+  if (!acronym || isAllCaps(p)) return false;
+  return new RegExp(src, 'u').test(p);
+}
+
 /** True when a party is an organisation or public body. */
 export function isOrganisation(party, knownBodies = []) {
   const p = String(party ?? '').replace(/\s+/g, ' ').trim();
@@ -92,11 +117,7 @@ export function isOrganisation(party, knownBodies = []) {
   const bare = p.replace(/^the\s+/i, '').toLowerCase();
   if (WHOLE_PARTY_BODIES.has(p.toLowerCase()) || WHOLE_PARTY_BODIES.has(bare)) return true;
   if (ORG_RX.test(p)) return true;
-  for (const kb of knownBodiesList(knownBodies)) {
-    const rx = new RegExp(`(?<![\\p{L}\\p{N}])${reEscape(kb).replace(/\\? /g, '\\s+')}(?![\\p{L}\\p{N}])`, 'iu');
-    if (rx.test(p)) return true;
-  }
-  return false;
+  return knownBodiesList(knownBodies).some((kb) => knownBodyMatch(p, kb));
 }
 
 /** True when the whole party is how a court writes an anonymised party: initials, "BZD17", "Plaintiff M70/2011". */
@@ -116,6 +137,43 @@ function stripTrailers(s) {
 }
 
 const cleanEnds = (s) => String(s).replace(/^[\s,;:(&]+|[\s,;:(&]+$/g, '').replace(/\(\s*$/, '').trim();
+
+/** Words in a firm's or company's name that name nobody: "& Co", "& Sons", "dan Anak-Anak", "& Partners". */
+const FIRM_FILLER = new Set(['co', 'son', 'sons', 'daughter', 'daughters', 'brother', 'brothers', 'bros', 'sister', 'sisters', 'family', 'keluarga',
+  'anak', 'rakan', 'rakan-rakan', 'kongsi', 'partner', 'partners', 'associate', 'associates', 'company', 'companies']);
+
+/** True when a piece of a side reads as one person's name: two or more name words, or a title and one, and no digits. */
+function personLike(piece) {
+  if (/\d/.test(piece)) return false;
+  const titled = TITLE_RX.test(piece);
+  const words = piece.replace(TITLE_RX, '').split(/\s+/).filter(Boolean);
+  if (!words.length || words.length > 7) return false;
+  if (!words.every((w) => /^[\p{L}][\p{L}'’.\/-]*$/u.test(w) || w === '@')) return false;
+  if (!words.some((w) => /^\p{Lu}/u.test(w))) return false;
+  return words.length >= 2 || titled;
+}
+
+/** True when a company's name carries a word of its own ("Tan Holdings Sdn Bhd"), not only "& Co" or "& Sons Sdn Bhd". */
+const distinctiveOrg = (piece) =>
+  nameTokens(piece.replace(/-/g, ' ')).some((t) => /^\p{L}{3,}$/u.test(t) && !NAME_STOP.has(t) && !FIRM_FILLER.has(t));
+
+/**
+ * A side that joins a person and a company ("Tan Ah Kow & Tan Holdings Sdn Bhd", "Tan Ah Kow dan Tan Holdings
+ * Sdn Bhd") is read as two parties, so the person stays a private party (review F5). The side is split only
+ * when every piece is a person's name or a company with a word of its own: a firm such as "Zaid Ibrahim & Co",
+ * "Lim Kok Wing & Sons Sdn Bhd" or "Tan & Tan Developments Bhd" stays one organisation.
+ */
+function splitMixedSide(tested, knownBodies) {
+  if (!/\s(?:&|and|dan)\s/i.test(tested)) return null;
+  const pieces = tested.split(/\s*,\s*|\s+(?:&|and|dan)\s+/i).map(cleanEnds).filter(Boolean);
+  if (pieces.length < 2) return null;
+  const kinds = pieces.map((piece) => {
+    if (isOrganisation(piece, knownBodies)) return distinctiveOrg(piece) ? 'org' : null;
+    return personLike(piece) ? 'person' : null;
+  });
+  if (kinds.includes(null) || !kinds.includes('org') || !kinds.includes('person')) return null;
+  return pieces.map((piece, i) => ({ piece, org: kinds[i] === 'org' }));
+}
 
 function analyseParty(raw, knownBodies, role = 'party') {
   const original = cleanEnds(stripTrailers(String(raw)));
@@ -140,10 +198,14 @@ function analyseParty(raw, knownBodies, role = 'party') {
   const capacity = cap ? cap[0].replace(/^,?\s+/, '') : '';
   const tested = cleanEnds(cap ? work.slice(0, cap.index) : work);
   if (!tested) return out;
-  const display = titleCaseIfAllCaps(tested);
   const org = isOrganisation(tested, knownBodies);
-  const pseudonym = !org && (pseudonymTag || isPseudonymParty(tested));
-  out.unshift({ name: pseudonym ? tested : display, original: tested, org, person: !org, pseudonym, capacity, role });
+  const mixed = org ? splitMixedSide(tested, knownBodies) : null;
+  const sides = mixed ?? [{ piece: tested, org }];
+  const here = sides.map(({ piece, org: isOrg }) => {
+    const pseudonym = !isOrg && (pseudonymTag || isPseudonymParty(piece));
+    return { name: pseudonym ? piece : titleCaseIfAllCaps(piece), original: piece, org: isOrg, person: !isOrg, pseudonym, capacity, role };
+  });
+  out.unshift(...here);
   return out;
 }
 
@@ -245,6 +307,25 @@ function splitAliases(name) {
 
 const stripTitles = (name) => String(name).replace(TITLE_RX, '').trim();
 
+/** Family names of two letters (review F4): a name word in any place of a party's name. */
+export const TWO_LETTER_SURNAMES = new Set(['ng', 'ho', 'ma', 'ip', 'wu', 'yu', 'lo', 'ko', 'au', 'oh', 'ee', 'yi', 'li', 'lu', 'hu', 'xu', 'ye', 'vo', 'vu', 'ly', 'le', 'ou']);
+
+/** Two-letter words that are everyday English or Malay, or the middle of a Chinese name ("Ah"): never a term alone. */
+export const TWO_LETTER_WORDS = new Set(['no', 'on', 'do', 'to', 'an', 'ah', 'in', 'at', 'as', 'am', 'be', 'by', 'go', 'he', 'if', 'is', 'it', 'me',
+  'my', 'of', 'or', 'so', 'up', 'us', 'we', 'di', 'ke', 'ni', 'tu', 'ia', 'ya', 'la', 'pa', 'al', 'ap', 'ok', 'hi', 'eh', 'ex', 'id', 'mc', 'st',
+  'jr', 'sr', 'mr', 'ms', 'dr', 'en', 'pn', 'hj', 'bt', 'bn', 'de', 'da', 'du', 'el', 'ad', 're', 'vs', 'yb']);
+
+/**
+ * True when a two-letter word of a person's name is kept as a term: a known family name in any place, or the
+ * first or last word of a name of two or more words ("Jo Smith", "Ng Ah Bi"), never an everyday word.
+ */
+function keepShortWord(w, index, count) {
+  const lower = w.toLowerCase();
+  if (TWO_LETTER_WORDS.has(lower) || NAME_STOP.has(lower)) return false;
+  if (TWO_LETTER_SURNAMES.has(lower)) return true;
+  return count >= 2 && (index === 0 || index === count - 1);
+}
+
 /**
  * The name terms a public text must not carry: every natural-person party's full name (each alias
  * too, without titles) and each name word of 3 or more letters that is not a stop word.
@@ -271,13 +352,21 @@ export function extractPartyTerms(caseName, text = '', opts = {}) {
       const bare = stripTitles(alias);
       if (!bare || !/\p{L}{2}/u.test(bare)) continue;
       push(full, bare);
-      for (const word of bare.split(/[^\p{L}\p{N}'/]+/u)) {
+      const words = bare.split(/[^\p{L}\p{N}'/]+/u).filter(Boolean);
+      words.forEach((word, i) => {
         const w = word.replace(/'/g, '');
         const canon = nameTokens(w)[0];
-        if (!canon || w.length < 3 || !/^\p{L}+$/u.test(w) || NAME_STOP.has(canon)) continue;
+        if (!canon || !/^\p{L}+$/u.test(w) || NAME_STOP.has(canon)) return;
+        if (w.length < 2 || (w.length === 2 && !keepShortWord(w, i, words.length))) return;
         push(tokens, w);
-      }
+      });
     }
   }
   return [...full, ...tokens];
 }
+
+/** The helpers behind parseParties and extractPartyTerms, so rulesHash() changes when any of them changes. */
+export const PARTY_HELPERS = Object.freeze([
+  analyseParty, stripTrailers, cleanEnds, splitMixedSide, personLike, distinctiveOrg, FIRM_FILLER, knownBodyMatch, PERSON_MARKER_RX, bodyCore,
+  keepShortWord, TWO_LETTER_SURNAMES, TWO_LETTER_WORDS, splitAliases, stripTitles, cleanNameLine, WHOLE_PARTY_BODIES, ORG_RX,
+]);

@@ -747,3 +747,285 @@ test('scripts/gate.js: exit 0 when clean, 2 on block, lawyer or redact, 1 on bad
   assert.equal(cli({ edition: 'AU', text: 5 }).status, 1);
   assert.equal(cli([1, 2]).status, 1);
 });
+
+/* ---------------------------------------------------------------- review findings F2 to F19 */
+
+test('F2 SEXUAL: the usual Malay and Australian offence words trip at candidate and article stage', () => {
+  const meta = { case_name: 'Lim Bee Hong v Tan Ah Kow', court: 'High Court', decision_date: '2026-11-20' };
+  for (const s of [
+    'Plaintif mendakwa defendan telah meliwat beliau pada tahun 2019.',
+    'Mangsa telah diliwat oleh defendan.',
+    'Tuntutan ganti rugi atas perbuatan liwat.',
+    'The plaintiff alleged that the defendant had sodomised him in 2019.',
+    'Allegations of sodomy were made in the defamation suit.',
+    'Defendan didakwa melakukan persetubuhan dengan plaintif tanpa kerelaan.',
+    'Defendan telah menyetubuhi mangsa.',
+    'Plaintif menuntut ganti rugi kerana amang seksual oleh majikannya.',
+    'Dia dituduh atas kesalahan seksual terhadap seorang pelajar.',
+    'The respondent was found to have had sexual intercourse without consent with the applicant.',
+    'The claim alleged sexual touching of the claimant by the director.',
+    'The allegations concerned carnal intercourse against the order of nature.',
+    'He was found to have engaged in sexual activity with a person under 16.',
+  ]) {
+    assert.ok(has(cand(s, meta), 'SEXUAL', 'block'), `candidate: ${s}`);
+    assert.ok(has(art({ what_happened: s }, { meta }), 'SEXUAL', 'block'), `article: ${s}`);
+  }
+  // Sexual harassment is held for a lawyer, not blocked.
+  for (const s of ['The employee alleged sexual harassment by her supervisor.', 'Aduan gangguan seksual telah dibuat terhadap pengurus itu.']) {
+    const r = cand(s, meta);
+    assert.ok(has(r, 'SEXUAL', 'lawyer'), s);
+    assert.ok(!has(r, 'SEXUAL', 'block'), s);
+  }
+  // A sexual finding escalates PRIVATE_PARTY and hides the case name, as before.
+  const r = cand('Plaintif mendakwa defendan telah meliwat beliau.', meta);
+  assert.ok(has(r, 'PRIVATE_PARTY', 'redact'));
+  assert.equal(hideCaseName(r.findings), true);
+});
+
+test('F2 near misses: consent, touching and intercourse in a civil or contract sense do not trip SEXUAL', () => {
+  for (const s of [
+    'The variation needed the written consent of the landlord.',
+    'The tenant did not consent to the sale, and the orders were made by consent.',
+    'Matters touching the construction of the agreement were argued at length.',
+    'The ruling touched on the duty of care owed to the purchaser.',
+    'There was no commercial intercourse between the two companies after 2019.',
+    'The developer obtained the consent of the purchaser before touching up the plans.',
+    'Pembeli bersetuju dengan syarat perjanjian itu.',
+    'The Sodom and Gomorrah painting was sold at auction.',
+    'Plaintif tidak memberi kerelaan untuk pindaan perjanjian.',
+  ]) {
+    assert.ok(!has(cand(s), 'SEXUAL'), `candidate: ${s}`);
+    assert.ok(!has(art({ what_happened: s }), 'SEXUAL'), `article: ${s}`);
+  }
+});
+
+test('F3 NAME_IN_DRAFT: a party with a lay title (President, Member, Commissioner, Hon) is not taken for a judge', () => {
+  const meta = { case_name: 'Tan Ah Kow v Persatuan Penduduk Taman Melati', court: 'High Court', decision_date: '2026-09-01' };
+  for (const t of [
+    'Former association President Tan Ah Kow loses bid to stay on',
+    'Residents association President Tan Ah Kow loses bid to stay on',
+    'Council Member Tan Ah Kow loses bid to stay on',
+    'Ex-Commissioner Tan Ah Kow loses bid to stay on',
+    'Police Commissioner Tan Ah Kow loses bid to stay on',
+    'The Hon Tan Ah Kow loses bid to stay on',
+  ]) {
+    for (const stage of ['article', 'social']) assert.ok(has(runGate({ edition: 'MY', stage, meta, surface: { title: t }, now: NOW }), 'NAME_IN_DRAFT', 'block'), `${stage}: ${t}`);
+    assert.ok(has(runGate({ edition: 'MY', stage: 'article', meta, surface: { title: t }, now: NOW }), 'MY_REPORT_PRIVILEGE', 'lawyer'), t);
+  }
+  // HONORIFIC_NAME reads the same way.
+  const hon = runGate({ edition: 'MY', stage: 'social', meta: {}, surface: { body: "Association President Dato' Tan gave evidence." }, now: NOW });
+  assert.ok(has(hon, 'HONORIFIC_NAME', 'lawyer'));
+});
+
+test('F3 near misses: real judicial titles, tribunal members and the President of the Court of Appeal are still judges', () => {
+  const meta = { case_name: 'Lee Ah Kow v Example Sdn Bhd' };
+  for (const d of [
+    'Justice Lee Swee Seng dismissed the claim.',
+    'Lee J dismissed the claim.',
+    'The President of the Court of Appeal, Lee Swee Seng, gave the judgment.',
+    'The President of the Court of Appeal, Tan Sri Lee Swee Seng, gave the judgment.',
+    'Court of Appeal President Lee Swee Seng gave the judgment.',
+    'Industrial Court President Lee gave the award.',
+    'Tribunal President Lee gave the decision.',
+    'Presiding Member Lee dismissed the application.',
+    'Senior Member Lee dismissed the application.',
+    'Judicial Commissioner Lee dismissed the claim.',
+    'Fair Work Commission Commissioner Lee dismissed the application.',
+    'His Honour Lee dismissed the claim.',
+    'Yang Arif Lee dismissed the claim.',
+    'Magistrate Lee dismissed the claim.',
+  ]) assert.ok(!has(art({ decision: d }, { meta }), 'NAME_IN_DRAFT'), d);
+  for (const s of ['Tribunal President Dato\' Lee gave the decision.', 'Mr Justice Smith gave judgment.'])
+    assert.ok(!has(art({ what_happened: s }), 'HONORIFIC_NAME'), s);
+});
+
+test('F4: a two-letter surname is a party term, matched with its capital (any case in the web address)', () => {
+  // Decided more than 30 days before NOW, so the court-report privilege is at risk and MY_REPORT_PRIVILEGE reads the names too.
+  const meta = { case_name: 'Ng Ah Bi v Example Sdn Bhd', court: 'High Court', decision_date: '2026-09-01' };
+  assert.ok(extractPartyTerms('Ng Ah Bi v Example Sdn Bhd').includes('Ng'));
+  assert.ok(extractPartyTerms('John Ma v Example Pty Ltd').includes('Ma'));
+  assert.ok(extractPartyTerms('Mary Ng Mei Ling v Example Sdn Bhd').includes('Ng'));
+  const r = runGate({ edition: 'MY', stage: 'article', meta, surface: { title: 'Ng wins back RM40,000 deposit from developer', hook: 'Ng sued the developer', slug: 'ng-wins-back-deposit' }, now: NOW });
+  const fields = find(r, 'NAME_IN_DRAFT').map((f) => f.field);
+  for (const k of ['title', 'hook', 'slug']) assert.ok(fields.includes(k), k);
+  assert.ok(has(r, 'MY_REPORT_PRIVILEGE', 'lawyer'));
+  for (const body of ['NG WINS BACK DEPOSIT FROM DEVELOPER', 'Mr Ng won his deposit back.'])
+    assert.ok(has(runGate({ edition: 'MY', stage: 'social', meta, surface: { body }, now: NOW }), 'NAME_IN_DRAFT', 'block'), body);
+});
+
+test('F4 near misses: "No", "On", "Ho Chi Minh City", "IP", "Ma\'am" and another Ng are not taken as the party', () => {
+  for (const [caseName, text] of [
+    ['Ho Ah Bi v Example Sdn Bhd', 'No deposit was paid. On appeal, the buyer of a flat in Ho Chi Minh City lost.'],
+    ['Ip Kam Wah v Example Sdn Bhd', 'The IP rights in the design were assigned to the developer.'],
+    ['Ma Siew Lan v Example Sdn Bhd', "The clerk said: Ma'am, the deposit is paid."],
+    ['Ng Ah Bi v Example Sdn Bhd', 'The developer called Ng Kok Wah, its engineer, who said the tiles were sound.'],
+    ['Ng Ah Bi v Example Sdn Bhd', 'Ng J allowed the claim.'],
+  ]) assert.ok(!has(art({ what_happened: text }, { meta: { case_name: caseName } }), 'NAME_IN_DRAFT'), `${caseName}: ${text}`);
+  // Common two-letter words and the middle of a Chinese name are never terms on their own.
+  assert.deepEqual(extractPartyTerms('Tan Ah Kow v Example Sdn Bhd', ''), ['Tan Ah Kow', 'Tan', 'Kow']);
+  for (const w of ['No', 'On', 'Ah', 'An', 'Do'])
+    assert.ok(!extractPartyTerms(`${w} Lee Ming v Example Sdn Bhd`, '').includes(w), w);
+});
+
+test('F5: a side that joins a person and a company keeps the person as a private party', () => {
+  for (const cn of [
+    'Tan Ah Kow & Tan Holdings Sdn Bhd v Malayan Banking Berhad',
+    'Tan Ah Kow and Tan Holdings Sdn Bhd v Malayan Banking Berhad',
+    'Tan Ah Kow dan Tan Holdings Sdn Bhd lwn Malayan Banking Berhad',
+    'TAN AH KOW & TAN HOLDINGS SDN BHD lwn MALAYAN BANKING BERHAD',
+    'Tan Holdings Sdn Bhd & Tan Ah Kow v Malayan Banking Berhad',
+  ]) {
+    const p = parseParties(cn);
+    assert.deepEqual(p.persons, ['Tan Ah Kow'], cn);
+    assert.ok(p.parties.some((x) => x.org && /^Tan Holdings Sdn Bhd$/i.test(x.original)), cn);
+    const r = art({ title: 'Tan Ah Kow loses claim against bank' }, { meta: { case_name: cn } });
+    assert.ok(has(r, 'PRIVATE_PARTY'), cn);
+    assert.ok(has(r, 'NAME_IN_DRAFT', 'block'), cn);
+    assert.equal(hideCaseName(r.findings), true, cn);
+    // The company keeps its own name: "Tan" inside it is not the person.
+    assert.ok(!has(art({ title: 'Tan Holdings Sdn Bhd loses claim against bank' }, { meta: { case_name: cn } }), 'NAME_IN_DRAFT'), cn);
+  }
+  assert.deepEqual(parseParties("Dato' Lim Kok Wing & Lim Kok Wing Holdings Sdn Bhd v Maybank Berhad").persons, ["Dato' Lim Kok Wing"]);
+  assert.ok(extractPartyTerms("Dato' Lim Kok Wing & Lim Kok Wing Holdings Sdn Bhd v Maybank Berhad").includes('Lim Kok Wing'));
+  assert.deepEqual(parseParties('Tan Ah Kow, Lim Bee Hong & Tan Holdings Sdn Bhd v Maybank Berhad').persons, ['Tan Ah Kow', 'Lim Bee Hong']);
+});
+
+test('F5 near misses: firm and company names joined by "&", "and" or "dan" stay organisations', () => {
+  for (const cn of [
+    'Tan & Tan Developments Bhd v Ernst & Young PLT',
+    'Lim & Tan Securities Sdn Bhd v Maybank Berhad',
+    'Johnson and Johnson Sdn Bhd v Example Bhd',
+    'Zaid Ibrahim & Co v Example Sdn Bhd',
+    'Abdul Raman Saad & Associates v Example Sdn Bhd',
+    'Rahmat Lim & Partners v Example Sdn Bhd',
+    'Lim Kok Wing & Sons Sdn Bhd v Example Bhd',
+    'Kedai Emas Tan dan Anak-Anak Sdn Bhd lwn Example Sdn Bhd',
+    'Syarikat Perniagaan Lim dan Anak-Anak Sdn Bhd lwn Example Sdn Bhd',
+    'Malayan Banking Berhad and Hong Leong Bank Berhad v Example Sdn Bhd',
+  ]) assert.deepEqual(parseParties(cn).persons, [], cn);
+});
+
+const lbh = (over = {}) => restriction({ id: 9, terms: ['Lim Bee Hong'], order_text: 'Name of the complainant not to be published.', ...over });
+const regGo = (text, { stage = 'article', restrictions = [lbh()], key = 'what_happened' } = {}) =>
+  runGate({ edition: 'MY', stage, meta: { case_name: 'Re an application', court: 'High Court', decision_date: '2026-11-20' }, surface: { [key]: text }, restrictions, now: NOW });
+
+test('F6 REGISTER: part of a restricted name made of short words is caught in the public text, for a lawyer', () => {
+  for (const t of [
+    'Lim told the court she was not paid.',
+    'Bee Hong told the court she was not paid.',
+    'Ms Lim told the court.',
+    "Lim's evidence was accepted.",
+    'LIM TOLD THE COURT SHE WAS NOT PAID.',
+    'Lim Wins Unpaid Wages Claim',
+  ]) {
+    for (const stage of ['article', 'social']) {
+      const r = regGo(t, { stage });
+      assert.ok(has(r, 'REGISTER', 'lawyer'), `${stage}: ${t}`);
+      assert.ok(!has(r, 'REGISTER', 'block'), `${stage}: ${t}`);
+    }
+  }
+  // The family name on its own, even when it has two letters.
+  assert.ok(has(regGo('Ng told the court she was not paid.', { restrictions: [lbh({ terms: ['Ng Mei Ling'] })] }), 'REGISTER', 'lawyer'));
+  // A term with only one long word: that word alone is caught too.
+  assert.ok(has(regGo('Aminah told the court.', { restrictions: [lbh({ terms: ['Siti Aminah'] })] }), 'REGISTER', 'lawyer'));
+  // Two words of the name together, in the web address too.
+  assert.ok(has(regGo('bee-hong-wins-wages-claim', { key: 'slug' }), 'REGISTER', 'lawyer'));
+  // The whole name still blocks.
+  assert.ok(has(regGo('LIM BEE HONG told the court.'), 'REGISTER', 'block'));
+  // One finding for "Bee Hong", not one per word as well.
+  assert.equal(find(regGo('Bee Hong told the court.'), 'REGISTER').length, 1);
+});
+
+test('F6 near misses: other people, judges and places that share a short word do not trip REGISTER', () => {
+  for (const t of [
+    'Lim Kok Wing University lost the appeal.',
+    'Lim J dismissed the claim.',
+    'Justice Lim Chong Fong dismissed the claim.',
+    'The goods were shipped through Hong Kong.',
+    'Hong Leong Bank Berhad won the appeal.',
+    'A bee farm and its hives were sold.',
+    'The limb was injured at work.',
+    'The lim of the claim was not argued.',
+  ]) assert.ok(!has(regGo(t), 'REGISTER'), t);
+  // Short words are looked for in what we publish, not in the judgment: a judgment that mentions another Lim is not held.
+  assert.ok(!has(cand('Lim told the court that he was not paid for the tiles.', {}, { restrictions: [lbh()] }), 'REGISTER'));
+  // The slug alone: a single short word is not enough there, where every word is lower case.
+  assert.ok(!has(regGo('lim-kok-wing-university-loses-appeal', { key: 'slug' }), 'REGISTER'));
+});
+
+test('F8 HONORIFIC_NAME: titled names in capitals and names with an apostrophe', () => {
+  for (const t of [
+    'MR LIM gave evidence.',
+    'MR LIM GAVE EVIDENCE.',
+    "Mr O'Brien gave evidence.",
+    "Ms O'Neill gave evidence.",
+    "MR O'BRIEN GAVE EVIDENCE.",
+    'MADAM TAN GAVE EVIDENCE.',
+    "DATO' SRI AHMAD GAVE EVIDENCE.",
+    'ENCIK AHMAD gave evidence.',
+    'MR NG gave evidence.',
+  ]) {
+    assert.ok(has(runGate({ edition: 'MY', stage: 'social', meta: {}, surface: { body: t }, now: NOW }), 'HONORIFIC_NAME', 'lawyer'), `social: ${t}`);
+    assert.ok(has(art({ what_happened: t }), 'HONORIFIC_NAME', 'lawyer'), `article: ${t}`);
+  }
+});
+
+test('F8 near misses: judges, streets and pseudonyms in capitals are not caught', () => {
+  for (const t of [
+    'MR JUSTICE LIM GAVE JUDGMENT.',
+    'TUAN HAKIM AHMAD PRESIDED.',
+    "YANG ARIF DATO' LIM PRESIDED.",
+    'THE OFFICE IS ON JALAN TUN RAZAK.',
+    'MS AB GAVE EVIDENCE.',
+    'Ms AB gave evidence.',
+    'Mr X gave evidence.',
+    'Mr Justice Smith gave judgment.',
+  ]) assert.ok(!has(runGate({ edition: 'MY', stage: 'social', meta: {}, surface: { body: t }, now: NOW }), 'HONORIFIC_NAME'), t);
+});
+
+const WITNESSES = ['Ravindran Muthusamy', 'Kamarul Ariffin Yusof', 'Lim Siew Ling', 'Nurul Huda Kamaruddin', 'Gopal Subramaniam', 'Tan Mei Fong', 'Azlan Shah Rahim', 'Chong Wei Liang', 'Faridah Hanim Osman', 'Suresh Kumar Pillai', 'Wong Ah Seng'];
+
+test('F17 REGISTER: a new restriction always gets its own finding, however many an earlier one has', () => {
+  const judgment = `The witnesses were ${WITNESSES.join(', ')}. The director of the respondent, Haridas Narayanan, signed the variation.${PAD}`;
+  const entryA = restriction({ id: 1, terms: WITNESSES.join('\n'), order_text: 'Witness identities may not be published.' });
+  for (const idB of [2, 10, 'new']) {
+    const entryB = restriction({ id: idB, terms: 'Haridas Narayanan', order_text: 'Nothing identifying the director may be published.' });
+    const r = art({ what_happened: 'The director of the buyer, Haridas Narayanan, signed the variation.' }, { text: judgment, restrictions: [entryA, entryB] });
+    const f = find(r, 'REGISTER');
+    assert.ok(f.some((x) => x.message.includes('Nothing identifying the director')), `entry ${idB}`);
+    assert.equal(f.filter((x) => x.message.includes('Witness identities')).length, 10, `entry ${idB}`);
+    const c = runGate({ edition: 'MY', stage: 'candidate', meta: {}, text: judgment, candidate: { id: 5, text_status: 'full' }, source: { permission: 'auto_allowed', kind: 'rss' }, restrictions: [entryA, entryB], now: NOW });
+    assert.ok(find(c, 'REGISTER').some((x) => x.message.includes('Nothing identifying the director')), `candidate, entry ${idB}`);
+  }
+});
+
+test('F17 near miss: one restriction is still capped at 10 findings, the tenth saying how many more', () => {
+  const judgment = `The witnesses were ${WITNESSES.join(', ')}.${PAD}`;
+  const f = find(cand(judgment, {}, { restrictions: [restriction({ id: 1, terms: WITNESSES.join('\n') })] }), 'REGISTER');
+  assert.equal(f.length, 10);
+  assert.equal(f.filter((x) => /and 1 more$/.test(x.message)).length, 1);
+});
+
+test('F19 known bodies: an acronym that is also a name part never turns a person into an organisation', () => {
+  for (const [cn, kb, person] of [
+    ['Mara binti Yusof v Example Sdn Bhd', ['MARA'], 'Mara binti Yusof'],
+    ['Siti Uda binti Hassan v Example Sdn Bhd', ['UDA'], 'Siti Uda binti Hassan'],
+    ['Ali bin Ahmad v Example Sdn Bhd', ['ALI'], 'Ali bin Ahmad'],
+    ['Ros Lim v Pendaftar Pertubuhan', ['ROS'], 'Ros Lim'],
+    ['MARA BINTI YUSOF v EXAMPLE SDN BHD', ['MARA'], 'Mara binti Yusof'],
+    ['ROS LIM v PENDAFTAR PERTUBUHAN', ['ROS'], 'Ros Lim'],
+    ['Ros Lim v Pendaftar Pertubuhan', ['ros'], 'Ros Lim'],
+  ]) assert.deepEqual(parseParties(cn, { known_bodies: kb }).persons, [person], `${cn} with ${kb}`);
+  const r = art({ title: 'Ros Lim loses appeal over society election' }, { meta: { case_name: 'Ros Lim v Pendaftar Pertubuhan' }, known_bodies: ['ROS'] });
+  assert.ok(has(r, 'NAME_IN_DRAFT', 'block'));
+  assert.ok(has(r, 'PRIVATE_PARTY'));
+});
+
+test('F19 near misses: a known body is still an organisation as a whole party, or inside a body\'s name', () => {
+  assert.deepEqual(parseParties('MARA v Tan Ah Kow', { known_bodies: ['MARA'] }).persons, ['Tan Ah Kow']);
+  assert.deepEqual(parseParties('The MARA v Tan Ah Kow', { known_bodies: ['MARA'] }).persons, ['Tan Ah Kow']);
+  assert.deepEqual(parseParties('Kolej MARA Banting v Tan Ah Kow', { known_bodies: ['MARA'] }).persons, ['Tan Ah Kow']);
+  assert.deepEqual(parseParties('Hartanah Maju v Smith', { known_bodies: ['Hartanah Maju'] }).persons, ['Smith']);
+  assert.deepEqual(parseParties('HARTANAH MAJU v SMITH', { known_bodies: ['Hartanah Maju'] }).persons, ['Smith']);
+  assert.deepEqual(parseParties('Hartanah Maju Development v Smith', { known_bodies: ['Hartanah Maju'] }).persons, ['Smith']);
+});

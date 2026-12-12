@@ -31,6 +31,7 @@ const registers = await import('../src/registers.js');
 const social = await import('../src/social.js');
 const library = await import('../src/library.js');
 const ai = await import('../src/ai.js');
+const engine = await import('../src/engine/index.js');
 
 /** The test clock. */
 const T = new Date('2026-12-06T02:00:00Z');
@@ -479,7 +480,9 @@ test('the case name is left out of the AI brief when a private_names flag exists
   // Flags that cannot be read count as hiding it.
   assert.equal(ai.briefHidesCaseName(null), true);
 
-  // What is sent to the drafting service leaves it out too.
+  // What is sent to the drafting service leaves it out too. AI copy is only drafted once no check is open (F1).
+  repo.syncAutoFlags(a.id, { now: T });
+  resolveAll(a.id);
   let sent = '';
   const client = {
     messages: {
@@ -528,4 +531,77 @@ test('copy in the registers module has no dashes and never calls the publication
     assert.doesNotMatch(text, /[\u2013\u2014]/, `${f} has a dash`);
     assert.doesNotMatch(text, /\bindependent\b/i, `${f} calls the publication independent`);
   }
+});
+
+/* ---------- review findings F1, F9, F14: what AI social copy may be given ---------- */
+
+test('F1, F9, F14: AI social copy sends nothing while a check is open, against a new register entry, or from a source that does not allow AI', async () => {
+  const calls = [];
+  const client = {
+    messages: {
+      create: async (req) => {
+        calls.push(req);
+        return { stop_reason: 'end_turn', content: [{ type: 'text', text: JSON.stringify({ carousel: [{ heading: 'A deposit', body: 'Back.' }], reel: 'r', caption: 'c', newsletter: 'n' }) }] };
+      },
+    },
+  };
+  const draft = (id, extra = {}) => ai.generateAiDrafts(repo.getArticle(id), 'en', 'https://site.test/x', { client, now: T, ...extra });
+  const sentAll = () => calls.map((c) => `${c.system}\n${JSON.stringify(c.messages)}`).join('\n');
+
+  // The control: a clean reviewed explainer is drafted with one call.
+  const clean = explainer({ title: 'Can a gym keep a joining fee after a move?' });
+  toReviewed(clean.id);
+  const ok = await draft(clean.id);
+  assert.equal(ok.ok, true, ok.error);
+  assert.equal(calls.length, 1);
+
+  // F1: a register entry takes a live article down to reviewed, with an open REGISTER check. Passing no flags changes nothing.
+  const live = publish(explainer({ title: 'Can a developer keep a booking deposit?', what_happened: 'A buyer at Kampung Rahsia Indah paid a deposit.' }).id);
+  const added = registers.addRestriction({ edition: 'MY', terms: 'Kampung Rahsia Indah', order_text: 'Suppression order over the location.' }, editor, { confirmed: true, now: T });
+  assert.equal(added.ok, true);
+  assert.equal(repo.getArticle(live.id).status, 'reviewed');
+  for (const extra of [{}, { flags: [] }]) {
+    const res = await draft(live.id, extra);
+    assert.equal(res.ok, false, 'an article the gate took down was sent to the AI');
+    assert.equal(res.refused, true);
+  }
+  assert.equal(calls.length, 1);
+  // No brief is made for it either, whatever flags a caller passes.
+  assert.throws(() => ai.articleBrief(repo.getArticle(live.id), { flags: [] }), /open check/);
+
+  // F9: a reviewed article that was never live is not re-gated when an entry is added; the AI path checks it first.
+  const kept = explainer({ title: 'Can a developer keep a cancellation fee?', what_happened: 'A buyer at Bukit Sembunyi Jaya paid a fee.' });
+  toReviewed(kept.id);
+  const added2 = registers.addRestriction({ edition: 'MY', terms: 'Bukit Sembunyi Jaya', order_text: 'Suppression order over the location.' }, editor, { confirmed: true, now: T });
+  assert.equal(added2.ok, true);
+  const res9 = await draft(kept.id);
+  assert.equal(res9.ok, false, 'an article never checked against the new entry was sent to the AI');
+  assert.equal(calls.length, 1);
+  assert.ok(openFlags(kept.id).some((f) => f.rule_id === 'REGISTER'), 'the check is now on the article');
+  assert.equal(sentAll().includes('Kampung Rahsia Indah') || sentAll().includes('Bukit Sembunyi Jaya'), false);
+
+  // F14: an article linked to a judgment from a source that a person may use but whose text may not go to the AI.
+  assert.equal(engine.recordPermission('manual', { permission: 'person_only', ai_allowed: 0, note: 'Editors may enter judgments by hand. No AI use.' }, owner).ok, true);
+  const judgmentText = `${'The buyer of a condominium unit paid a booking deposit to the developer, which later cancelled the sale. '.repeat(30)}\nThe court ordered the developer to refund the deposit.`;
+  const cid = Number(q.run(
+    `INSERT INTO candidates(edition, source_key, citation, case_name, court, text, text_status, text_length, status, created_by, created_at, updated_at)
+     VALUES('MY', 'manual', '[2026] MLJU 7777', 'Alpha Homes Sdn Bhd v Beta Developments Sdn Bhd', 'High Court', ?, 'full', ?, 'drafted', 'Test Editor', ?, ?)`,
+    judgmentText, judgmentText.length, T.toISOString(), T.toISOString(),
+  ).lastInsertRowid);
+  const quote = 'The buyer of a condominium unit paid a booking deposit to the developer, which later cancelled the sale.';
+  const linked = explainer({ title: 'Can a developer cancel a sale and keep the deposit?', record: `Finding: ${quote}` }, { candidate_id: cid });
+  repo.syncAutoFlags(linked.id, { now: T });
+  toReviewed(linked.id);
+  const res14 = await draft(linked.id);
+  assert.equal(res14.ok, false, 'text from a source without AI permission was sent to the AI');
+  assert.match(res14.problems.join(' '), /does not allow AI/);
+  assert.equal(calls.length, 1);
+  // Once the owner records that AI may be used, the same article is drafted.
+  assert.equal(engine.recordPermission('manual', { permission: 'auto_allowed', ai_allowed: 1, note: 'AI use agreed for the tests.' }, owner).ok, true);
+  const ok14 = await draft(linked.id);
+  assert.equal(ok14.ok, true, ok14.error);
+  assert.equal(calls.length, 2);
+  assert.equal(engine.recordPermission('manual', { permission: 'not_recorded', note: 'Back to the default.' }, owner).ok, true);
+  lift(added.restriction.id);
+  lift(added2.restriction.id);
 });

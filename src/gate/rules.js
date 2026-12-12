@@ -7,9 +7,9 @@
  * Every legal basis here is a working note for the publication's lawyer, not legal advice: each one
  * ends "to confirm with a lawyer".
  */
-import { keyText, snippet, clip, sentenceAround, hashKey, foldAccents, reEscape, asList } from './normalise.js';
-import { nameRegexes, nameTokens, normaliseName } from './names.js';
-import { parseParties, extractPartyTerms, NAME_STOP } from './parties.js';
+import { keyText, snippet, clip, sentenceAround, hashKey, foldAccents, reEscape, asList, isAllCaps, titleCaseIfAllCaps } from './normalise.js';
+import { nameRegexes, nameTokens, normaliseName, TITLE_RX } from './names.js';
+import { parseParties, extractPartyTerms, isOrganisation, NAME_STOP, TWO_LETTER_SURNAMES, TWO_LETTER_WORDS } from './parties.js';
 import { normaliseFileNumber } from './numbers.js';
 import { courtLevel, stageFromCourt, STAGE_FINALITY } from './courts.js';
 
@@ -144,12 +144,30 @@ function orgSpans(ctx, folded) {
   return spans;
 }
 
-const JUDGE_BEFORE = /\b(?:Justice|Judge|Hakim|Magistrate|Registrar|Yang Arif|Honour|Hon\.?|Commissioner|Coroner|Member|President|Majistret|Pendaftar)\s+(?:[A-Z][\w'.-]*\s+){0,3}$/;
+/** A court or tribunal named just before a lay title makes it judicial: "Court of Appeal President", "Tribunal Member". */
+const COURT_WORD =
+  '(?:Court(?:\\s+of\\s+(?:Criminal\\s+)?Appeal)?|Tribunal|Fair\\s+Work\\s+Commission|Industrial\\s+Relations\\s+Commission|Mahkamah(?:\\s+[A-Z][\\p{L}]*){0,2}|NCAT|AAT|ART|VCAT|QCAT|WASAT|SACAT|ACAT|NTCAT|TASCAT|FWC)';
+/**
+ * A name just after one of these is a judge (review F3). Titles a judge or tribunal member always has stand alone;
+ * "President", "Member", "Commissioner" and "Hon" are also lay titles (an association's president, a council
+ * member, a police commissioner, a member of parliament), so they count only with a court or tribunal named
+ * just before them, or as "President of the Court of Appeal," before the name.
+ */
+const JUDGE_BEFORE = new RegExp(
+  '(?:\\b(?:Justice|Judge|Hakim|Magistrate|Majistret|Registrar|Pendaftar|Yang\\s+Arif|Coroner|Honour|Judicial\\s+Commissioner|Pesuruhjaya\\s+Kehakiman|Presiding\\s+Member|Senior\\s+Member)' +
+    `|\\b${COURT_WORD}\\s+(?:President|Presiden|Deputy\\s+President|Vice\\s+President|Member|Commissioner|Hon\\.?)` +
+    `|\\b(?:President|Presiden|Deputy\\s+President)\\s+(?:(?:of|the)\\s+|[A-Z][\\p{L}]*\\s+){0,5}?${COURT_WORD}\\s*,)` +
+    "\\s+(?:[A-Z][\\w'’.-]*\\s+){0,3}$",
+  'u',
+);
 const JUDGE_AFTER = /^\s*,?\s*(?:J|JJ|JC|JCA|FCJ|CJ|CJM|PCA|JA|AJ|AJA|ACJ|DCJ|FJ|CJ\(M\)|CJ\(SS\)|P|DP|SM|JR|AsJ)\b/;
+
+/** Text in capitals is read in title case before a title is looked for, so "MR JUSTICE LIM" reads as "Mr Justice Lim". */
+const capsAware = (s) => (isAllCaps(s) ? titleCaseIfAllCaps(s) : s);
 
 /** True when a name match sits next to a judicial title, so it names the judge. */
 function judgeAdjacent(folded, index, length) {
-  return JUDGE_BEFORE.test(folded.slice(Math.max(0, index - 60), index)) || JUDGE_AFTER.test(folded.slice(index + length, index + length + 14));
+  return JUDGE_BEFORE.test(capsAware(folded.slice(Math.max(0, index - 80), index))) || JUDGE_AFTER.test(folded.slice(index + length, index + length + 14));
 }
 
 /** Fields written in lower case by design, where a name cannot be told by its capital letter. */
@@ -160,15 +178,21 @@ const LOWER_CASE_FIELD = /^(?:slug|image_path)$|:url$/;
  * name or naming a judge. A one-word term ("Rose", "Young") counts only with a capital letter, except
  * in fields written in lower case (the web address, file names, URLs); a full name counts in any case.
  */
-function findTerm(term, folded, spans, fieldKey = '') {
-  const single = nameTokens(term).length === 1;
-  const needCapital = single && !LOWER_CASE_FIELD.test(fieldKey);
+function findTerm(term, folded, spans, fieldKey = '', own = null) {
+  const toks = nameTokens(term);
+  const single = toks.length === 1;
+  const lowerField = LOWER_CASE_FIELD.test(fieldKey);
+  const needCapital = single && !lowerField;
+  // A two-letter family name ("Ng", "Ho", "Ma") is read more strictly than a longer word (review F4).
+  const short = single && /^\p{L}{2}$/u.test(toks[0]);
+  const shortOpts = short ? { lowerField, caps: caseless(folded), own: own ?? new Set(toks) } : null;
   for (const rx of nameRegexes(term)) {
     rx.lastIndex = 0;
     for (const m of folded.matchAll(rx)) {
       const s = m.index;
       const e = s + m[0].length;
       if (needCapital && !/^\p{Lu}/u.test(m[0])) continue;
+      if (short && !readsAsName(folded, s, e, shortOpts)) continue;
       if (spans.some(([a, b]) => s >= a && e <= b)) continue;
       if (judgeAdjacent(folded, s, m[0].length)) continue;
       return { index: s, length: m[0].length, text: m[0] };
@@ -177,17 +201,56 @@ function findTerm(term, folded, spans, fieldKey = '') {
   return null;
 }
 
+/**
+ * True when a field is written without case, so a capital letter cannot mark a name: all capitals, or a
+ * headline with nearly every word capitalised ("Lim Wins Unpaid Wages Claim").
+ */
+function caseless(text) {
+  const s = String(text ?? '');
+  if (isAllCaps(s)) return true;
+  const words = s.match(/\p{L}[\p{L}'’-]*/gu) || [];
+  if (words.length < 3) return false;
+  return words.filter((w) => /^\p{Lu}/u.test(w)).length / words.length >= 0.8;
+}
+
+/** Places and phrases that begin with a two-letter family name but name nobody. */
+const SHORT_COLLOCATION = /^(?:Ho[\s-]+Chi[\s-]+Minh|Au[\s-]+pair|Ma[\s-]+On[\s-]+Shan|Lo[\s-]+Wu)(?![\p{L}])/iu;
+
+/**
+ * True when a short word of a name found at s..e reads as that name (reviews F4 and F6): it has its capital
+ * (a two-letter word in capitals only in a field with no case, so "IP" is not "Ip"), it is not joined to another
+ * word by an apostrophe or a hyphen ("Ma'am", "Bi-annual"; "Ng's" is fine), and the next word is not a
+ * capitalised word from someone else's name or a place ("Ng Kok Wah", "Hong Kong", "Ho Chi Minh"). In the web
+ * address and other lower-case fields only the place names are ruled out.
+ */
+function readsAsName(folded, s, e, { lowerField = false, caps = false, own = new Set() } = {}) {
+  if (SHORT_COLLOCATION.test(folded.slice(s, s + 30))) return false;
+  if (lowerField) return true;
+  const word = folded.slice(s, e);
+  if (!/^\p{Lu}/u.test(word)) return false;
+  if (!caps && word.replace(/[^\p{L}]/gu, '').length <= 2 && !/\p{Ll}/u.test(word)) return false;
+  if (/\p{L}['’-]$/u.test(folded.slice(Math.max(0, s - 2), s))) return false;
+  const after = folded.slice(e, e + 4);
+  if (/^-\p{L}/u.test(after) || (/^['’]\p{L}/u.test(after) && !/^['’]s(?!\p{L})/u.test(after))) return false;
+  if (!caps) {
+    const next = folded.slice(e).match(/^\s(\p{Lu}[\p{L}'’]*)/u);
+    if (next && !own.has(nameTokens(next[1])[0])) return false;
+  }
+  return true;
+}
+
 /** Party terms found in the public surface: [{ term, field, index, length, folded }]. Full names first; a token already covered by a full name in the same field is skipped. */
 function termsInSurface(ctx) {
   if (ctx.memo.surfaceTerms) return ctx.memo.surfaceTerms;
   const terms = partyTerms(ctx);
+  const own = new Set(terms.flatMap((t) => nameTokens(t)));
   const out = [];
   for (const field of ctx.surface) {
     const folded = foldAccents(field.text);
     const spans = orgSpans(ctx, folded);
     const covered = [];
     for (const term of terms) {
-      const hit = findTerm(term, folded, spans, field.key);
+      const hit = findTerm(term, folded, spans, field.key, own);
       if (!hit) continue;
       const e = hit.index + hit.length;
       if (covered.some(([a, b]) => hit.index >= a && e <= b)) continue;
@@ -270,7 +333,16 @@ const PATTERNS = {
     'incest(?:uous)?', 'child\\s+(?:abuse|exploitation)\\s+material', 'child\\s+pornography',
     'Sexual\\s+Offences\\s+against\\s+Children\\s+Act', 'Akta\\s+Kesalahan-?\\s?Kesalahan\\s+Seksual\\s+Terhadap\\s+Kanak-?\\s?Kanak',
     'Judicial\\s+Proceedings\\s+Reports\\s+Act', `${SECTION}578A`, 'Criminal\\s+Law\\s+\\(Sexual\\s+Offences\\)\\s+Act', '103ZZ[A-Z]*', '15YR',
+    // Review F2: the words Malaysian and Australian judgments use for the offence itself.
+    `${BM_PREFIX}liwat${BM_SUFFIX}`, '(?:ber|per|di|ter)?setubuh(?:an|i)?', 'menyetubuhi?', 'amang\\s+seksual', 'kesalahan(?:-kesalahan)?\\s+seksual',
+    'serangan\\s+seksual', 'pornografi\\s+kanak-?\\s?kanak', 'pengantunan(?:\\s+kanak-?\\s?kanak)?',
+    'sodom(?:y|ise[sd]?|ize[sd]?|ising|izing|ites?)', 'carnal\\s+(?:intercourse|knowledge|connection)',
+    'sexual\\s+intercourse\\s+without\\s+(?:\\w+\\s+)?consent', 'sexual\\s+intercourse\\s+with\\s+(?:a\\s+)?(?:child|minor|young\\s+person|person\\s+under)',
+    'sexual\\s+(?:touching|penetration|servitude)', 'sexual\\s+(?:activity|acts?)\\s+(?:with|of|on|upon|involving|towards?)',
+    'persistent\\s+sexual\\s+abuse',
   ],
+  /** Sexual harassment is not an offence that bars naming a complainant, but it is close enough for a lawyer to read. */
+  sexual_harassment: ['sexual(?:ly)?\\s+harass(?:ment|ed|ing)?', 'gangguan\\s+seksual', 'mengganggu\\s+secara\\s+seksual'],
   criminal_mention: [
     'the\\s+accused', 'accused\\s+persons?', 'tertuduh', 'convicted\\s+of', 'sentenced\\s+to', 'orang\\s+kena\\s+tuduh', 'dituduh',
     'pertuduhan', 'disabitkan', 'sabitan', 'dijatuhi\\s+hukuman', 'hukuman\\s+penjara', `${BM_PREFIX}(?:culik|dera)${BM_SUFFIX}`,
@@ -435,6 +507,8 @@ export const RULES = Object.freeze([
         if (own && ctx.stage === 'candidate') continue;
         const terms = asList(res.terms);
         const version = hashKey(res.order_text ?? '', JSON.stringify(terms), res.expires_at ?? '');
+        // Each restriction has its own cap of 10 findings, so a new one is never crowded out by an older one (review F17).
+        const capGroup = `restriction:${res.id}`;
         const date = res.received_at || res.created_at || 'an unknown date';
         const base = `Matches a restriction recorded on ${date}: ${clip(res.order_text ?? '', 120)}`;
         const ai = res.order_text ? `Leave out everything this restriction covers: "${clip(res.order_text, 200)}"` : `Do not publish: ${clip(terms.join('; '), 200)}`;
@@ -460,32 +534,38 @@ export const RULES = Object.freeze([
                 }
               }
             }
-            if (hit) out.push({ message: `${base}. The case reference matches.`, evidence, keyParts: [res.id, version, `ref:${norm}`], sortKey: `${res.id}|ref:${norm}`, ai_instruction: ai });
+            if (hit) out.push({ message: `${base}. The case reference matches.`, evidence, keyParts: [res.id, version, `ref:${norm}`], sortKey: `${res.id}|ref:${norm}`, ai_instruction: ai, capGroup });
           }
         }
 
-        // Terms: a whole term blocks; one word of 4 or more letters from it is for a lawyer.
+        // Terms: a whole term blocks; part of one is for a lawyer.
+        const publicBodies = haystacks.filter((b) => b.kind === 'surface' || b.kind === 'library');
+        const partFinding = (tok, body, evidence) => ({
+          severity: 'lawyer',
+          message: `${base}. Part of a restricted name matches: ${tok}. A lawyer checks whether it is the same person.${where(body)}`,
+          evidence,
+          keyParts: [res.id, version, `token:${tok}`],
+          sortKey: `${res.id}|token:${tok}`,
+          ai_instruction: ai,
+          field: body.kind === 'surface' ? body.key : undefined,
+          capGroup,
+        });
         for (const term of terms) {
           const full = searchName(term, haystacks);
           if (full) {
-            out.push({ message: `${base}. Restricted term: ${clip(term, 60)}.${where(full.body)}`, evidence: full.evidence, keyParts: [res.id, version, normaliseName(term)], sortKey: `${res.id}|${normaliseName(term)}`, ai_instruction: ai, field: full.body.kind === 'surface' ? full.body.key : undefined });
+            out.push({ message: `${base}. Restricted term: ${clip(term, 60)}.${where(full.body)}`, evidence: full.evidence, keyParts: [res.id, version, normaliseName(term)], sortKey: `${res.id}|${normaliseName(term)}`, ai_instruction: ai, field: full.body.kind === 'surface' ? full.body.key : undefined, capGroup });
             continue;
           }
+          // A26: each word of 4 or more letters, wherever it appears (the judgment too), when the term has two or more.
           const toks = [...new Set(nameTokens(term))].filter((t) => /^\p{L}{4,}$/u.test(t) && !NAME_STOP.has(t));
-          if (toks.length < 2) continue;
-          for (const tok of toks) {
-            const part = searchName(tok, haystacks);
-            if (!part) continue;
-            out.push({
-              severity: 'lawyer',
-              message: `${base}. Part of a restricted name matches: ${tok}. A lawyer checks whether it is the same person.${where(part.body)}`,
-              evidence: part.evidence,
-              keyParts: [res.id, version, `token:${tok}`],
-              sortKey: `${res.id}|token:${tok}`,
-              ai_instruction: ai,
-              field: part.body.kind === 'surface' ? part.body.key : undefined,
-            });
+          if (toks.length >= 2) {
+            for (const tok of toks) {
+              const part = searchName(tok, haystacks);
+              if (part) out.push(partFinding(tok, part.body, part.evidence));
+            }
           }
+          // Review F6: in what we publish, also two words of the name together and each shorter name word, read as a name.
+          for (const p of publicNameParts(term, publicBodies, ctx)) out.push(partFinding(p.part, p.body, p.evidence));
         }
       }
       return out;
@@ -751,6 +831,7 @@ export const RULES = Object.freeze([
       grooming: [/\bgroom(?:ing|ed)\b/gi],
       penal_sections: [one(`\\b${SECTION}(?:354|375|376|377[A-E]?)\\b`)],
       wa_36c: [one(`\\b${SECTION}36C\\b`)],
+      harassment: [one(`\\b(?:${PATTERNS.sexual_harassment.join('|')})\\b`)],
     },
     check(ctx) {
       const P = this.patterns;
@@ -762,8 +843,14 @@ export const RULES = Object.freeze([
         { rx: P.grooming[0], accept: (m, b) => /\b(?:child|children|minor|minors|sexual|online|offen[cs]es?)\b/i.test(b.text.slice(Math.max(0, m.index - 40), m.index + m[0].length + 40)) },
         { rx: P.penal_sections[0], accept: () => penal },
         { rx: P.wa_36c[0], accept: () => waEvidence },
+        { rx: P.harassment[0], severity: 'lawyer', tag: 'harassment' },
       ]);
-      return textFindings(hits, this);
+      return textFindings(hits, this, {
+        message: (h) =>
+          h.tag === 'harassment' && h.severity === 'lawyer'
+            ? 'Sexual harassment is alleged. A lawyer checks whether anything may identify the complainant.'
+            : this.message,
+      });
     },
   }),
 
@@ -1161,22 +1248,29 @@ export const RULES = Object.freeze([
     basis_detail: [{ instrument: 'Defamation Act 1957 (MY); Defamation Acts (AU)', provision: 'Identification', note: 'Titled names.', confidence: CONFIRM }],
     patterns: {
       titled: [
-        /\b(?:Tan\s+Sri|Puan\s+Sri|Toh\s+Puan|Datuk\s+Seri|Dato'\s?Seri|Dato'\s?Sri|Dato\s+Seri|Dato\s+Sri|Datuk\s+Sri|Datin\s+Paduka|Datuk|Dato'?|Datin|Tun|Tengku|Tunku|Haji|Hajah|Hj|Mr|Mrs|Ms|Miss|Mdm|Madam|Dr|Encik|En|Puan|Pn|Cik|Tuan)\.?\s+[A-Z][a-z]+/g,
+        /\b(?:Tan\s+Sri|Puan\s+Sri|Toh\s+Puan|Datuk\s+Seri|Dato'\s?Seri|Dato'\s?Sri|Dato\s+Seri|Dato\s+Sri|Datuk\s+Sri|Datin\s+Paduka|Datuk|Dato'?|Datin|Tun|Tengku|Tunku|Haji|Hajah|Hj|Mr|Mrs|Ms|Miss|Mdm|Madam|Dr|Encik|En|Puan|Pn|Cik|Tuan)\.?\s+(?:[A-Z][a-z]+|[A-Z]['’][A-Z][a-z]+)/g,
+        // The same titles in capitals (review F8). "MISS" and "EN" are left out: in capitals they are also ordinary words.
+        new RegExp(
+          "\\b(?:TAN\\s+SRI|PUAN\\s+SRI|TOH\\s+PUAN|DATUK\\s+SERI|DATO['’]\\s?SERI|DATO['’]\\s?SRI|DATO\\s+SERI|DATO\\s+SRI|DATUK\\s+SRI|DATIN\\s+PADUKA|DATUK|DATO['’]?|DATIN|TUN|TENGKU|TUNKU|HAJI|HAJAH|HJ|MR|MRS|MS|MDM|MADAM|DR|ENCIK|PUAN|PN|CIK|TUAN)\\.?\\s+" +
+            `(?:[A-Z]{3,}|[A-Z]['’][A-Z]{2,}|(?:${[...TWO_LETTER_SURNAMES].map((s) => s.toUpperCase()).join('|')}))(?![A-Za-z'’])`,
+          'g',
+        ),
       ],
       malay_indian: [/\b[A-Z][a-z]+\s+(?:bin|binti|bt|bte|a\/l|a\/p|s\/o|d\/o)\s+[A-Z]/g],
     },
     check(ctx) {
-      const judgeWord = /^(?:Justice|Judge|Hakim|Magistrate|Registrar|Commissioner|Coroner|President|Member|Majistret|Pendaftar|Speaker|Chief|Attorney|Solicitor|Yang|Bandar|Pengarah)$/;
-      const notPlace = (m, b) => !PLACE_BEFORE.test(b.text.slice(Math.max(0, m.index - 60), m.index));
-      const hits = scan(ctx, [
-        {
-          rx: this.patterns.titled[0],
-          accept: (m, b) => {
-            const name = m[0].split(/\s+/).pop();
-            if (judgeWord.test(name)) return false;
-            return notPlace(m, b) && !judgeAdjacent(b.text, m.index, m[0].length);
-          },
+      const judgeWord = /^(?:Justice|Judge|Hakim|Magistrate|Registrar|Commissioner|Coroner|President|Member|Majistret|Pendaftar|Speaker|Chief|Attorney|Solicitor|Yang|Bandar|Pengarah)$/i;
+      const notPlace = (m, b) => !PLACE_BEFORE.test(capsAware(b.text.slice(Math.max(0, m.index - 60), m.index)));
+      const titled = (rx) => ({
+        rx,
+        accept: (m, b) => {
+          const name = m[0].split(/\s+/).pop();
+          if (judgeWord.test(name)) return false;
+          return notPlace(m, b) && !judgeAdjacent(b.text, m.index, m[0].length);
         },
+      });
+      const hits = scan(ctx, [
+        ...this.patterns.titled.map(titled),
         { rx: this.patterns.malay_indian[0], accept: (m, b) => !judgeAdjacent(b.text, m.index, m[0].length) },
       ]);
       return textFindings(hits, this);
@@ -1494,8 +1588,75 @@ function searchName(term, bodies) {
   return null;
 }
 
+/** Name particles: never one half of a pair of name words on their own ("bin Ahmad"). */
+const NAME_PARTICLES = new Set(['bin', 'binti', 'a_l', 'a_p', 'anak', 'alias', 'van', 'von', 'de', 'da', 'del', 'di', 'la']);
+
+/**
+ * Parts of a restricted personal name found in the public text (review F6): two words of the name together
+ * ("Bee Hong"), and each name word of 3 or more letters, or a two-letter family name ("Ng"), on its own.
+ * Each must read as a name (readsAsName): a single word not at all in the web address. Never inside a party
+ * organisation's name, and never naming a judge. A single word inside a pair already found is not reported again.
+ * Returns [{ part, body, evidence }], one per part.
+ */
+function publicNameParts(term, bodies, ctx) {
+  if (!bodies.length || /\d/.test(term) || isOrganisation(term, ctx.known_bodies)) return [];
+  const words = nameTokens(term);
+  if (words.length < 2 || words.length > 6) return [];
+  const own = new Set(words);
+  const pairs = [];
+  if (words.length > 2) {
+    for (let i = 0; i + 1 < words.length; i++) {
+      const [a, b] = [words[i], words[i + 1]];
+      if (NAME_PARTICLES.has(a) || NAME_PARTICLES.has(b) || (NAME_STOP.has(a) && NAME_STOP.has(b))) continue;
+      pairs.push(`${a} ${b}`);
+    }
+  }
+  const singles = [...new Set(words)].filter((t) => {
+    if (!/^\p{L}+$/u.test(t) || NAME_STOP.has(t) || NAME_PARTICLES.has(t)) return false;
+    if (t.length >= 3) return true;
+    if (t.length !== 2 || TWO_LETTER_WORDS.has(t)) return false;
+    return TWO_LETTER_SURNAMES.has(t) || t === words[0] || t === words[words.length - 1];
+  });
+  const out = [];
+  const covered = new Map();
+  const look = (part, single) => {
+    for (const body of bodies) {
+      const lowerField = LOWER_CASE_FIELD.test(body.key ?? '');
+      if (single && lowerField) continue;
+      const folded = body.folded ?? (body.folded = foldAccents(body.text));
+      const caps = caseless(folded);
+      const spans = orgSpans(ctx, folded);
+      const done = covered.get(body) ?? [];
+      for (const rx of nameRegexes(part)) {
+        rx.lastIndex = 0;
+        for (const m of folded.matchAll(rx)) {
+          const s = m.index;
+          const e = s + m[0].length;
+          if (done.some(([x, y]) => s >= x && e <= y)) continue;
+          if (!readsAsName(folded, s, e, { lowerField, caps, own })) continue;
+          if (spans.some(([x, y]) => s >= x && e <= y)) continue;
+          if (judgeAdjacent(folded, s, m[0].length)) continue;
+          covered.set(body, [...done, [s, e]]);
+          return { part, body, evidence: snippet(folded, s, m[0].length) };
+        }
+      }
+    }
+    return null;
+  };
+  for (const p of pairs) {
+    const hit = look(p, false);
+    if (hit) out.push(hit);
+  }
+  for (const t of singles) {
+    const hit = look(t, true);
+    if (hit) out.push(hit);
+  }
+  return out;
+}
+
 /** Every function and list the rules depend on, so rulesHash() changes when any of them changes. */
 export const HASHED_HELPERS = Object.freeze([
   scan, textFindings, parseDate, partyTerms, orgNames, orgSpans, judgeAdjacent, findTerm, LOWER_CASE_FIELD, termsInSurface, level, isCoronial,
   privilegeAtRisk, personsInSurface, refRegex, searchName, SPELLING_VARIANTS, JUDGE_BEFORE, JUDGE_AFTER, PLACE_BEFORE, PATTERNS, ESCALATING_TYPES,
+  COURT_WORD, capsAware, caseless, SHORT_COLLOCATION, readsAsName, NAME_PARTICLES, publicNameParts, TWO_LETTER_SURNAMES, TWO_LETTER_WORDS,
 ]);

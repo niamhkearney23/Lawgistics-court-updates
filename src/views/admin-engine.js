@@ -46,8 +46,9 @@ function scoresBlock(scores) {
     ${Object.keys(reasons).length ? html`<ul class="small">${Object.entries(reasons).map(([k, r]) => html`<li>${k}: ${r}</li>`)}</ul>` : ''}`;
 }
 
-function releaseForm({ c, csrf, values = {} }) {
+function releaseForm({ c, csrf, values = {}, seenKeys = [] }) {
   return html`<form method="post" action="/admin/engine/candidates/${c.id}/release" class="stack">${csrfField(csrf)}
+    ${seenKeys.map((k) => html`<input type="hidden" name="seen_key" value="${k}">`)}
     <label>Why it may be drafted <span class="hint">Required. Your advice as a lawyer, recorded with your name.</span><textarea name="note" rows="3" required>${values.note || ''}</textarea></label>
     <label>What may not be published <span class="hint">Required. One name, word or item on each line. It goes on the register and every draft is checked against it. Write "Nothing further" only if that is your advice.</span><textarea name="may_not_publish" rows="4" required>${values.may_not_publish || ''}</textarea></label>
     <label>Instruction for the draft <span class="hint">Optional. Added to the drafting instructions, for example what to leave out.</span><textarea name="instruction" rows="2">${values.instruction || ''}</textarea></label>
@@ -61,14 +62,14 @@ const dismissForm = (c, csrf) =>
     <label>Why it is dismissed<textarea name="reason" rows="2" required></textarea></label><button class="btn btn--quiet" type="submit">Dismiss</button></form></details>`;
 
 /** The actions a candidate offers at its status. Release is shown to lawyers only; the server refuses anyone else. */
-function candidateActions({ c, csrf, canLawyer, compact = false, releaseValues = {} }) {
+function candidateActions({ c, csrf, canLawyer, compact = false, releaseValues = {}, seenKeys = [] }) {
   const out = [];
   if (c.status === 'triaged') out.push(draftForm(c, csrf));
   if (c.status === 'blocked') {
     out.push(canLawyer
       ? compact
         ? html`<p class="small"><a href="/admin/engine/candidates/${c.id}#release">Release, as a lawyer</a></p>`
-        : html`<details id="release" open><summary>Release, as a lawyer</summary>${releaseForm({ c, csrf, values: releaseValues })}</details>`
+        : html`<details id="release" open><summary>Release, as a lawyer</summary>${releaseForm({ c, csrf, values: releaseValues, seenKeys })}</details>`
       : html`<p class="small warn">Only a lawyer can release this.</p>`);
   }
   if (['new', 'blocked', 'triaged', 'rejected'].includes(c.status)) out.push(dismissForm(c, csrf));
@@ -200,7 +201,7 @@ export function enginePage({
 
 /* ---------- one candidate ---------- */
 
-export function candidatePage({ user, csrf, msg, problems = [], c, source, findings, scores, article, canLawyer, releaseValues = null, noLawyer = false }) {
+export function candidatePage({ user, csrf, msg, problems = [], c, source, findings, scores, article, canLawyer, releaseValues = null, noLawyer = false, seenKeys = [] }) {
   const row = (label, value) => (value !== '' && value !== null && value !== undefined ? html`<tr><th scope="row">${label}</th><td>${value}</td></tr>` : '');
   const files = asList(c.file_numbers);
   const released = asList(c.released_keys);
@@ -241,7 +242,7 @@ export function candidatePage({ user, csrf, msg, problems = [], c, source, findi
         <h2>Scores</h2>
         ${scoresBlock(scores)}
         <h2>Actions</h2>
-        ${candidateActions({ c, csrf, canLawyer, compact: false, releaseValues: releaseValues || {} })}
+        ${candidateActions({ c, csrf, canLawyer, compact: false, releaseValues: releaseValues || {}, seenKeys })}
       </section>
     </div>`,
   });

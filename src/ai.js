@@ -1,7 +1,7 @@
 import { config } from './config.js';
 import { plainText } from './markdown.js';
-import { STAGES, TOPIC_BY_SLUG } from './constants.js';
-import { SLIDE_BREAK } from './social.js';
+import { SEVERITIES, STAGES, TOPIC_BY_SLUG } from './constants.js';
+import { SLIDE_BREAK, socialAiCheck } from './social.js';
 import { getFlags } from './repo.js';
 import { aiInstructions, hideCaseName, ruleById } from './gate/index.js';
 
@@ -78,6 +78,9 @@ function flagsOf(article, flags) {
   }
 }
 
+/** An open check that keeps an article's text from the AI in any brief: block or redact, or an unknown severity. */
+const holdsBrief = (f) => Boolean(f) && !f.resolved && (!SEVERITIES[f.severity] || f.severity === 'block' || f.severity === 'redact');
+
 /** True when the case name must be left out of the brief: a flag of a type above (resolved or not), or unknown flags. */
 export function briefHidesCaseName(flags) {
   if (!Array.isArray(flags)) return true;
@@ -99,6 +102,19 @@ function legalInstructions(flags) {
 export function articleBrief(article, { flags } = {}) {
   const stage = STAGES[article.procedural_stage];
   const known = flagsOf(article, flags);
+  // Whoever calls: no brief while an open check holds the text (Principle 3). The stored flags count as well as
+  // any passed in; when they cannot be read, no brief either (fail closed).
+  let stored = [];
+  if (article && article.id !== undefined && article.id !== null) {
+    try {
+      stored = getFlags(article.id);
+    } catch {
+      stored = null;
+    }
+  }
+  if (stored === null || [...(known ?? []), ...stored].some(holdsBrief)) {
+    throw new Error('The article has an open check that holds its text back from the AI, so no brief was made.');
+  }
   const hide = briefHidesCaseName(known) || !String(article.case_name ?? '').trim();
   const instructions = legalInstructions(known);
   return JSON.stringify(
@@ -126,10 +142,19 @@ export function articleBrief(article, { flags } = {}) {
 }
 
 /**
- * Draft social copy with AI. options.flags: the article's flag rows (read from the database when not given).
- * options.client: an Anthropic client to use instead of a new one (tests inject a fake).
+ * Draft social copy with AI. options.flags: extra flag rows to read with the article's own (its rows are always read
+ * from the database). options.client: an Anthropic client to use instead of a new one (tests inject a fake).
+ * options.now: the time the checks are brought up to date at (tests).
+ *
+ * Nothing is sent unless socialAiCheck() passes first (Principles 3 and 4): the article's checks are brought up to
+ * date, no check is open, and a linked judgment's source allows AI. A refusal returns { ok: false, refused: true }.
+ * The brief is built from the article as stored, so text from the caller that was never checked is not sent.
  */
-export async function generateAiDrafts(article, lang, url, { flags, client: injected } = {}) {
+export async function generateAiDrafts(article, lang, url, { flags, client: injected, now: at } = {}) {
+  const check = socialAiCheck(article?.id, { now: at });
+  if (!check.ok) return { ok: false, refused: true, error: check.problems.join(' '), problems: check.problems };
+  article = check.article;
+  flags = [...check.flags, ...(Array.isArray(flags) ? flags : [])];
   if (!config.ai.enabled && !injected) return { ok: false, error: 'AI drafting is not configured.' };
   let Anthropic;
   try {

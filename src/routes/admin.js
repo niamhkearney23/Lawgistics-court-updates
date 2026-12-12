@@ -240,9 +240,12 @@ function candidateView(ctx, c, extra = {}) {
   } catch (err) {
     console.error('source could not be read:', errText(err));
   }
+  const findings = candidateFindings(fresh);
   return ev.candidatePage({
     user: ctx.user, csrf: ctx.csrf, msg: ctx.query.get('msg'), c: fresh, source,
-    findings: candidateFindings(fresh), scores: engine.storedScores(fresh),
+    findings, scores: engine.storedScores(fresh),
+    // The release form posts the keys of the block findings this page shows (F11), so a release covers only those.
+    seenKeys: findings.filter((f) => f.severity === 'block').map(engine.findingKey),
     article: fresh.article_id ? repo.getArticle(fresh.article_id) : null, canLawyer: lawyerNow(ctx), noLawyer: !users.lawyerExists(),
     ...extra,
   });
@@ -575,8 +578,12 @@ export function registerAdmin(router) {
     let drafts;
     let origin = 'template';
     if (one(ctx.body.engine) === 'ai') {
-      const res = await generateAiDrafts(a, lang, url, { flags: repo.getFlags(a.id) });
-      if (!res.ok) return { status: 502, body: socialView(ctx, a, lang, { problems: [res.error] }) };
+      // generateAiDrafts brings the checks up to date and refuses (422) while one is open or the source does not allow AI.
+      const res = await generateAiDrafts(a, lang, url);
+      if (!res.ok) {
+        const current = repo.getArticle(a.id) || a;
+        return { status: res.refused ? 422 : 502, body: socialView(ctx, current, lang, { problems: res.problems || [res.error] }) };
+      }
       drafts = res.drafts;
       origin = 'ai';
     } else {
@@ -752,7 +759,10 @@ export function registerAdmin(router) {
     const c = loadCandidate(ctx);
     const releaseValues = pick(ctx.body, ['note', 'may_not_publish', 'instruction']);
     if (!lawyerNow(ctx)) return forbidden(ctx, 'Only a lawyer can release a candidate the legal gate holds.', { active: 'engine', back: `/admin/engine/candidates/${c.id}` });
-    const res = engine.releaseCandidate(c.id, releaseValues, ctx.user);
+    // The finding keys the page displayed, when the form posts them (seen_key); otherwise the findings stored on the
+    // candidate, which its page shows. A block finding outside them refuses the release (F11).
+    const seen = ctx.body.seen_key === undefined ? {} : { seen_keys: [ctx.body.seen_key].flat() };
+    const res = engine.releaseCandidate(c.id, { ...releaseValues, ...seen }, ctx.user);
     if (res.forbidden) return forbidden(ctx, res.problems[0], { active: 'engine', back: `/admin/engine/candidates/${c.id}` });
     if (!res.ok) return { status: 422, body: candidateView(ctx, c, { problems: res.problems, releaseValues }) };
     try {

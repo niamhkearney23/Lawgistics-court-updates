@@ -15,7 +15,7 @@
  */
 import { normalise, asList, clip, hashKey, sha256 } from './normalise.js';
 import { normaliseName, nameTokens, nameRegexes, findName, TITLE_RX } from './names.js';
-import { parseParties, extractPartyTerms, partiesFromText, isOrganisation, isPseudonymParty, ORG_WORDS, NAME_STOP } from './parties.js';
+import { parseParties, extractPartyTerms, partiesFromText, isOrganisation, isPseudonymParty, ORG_WORDS, NAME_STOP, PARTY_HELPERS } from './parties.js';
 import { extractFileNumbers, normaliseFileNumber, extractPracticeArea, citationCode, citationParts } from './numbers.js';
 import { courtLevel, stageFromCourt, STAGE_FINALITY } from './courts.js';
 import { publicSurface, surfaceHash, toFields, SURFACE_FIELDS } from './surface.js';
@@ -219,16 +219,25 @@ function finalise(rule, raw) {
       basis: rule.basis,
     };
     if (p.field) f.field = p.field;
+    // A rule may cap its findings in groups (REGISTER: one group per restriction, review F17); otherwise one cap per rule.
+    const group = String(p.capGroup ?? '');
     const prev = byKey.get(sortKey);
-    if (!prev || severityRank(severity) > severityRank(prev.f.severity)) byKey.set(sortKey, { f, sortKey });
+    if (!prev || severityRank(severity) > severityRank(prev.f.severity)) byKey.set(sortKey, { f, sortKey, group });
   }
   const list = [...byKey.values()].sort((x, y) => severityRank(y.f.severity) - severityRank(x.f.severity) || (x.sortKey < y.sortKey ? -1 : x.sortKey > y.sortKey ? 1 : 0));
-  if (list.length > MAX_PER_RULE) {
-    const rest = list.length - MAX_PER_RULE;
-    const last = list[MAX_PER_RULE - 1].f;
-    last.message = `${last.message.replace(/[.\s]+$/, '')}, and ${rest} more`;
+  const counts = new Map();
+  const kept = [];
+  for (const x of list) {
+    const n = (counts.get(x.group) ?? 0) + 1;
+    counts.set(x.group, n);
+    if (n <= MAX_PER_RULE) kept.push(x);
   }
-  return list.slice(0, MAX_PER_RULE).map((x) => x.f);
+  for (const [group, n] of counts) {
+    if (n <= MAX_PER_RULE) continue;
+    const last = kept.filter((x) => x.group === group).at(-1).f;
+    last.message = `${last.message.replace(/[.\s]+$/, '')}, and ${n - MAX_PER_RULE} more`;
+  }
+  return kept.map((x) => x.f);
 }
 
 /**
@@ -344,7 +353,7 @@ export function rulesHash(rules = RULES) {
     normalise, normaliseName, nameTokens, nameRegexes, findName, TITLE_RX, parseParties, extractPartyTerms, partiesFromText,
     isOrganisation, isPseudonymParty, ORG_WORDS, [...NAME_STOP].sort(), extractFileNumbers, normaliseFileNumber, extractPracticeArea,
     citationCode, courtLevel, stageFromCourt, STAGE_FINALITY, publicSurface, toFields, SURFACE_FIELDS, buildContext, appliesTo,
-    finalise, runGate, SOCIAL_RULES, LIBRARY_RULES, MAX_PER_RULE,
+    finalise, runGate, SOCIAL_RULES, LIBRARY_RULES, MAX_PER_RULE, ...PARTY_HELPERS,
   ];
   return sha256(JSON.stringify({ version: GATE_VERSION, data, code }, hashable));
 }

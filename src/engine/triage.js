@@ -11,7 +11,7 @@ import { normalise } from '../gate/normalise.js';
 import { resolveDeps } from './deps.js';
 import { callAi, TRIAGE_SCHEMA } from './aiclient.js';
 import { getSource } from './sources.js';
-import { gateCandidate } from './store.js';
+import { gateCandidate, hasFullText } from './store.js';
 
 export const DEFAULT_MIN_SCORE = 16;
 export const TRIAGE_TEXT_CHARS = 10_000;
@@ -118,14 +118,17 @@ Score each from 0 to 5, with a one sentence reason:
 Use only what the case details and the judgment text say. Do not guess facts that are not there.`;
 
 /**
- * Score a candidate with the AI. Only when AI is allowed for its source; the caller checks the gate first.
- * options: { signal, deadline, rules } (rules: the rules score, which supplies freshness).
+ * Score a candidate with the AI. Only when AI is allowed for its source and its full text is held (hasFullText);
+ * the caller checks the gate first.
+ * options: { signal, deadline, rules, findings } (rules: the rules score, which supplies freshness; findings: the
+ * gate's findings, the stored ones when not given).
  * Returns { ok: true, scores } or { ok: false, error }.
  */
-export async function scoreAi(c, { signal, deadline, rules, ...opts } = {}) {
+export async function scoreAi(c, { signal, deadline, rules, findings, ...opts } = {}) {
   const deps = resolveDeps(opts);
   const source = getSource(c.source_key);
   if (!aiAllowedFor(source, deps)) return { ok: false, error: 'AI is not allowed for this source.' };
+  if (!hasFullText(c, findings)) return { ok: false, error: 'The AI reads a judgment only when its full text is held.' };
   const base = rules ?? scoreRules(c, deps.now());
   const details = JSON.stringify({ citation: c.citation, case_name: c.case_name, court: c.court, decision_date: c.decision_date, title: c.title, summary: c.summary }, null, 2);
   const res = await callAi(deps, {
@@ -183,8 +186,9 @@ export async function triageCandidates({ edition, limit = 100, signal, deadline,
       const rules = scoreRules(c, deps.now(), { knownBrands });
       let scores = rules;
       const source = getSource(c.source_key);
-      if (aiAllowedFor(source, deps)) {
-        const ai = await scoreAi(c, { signal, deadline, rules, ai: deps.ai, now: deps.now, fetchImpl: deps.fetchImpl });
+      // Without the full judgment text (a candidate released from NO_TEXT, say) it is scored by the rules only (F15).
+      if (aiAllowedFor(source, deps) && hasFullText(c, gate.findings)) {
+        const ai = await scoreAi(c, { signal, deadline, rules, findings: gate.findings, ai: deps.ai, now: deps.now, fetchImpl: deps.fetchImpl });
         if (ai.ok) scores = ai.scores;
         else {
           scores = { ...rules, ai_error: ai.error };
