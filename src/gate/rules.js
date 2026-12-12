@@ -497,7 +497,9 @@ export const RULES = Object.freeze([
       for (const res of ctx.restrictions) {
         if (!res || res.removed_at || res.removed === true || res.removed === 1 || res.active === false || res.active === 0) continue;
         const ed = String(res.edition ?? '').toUpperCase();
-        if (ed && ed !== '*' && ctx.edition && ed !== ctx.edition) continue;
+        // A judgment's edition is a label an editor picks, not where the court sits: at the candidate stage an
+        // entry of any edition holds it (review F13). Written articles keep to their own edition's entries.
+        if (ctx.stage !== 'candidate' && ed && ed !== '*' && ctx.edition && ed !== ctx.edition) continue;
         const exp = parseDate(res.expires_at);
         if (exp && nowMs !== null && exp.getTime() <= nowMs) continue;
         const own = res.candidate_id !== null && res.candidate_id !== undefined && res.candidate_id !== '' &&
@@ -1261,8 +1263,12 @@ export const RULES = Object.freeze([
     check(ctx) {
       const judgeWord = /^(?:Justice|Judge|Hakim|Magistrate|Registrar|Commissioner|Coroner|President|Member|Majistret|Pendaftar|Speaker|Chief|Attorney|Solicitor|Yang|Bandar|Pengarah)$/i;
       const notPlace = (m, b) => !PLACE_BEFORE.test(capsAware(b.text.slice(Math.max(0, m.index - 60), m.index)));
+      // The byline names the writer, not a party: a title or a Malay or Indian name form there is expected.
+      // A party's or a restricted name in the byline is still caught by NAME_IN_DRAFT and REGISTER (review F7).
+      const notByline = (b) => b.key !== 'author';
       const titled = (rx) => ({
         rx,
+        bodies: notByline,
         accept: (m, b) => {
           const name = m[0].split(/\s+/).pop();
           if (judgeWord.test(name)) return false;
@@ -1271,7 +1277,7 @@ export const RULES = Object.freeze([
       });
       const hits = scan(ctx, [
         ...this.patterns.titled.map(titled),
-        { rx: this.patterns.malay_indian[0], accept: (m, b) => !judgeAdjacent(b.text, m.index, m[0].length) },
+        { rx: this.patterns.malay_indian[0], bodies: notByline, accept: (m, b) => !judgeAdjacent(b.text, m.index, m[0].length) },
       ]);
       return textFindings(hits, this);
     },

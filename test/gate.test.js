@@ -167,11 +167,14 @@ test('REGISTER: citations and file numbers match after normalising, even with no
   assert.ok(!has(cand('', { file_numbers: ['NSD1235/2025'] }, { edition: 'AU', restrictions: [restriction({ edition: 'AU', case_ref: 'NSD 1234 of 2025' })] }), 'REGISTER'));
 });
 
-test('REGISTER: removed, expired and other-edition entries are ignored; no now keeps an expiry live', () => {
+test('REGISTER: removed and expired entries are ignored, and another edition\'s only on a written article; no now keeps an expiry live', () => {
   const text = 'John Smith gave evidence.';
   assert.ok(!has(cand(text, {}, { restrictions: [restriction({ terms: 'John Smith', removed_at: '2026-06-01' })] }), 'REGISTER'));
   assert.ok(!has(cand(text, {}, { restrictions: [restriction({ terms: 'John Smith', expires_at: '2026-06-01' })] }), 'REGISTER'));
-  assert.ok(!has(cand(text, {}, { restrictions: [restriction({ terms: 'John Smith', edition: 'AU' })] }), 'REGISTER'));
+  // Review F13: a judgment is held by an entry of any edition; a written article keeps to its own edition's entries.
+  assert.ok(has(cand(text, {}, { restrictions: [restriction({ terms: 'John Smith', edition: 'AU' })] }), 'REGISTER', 'block'));
+  assert.ok(!has(art({ title: 'John Smith gave evidence' }, { restrictions: [restriction({ terms: 'John Smith', edition: 'AU' })] }), 'REGISTER'));
+  assert.ok(has(art({ title: 'John Smith gave evidence' }, { restrictions: [restriction({ terms: 'John Smith' })] }), 'REGISTER', 'block'));
   assert.ok(has(cand(text, {}, { restrictions: [restriction({ terms: 'John Smith', expires_at: '2027-06-01' })] }), 'REGISTER'));
   assert.ok(has(cand(text, {}, { now: undefined, restrictions: [restriction({ terms: 'John Smith', expires_at: '2026-06-01' })] }), 'REGISTER'));
 });

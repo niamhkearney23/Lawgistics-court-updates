@@ -24,6 +24,7 @@ const users = await import('../src/users.js');
 const repo = await import('../src/repo.js');
 const { requiredAutoFlags } = await import('../src/workflow.js');
 const { rulesHash } = await import('../src/gate/index.js');
+const engine = await import('../src/engine/index.js');
 
 /** The test clock. The gate and the flag timestamps use it; history lines use the real clock. */
 const T = new Date('2026-12-06T02:00:00Z');
@@ -37,6 +38,7 @@ before(() => {
   bootstrapAdmin();
   owner = users.getUser(q.get('SELECT id FROM users WHERE email = ?', 'owner@site.test').id);
   lawyer = users.createUser({ email: 'lawyer@site.test', name: 'Test Lawyer', password: 'a-long-test-password', role: 'editor' }, owner).user;
+  assert.equal(users.changeOwnPassword(lawyer.id, { current: 'a-long-test-password', next: 'the-lawyers-own-password', repeat: 'the-lawyers-own-password' }).ok, true); // review F21: lawyer status counts once they choose their own password
   lawyer = users.setLawyer(lawyer.id, true, 'Test account: practising certificate seen.', owner).user;
   editor = users.createUser({ email: 'editor@site.test', name: 'Test Editor', password: 'a-long-test-password', role: 'editor' }, owner).user;
 });
@@ -499,6 +501,173 @@ test('a new image on a story about children needs a note on a live article and r
   assert.equal(removed.ok, true);
   assert.equal(removed.sentBack, true);
   assert.equal(repo.getArticle(a.id).status, 'draft');
+});
+
+test('F7: the image licence and the byline are public text, so the gate reads them on a live article', () => {
+  const rid = addRestriction('Lim Bee Hong');
+  const a = publish(explainer({ title: 'Can a gym keep a joining fee?', image_credit: 'A staff photographer', image_licence: 'CC BY 4.0' }).id);
+  const licence = repo.updateArticle(a.id, { image_licence: 'Courtesy of the family of Lim Bee Hong' }, editor, { now: T });
+  assert.equal(licence.ok, true);
+  assert.equal(licence.takenDown, true, 'a restricted name in the licence takes the article down');
+  assert.equal(repo.getArticle(a.id).status, 'reviewed');
+  assert.ok(openFlags(a.id).some((f) => f.rule_id === 'REGISTER' && f.severity === 'block'));
+
+  const b = publish(explainer({ title: 'Can a spa keep a joining fee?' }).id);
+  const byline = repo.updateArticle(b.id, { author: 'Lim Bee Hong' }, editor, { now: T });
+  assert.equal(byline.takenDown, true, 'and so does one in the byline');
+  assert.ok(openFlags(b.id).some((f) => f.rule_id === 'REGISTER' && /Found in the byline\./.test(f.note)));
+
+  // A party's name in the byline is caught too.
+  const c = publish(explainer({ title: 'Can a florist keep a deposit?' }, { party_terms: ['Wong Siew Mei'] }).id);
+  assert.equal(repo.updateArticle(c.id, { author: 'Wong Siew Mei' }, editor, { now: T }).takenDown, true);
+  assert.ok(openFlags(c.id).some((f) => f.rule_id === 'NAME_IN_DRAFT'));
+  removeRestriction(rid);
+});
+
+test('F7 near miss: an ordinary byline with a title or a Malay or Indian name form, and an ordinary licence, raise nothing', () => {
+  const a = publish(explainer({ title: 'Can a caterer keep a deposit?', image_credit: 'A staff photographer', image_licence: 'CC BY-SA 4.0' }).id);
+  for (const author of ['Nur Aisyah binti Ahmad', 'Dr Kavitha a/p Raman', 'Encik Farid']) {
+    const r = repo.updateArticle(a.id, { author }, editor, { now: T });
+    assert.equal(r.ok, true);
+    assert.equal(r.takenDown, false, author);
+    assert.equal(openFlags(a.id).filter((f) => f.rule_id === 'HONORIFIC_NAME').length, 0, author);
+  }
+  assert.equal(repo.updateArticle(a.id, { image_licence: 'Public domain' }, editor, { now: T }).takenDown, false);
+  assert.equal(repo.getArticle(a.id).status, 'published');
+  // A titled name in the article's own text is still a lawyer's check.
+  const b = explainer({ title: 'Can a caterer keep a booking fee?', dek: 'Encik Farid paid a booking fee.' });
+  assert.ok(openFlags(b.id).some((f) => f.rule_id === 'HONORIFIC_NAME'));
+});
+
+/** A High Court judgment with a non-publication direction in it, linked to a hand-written article (DECISIONS 3). */
+function linkJudgment(id, ref) {
+  engine.ensureSources();
+  assert.equal(engine.recordPermission('manual', { permission: 'person_only', ai_allowed: 0, note: 'Copies held by the owner.' }, owner).ok, true);
+  const para = 'The plaintiff company supplied industrial pumps to the defendant company under a written supply agreement. The defendant refused to pay the final invoice, saying the pumps were late. ';
+  const text = `IN THE HIGH COURT OF MALAYA AT KUALA LUMPUR\nCIVIL SUIT NO ${ref}\nBETWEEN\nALPHA PUMPS SDN BHD ... PLAINTIFF\nAND\nBETA ENGINEERING SDN BHD ... DEFENDANT\n\nJUDGMENT\n${para.repeat(14)}\nParagraphs 40 to 52 of this judgment, which set out the pricing in the confidential annexure, are not to be published.\nThe claim is allowed with costs.`;
+  const j = engine.runGateOnJudgment(id, text, { source_key: 'manual', restriction_notice: 'None shown', file_numbers: ref, parties: 'Alpha Pumps Sdn Bhd; Beta Engineering Sdn Bhd', citation: ref }, editor, { now: () => T });
+  assert.equal(j.ok, true, (j.problems || []).join(' '));
+}
+
+test("F16: a lawyer's clearance of a finding from the judgment is asked again when the public text changes", () => {
+  const a = explainer({ title: 'Can a buyer refuse to pay for late pumps?', what_happened: 'A supplier of pumps was not paid its last invoice.' });
+  linkJudgment(a.id, 'WA-22NCC-9-01/2026');
+  assert.ok(openFlags(a.id).some((f) => f.rule_id === 'cand:SUPPRESSION' && f.severity === 'block'));
+  publish(a.id);
+  assert.deepEqual(repo.syncAutoFlags(a.id, { now: T }).inserted, [], 'nothing changed, nothing asked again');
+
+  // A correction puts the material the judgment says may not be published on the live page.
+  const res = repo.updateArticle(
+    a.id,
+    { what_happened: 'A supplier of pumps was not paid its last invoice. The confidential annexure priced each pump at RM48,000.' },
+    editor,
+    { revisionKind: 'update', revisionNote: 'We added the price per pump.', now: T },
+  );
+  assert.equal(res.ok, true);
+  assert.equal(res.takenDown, true);
+  assert.equal(repo.getArticle(a.id).status, 'reviewed');
+  const again = openFlags(a.id).filter((f) => f.rule_id === 'cand:SUPPRESSION');
+  assert.equal(again.length, 1);
+  assert.equal(again[0].severity, 'block');
+  assert.match(again[0].cond_key, /~[0-9a-f]{16}$/);
+  assert.match(again[0].note, /^Changed since a lawyer cleared it on 6 December 2026: Correction or update note, What happened\. /);
+  assert.equal(repo.resolveFlag(a.id, again[0].id, 'Seen.', editor, { now: T }).forbidden, true, 'only a lawyer clears it');
+
+  // The lawyer clears it again; it stays cleared until the text changes once more.
+  resolveAll(a.id);
+  assert.equal(repo.transitionArticle(a.id, 'published', { approve: true }, owner, { now: T }).ok, true);
+  assert.deepEqual(repo.syncAutoFlags(a.id, { now: T }).inserted, []);
+  assert.equal(repo.getArticle(a.id).status, 'published');
+});
+
+test('F16 near miss: a warn finding from the judgment that an editor cleared stays cleared after an edit', () => {
+  const a = explainer({ title: 'Can a buyer refuse to pay for slow pumps?', what_happened: 'A supplier of pumps was not paid.' });
+  linkJudgment(a.id, 'WA-22NCC-10-01/2026');
+  const warn = openFlags(a.id).find((f) => f.rule_id === 'cand:FIRST_INSTANCE');
+  assert.equal(warn.severity, 'warn');
+  assert.equal(repo.resolveFlag(a.id, warn.id, 'Said in the limits.', editor, { now: T }).ok, true);
+  assert.equal(repo.updateArticle(a.id, { why_it_matters: 'A buyer who causes the delay still pays.' }, editor, { now: T }).ok, true);
+  assert.equal(openFlags(a.id).filter((f) => f.rule_id === 'cand:FIRST_INSTANCE').length, 0);
+  assert.equal(repo.getFlags(a.id).filter((f) => f.rule_id === 'cand:FIRST_INSTANCE').length, 1);
+});
+
+test("F18: setting the address at publication keeps a lawyer's clearances, and a refused move keeps the old address", () => {
+  const a = explainer({ slug: repo.placeholderSlug(), title: 'Who keeps the children after a separation?', decision: 'The court gave the mother custody of the children.' });
+  linkJudgment(a.id, 'WA-22NCC-11-01/2026');
+  const placeholder = a.slug;
+  assert.match(placeholder, /^draft-[0-9a-f]{6}$/);
+  toReviewed(a.id);
+  const cleared = repo.getFlags(a.id).filter((f) => f.resolved && f.resolved_by_user_id === lawyer.id).map((f) => f.rule_id);
+  assert.ok(cleared.includes('FAMILY') && cleared.includes('cand:SUPPRESSION'), cleared.join(' '));
+
+  // A move refused for another reason (no approval) leaves the address as it was.
+  const refused = repo.transitionArticle(a.id, 'published', {}, owner, { now: T });
+  assert.equal(refused.ok, false);
+  assert.equal(repo.getArticle(a.id).slug, placeholder);
+  assert.equal(historyOf(a.id, 'address set').length, 0);
+  assert.deepEqual(openFlags(a.id), []);
+
+  // Published: the address follows the headline, and nothing the lawyer cleared is asked again.
+  const r = repo.transitionArticle(a.id, 'published', { approve: true }, owner, { now: T });
+  assert.equal(r.ok, true, (r.problems || []).join(' '));
+  const live = repo.getArticle(a.id);
+  assert.equal(live.status, 'published');
+  assert.equal(live.slug, 'who-keeps-the-children-after-a-separation');
+  assert.equal(historyOf(a.id, 'address set').length, 1);
+  assert.deepEqual(openFlags(a.id), []);
+  assert.deepEqual(repo.syncAutoFlags(a.id, { now: T }).inserted, [], 'the clearances hold on the new address');
+});
+
+test('F18 near miss: a change to the text after the clearance is still asked again at publication, and the address is not set', () => {
+  const a = explainer({ slug: repo.placeholderSlug(), title: 'Who keeps the children after a divorce in Ipoh?', decision: 'The court gave the mother custody of the children.' });
+  toReviewed(a.id);
+  // Changed by a route that skips the usual send-back, as a rule change or a copied database would.
+  q.run('UPDATE articles SET decision = ? WHERE id = ?', 'The court gave the mother custody of the two children.', a.id);
+  const r = repo.transitionArticle(a.id, 'published', { approve: true }, owner, { now: T });
+  assert.equal(r.ok, false);
+  assert.ok(openFlags(a.id).some((f) => /^Changed since a lawyer cleared it on 6 December 2026: The decision\. /.test(f.note)));
+  assert.equal(repo.getArticle(a.id).slug, a.slug, 'the address waits for a move that passes');
+  assert.equal(historyOf(a.id, 'address set').length, 0);
+});
+
+test('F19: a known body that matches a party never makes an open lawyer check go without a lawyer', () => {
+  const a = explainer({ title: 'Can Ros Lim get her deposit back?', what_happened: 'Ros Lim paid a deposit to the society.', case_name: 'Ros Lim v Pendaftar Pertubuhan' });
+  const names = () => openFlags(a.id).filter((f) => f.rule_id === 'NAME_IN_DRAFT');
+  const before = names().length;
+  assert.ok(before > 0 && names().every((f) => f.severity === 'block'));
+
+  // An owner enters the person's full name as a known body, and the article is saved.
+  repo.setSetting('known_bodies', 'Ros Lim');
+  try {
+    assert.equal(repo.updateArticle(a.id, { why_it_matters: 'Deposits are often disputed by societies.' }, editor, { now: T }).ok, true);
+    const kept = names();
+    assert.equal(kept.length, before, 'still open');
+    for (const f of kept) {
+      assert.ok(f.cleared_at);
+      assert.match(f.note, /No longer detected because of the known bodies setting, not the text; a lawyer confirms\.$/);
+    }
+    assert.equal(repo.resolveFlag(a.id, kept[0].id, 'It is a body.', owner, { now: T }).forbidden, true, 'an owner who is not a lawyer cannot clear it');
+    assert.equal(repo.resolveFlag(a.id, kept[0].id, 'Checked: the name may not be used.', lawyer, { now: T }).ok, true);
+  } finally {
+    repo.setSetting('known_bodies', '');
+  }
+});
+
+test('F19 near miss: with a known body set, taking the name out of the text still removes the check', () => {
+  repo.setSetting('known_bodies', 'Ros Lim');
+  try {
+    const a = explainer({ title: 'Can Ros Lim keep her deposit?', what_happened: 'Ros Lim paid a deposit.', case_name: 'Ros Lim v Pendaftar Pertubuhan' });
+    // Made before the setting can hide it: the name is found as a person's when the setting is empty.
+    repo.setSetting('known_bodies', '');
+    repo.syncAutoFlags(a.id, { now: T });
+    assert.ok(openFlags(a.id).some((f) => f.rule_id === 'NAME_IN_DRAFT'));
+    repo.setSetting('known_bodies', 'Ros Lim');
+    const r = repo.updateArticle(a.id, { title: 'Can a buyer keep a deposit?', what_happened: 'A buyer paid a deposit.', case_name: '' }, editor, { now: T });
+    assert.equal(r.ok, true);
+    assert.equal(repo.getFlags(a.id).filter((f) => f.rule_id === 'NAME_IN_DRAFT').length, 0);
+  } finally {
+    repo.setSetting('known_bodies', '');
+  }
 });
 
 test('withdrawing a source check after source check sends the article back to draft (fix a)', () => {

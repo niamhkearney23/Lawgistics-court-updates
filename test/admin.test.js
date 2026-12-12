@@ -93,13 +93,16 @@ before(async () => {
   owner = users.getUser(q.get('SELECT id FROM users WHERE email = ?', 'owner@site.test').id);
   editorUser = users.createUser({ email: 'editor@site.test', name: 'Editor Person', password: 'a-long-editor-password', role: 'editor' }, owner).user;
   lawyerUser = users.createUser({ email: 'lawyer@site.test', name: 'Lawyer Person', password: 'a-long-lawyer-password', role: 'editor' }, owner).user;
+  // Review F21: a password an owner sets is temporary; each person has chosen their own before these tests.
+  assert.equal(users.changeOwnPassword(editorUser.id, { current: 'a-long-editor-password', next: 'editor-own-password', repeat: 'editor-own-password' }).ok, true);
+  assert.equal(users.changeOwnPassword(lawyerUser.id, { current: 'a-long-lawyer-password', next: 'lawyer-own-password', repeat: 'lawyer-own-password' }).ok, true);
   assert.ok(users.setLawyer(lawyerUser.id, true, 'Advocate and solicitor, practising certificate seen for the tests.', owner).ok);
   server = createApp();
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   base = `http://127.0.0.1:${server.address().port}`;
   as.owner = await signIn('owner@site.test', 'a-long-owner-password');
-  as.editor = await signIn('editor@site.test', 'a-long-editor-password');
-  as.lawyer = await signIn('lawyer@site.test', 'a-long-lawyer-password');
+  as.editor = await signIn('editor@site.test', 'editor-own-password');
+  as.lawyer = await signIn('lawyer@site.test', 'lawyer-own-password');
 });
 after(() => {
   server.close();
@@ -373,6 +376,57 @@ test('a new photograph for a live article waits for a correction or update note'
   assert.equal((await as.editor.post(`/admin/articles/${a.id}/image/discard`, {})).status, 303);
 });
 
+test('F20: an uploaded photograph is public only while it is the photograph of an article readers can see', async () => {
+  const a = makeArticle({ kind: 'explainer', title: 'A photograph that comes down' });
+  const png = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(16)]);
+  const up = await fetch(`${base}/admin/articles/${a.id}/image`, { method: 'POST', body: png, headers: { 'user-agent': UA, origin: base, cookie: as.editor.cookie, 'content-type': 'image/png', 'x-csrf': as.editor.csrf } });
+  assert.equal(up.status, 200);
+  const file = repo.getArticle(a.id).image_path;
+  assert.match(file, /^\/media\//);
+  const media = async (headers = {}) => {
+    const res = await fetch(base + file, { headers: { 'user-agent': UA, ...headers } });
+    await res.arrayBuffer();
+    return { status: res.status, cache: res.headers.get('cache-control'), type: res.headers.get('content-type'), etag: res.headers.get('etag') };
+  };
+
+  // A draft's photograph: signed-in users only, never stored by a cache.
+  assert.equal((await media()).status, 404);
+  const own = await media({ cookie: as.editor.cookie });
+  assert.equal(own.status, 200);
+  assert.equal(own.cache, 'private, no-store');
+
+  // Live: public, and a cache must ask again before each use.
+  q.run(`UPDATE articles SET status = 'published', published_at = ? WHERE id = ?`, new Date().toISOString(), a.id);
+  const live = await media();
+  assert.equal(live.status, 200);
+  assert.equal(live.type, 'image/png');
+  assert.equal(live.cache, 'public, no-cache');
+
+  // Taken down: gone for readers at once, even for a cache revalidating its copy.
+  assert.equal(repo.takeDown(a.id, editorUser, 'A reader asked us to check the photograph.').ok, true);
+  assert.equal((await media()).status, 404);
+  assert.equal((await media({ 'if-none-match': live.etag })).status, 404);
+  assert.equal((await media({ cookie: as.editor.cookie })).status, 200, 'still there for the newsroom');
+
+  // Live again, then the photograph removed: gone for readers.
+  q.run(`UPDATE articles SET status = 'published' WHERE id = ?`, a.id);
+  assert.equal((await media()).status, 200);
+  assert.equal(repo.setArticleImage(a.id, '', editorUser).ok, true);
+  assert.equal((await media()).status, 404);
+});
+
+test('F20: a new photograph waiting for its note on a live article is not public', async () => {
+  const a = makeArticle({ kind: 'explainer', title: 'A photograph that waits', status: 'published', published: true });
+  const png = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(24)]);
+  const up = await fetch(`${base}/admin/articles/${a.id}/image`, { method: 'POST', body: png, headers: { 'user-agent': UA, origin: base, cookie: as.editor.cookie, 'content-type': 'image/png', 'x-csrf': as.editor.csrf } });
+  assert.deepEqual(await up.json(), { ok: true, pending: true });
+  const waiting = repo.getSetting(`image_pending_${a.id}`);
+  assert.match(waiting, /^\/media\//);
+  const anon = await fetch(base + waiting, { headers: { 'user-agent': UA } });
+  await anon.arrayBuffer();
+  assert.equal(anon.status, 404);
+});
+
 test('a court update without a judgment offers the paste form, and a bad paste is refused', async () => {
   const a = makeArticle({ title: 'Paste the judgment here' });
   const page = (await as.editor.get(`/admin/articles/${a.id}`)).text;
@@ -522,6 +576,245 @@ test('users: an owner adds a user and records a lawyer only with a note', async 
   res = await as.owner.post(`/admin/users/${third.id}/active`, { active: '0' });
   assert.equal(res.status, 303);
   assert.equal(users.getUser(third.id).active, 0);
+});
+
+/** Sign in without following the redirect, and take the CSRF token from the password page (which every account may open). */
+async function signInAt(email, password) {
+  const body = new URLSearchParams({ email, password });
+  const res = await fetch(`${base}/admin/login`, { method: 'POST', redirect: 'manual', body, headers: { 'user-agent': UA, origin: base } });
+  if (res.status !== 303) return { status: res.status };
+  const cookie = res.headers.get('set-cookie').split(';')[0];
+  const page = await fetch(`${base}/admin/password`, { redirect: 'manual', headers: { 'user-agent': UA, cookie } });
+  const csrf = /name="_csrf" value="([^"]+)"/.exec(await page.text())[1];
+  return { status: 303, ...makeClient(cookie, csrf) };
+}
+
+test('F21: an account an owner made is not a lawyer, and opens nothing but its password page, until the person chooses their own password', async () => {
+  // The owner makes the account and records it as a lawyer, so the owner knows the temporary password.
+  let res = await as.owner.post('/admin/users', { name: 'Fourth Lawyer', email: 'fourth@site.test', password: 'temporary-fourth-pass', role: 'editor' });
+  assert.equal(res.status, 303);
+  const fourth = users.getUser(q.get(`SELECT id FROM users WHERE email = 'fourth@site.test'`).id);
+  res = await as.owner.post(`/admin/users/${fourth.id}/lawyer`, { is_lawyer: '1', lawyer_note: 'Practising certificate seen on 12 December 2026.' });
+  assert.equal(res.status, 303);
+  assert.equal(users.getUser(fourth.id).is_lawyer, 1);
+  assert.equal(users.isLawyer(users.getUser(fourth.id)), false, 'recorded, but not in effect while the password is one an owner set');
+  assert.match((await as.owner.get('/admin/users')).text, /not in effect yet/);
+  // An owner cannot make the account again to set a new password on it.
+  res = await as.owner.post('/admin/users', { name: 'Fourth Again', email: 'fourth@site.test', password: 'another-owner-pass', role: 'editor' });
+  assert.equal(res.status, 422);
+  assert.match(res.text, /already exists/);
+
+  // Whoever signs in with the temporary password reaches nothing but the password page.
+  const a = makeArticle({ title: 'A check only a lawyer clears, under a temporary password' });
+  const fid = repo.addFlag(a.id, 'complaint', 'A letter arrived.', owner, { severity: 'lawyer' }).flag_id;
+  const cand = makeCandidate();
+  const temp = await signInAt('fourth@site.test', 'temporary-fourth-pass');
+  assert.equal(temp.status, 303);
+  for (const p of ['/admin', `/admin/articles/${a.id}`, '/admin/restrictions', `/admin/engine/candidates/${cand}`, '/admin/settings']) {
+    const got = await temp.get(p);
+    assert.equal(got.status, 303, p);
+    assert.equal(got.location, '/admin/password', p);
+  }
+  const registerRows = q.get('SELECT COUNT(*) AS n FROM restrictions').n;
+  for (const [p, data] of [
+    [`/admin/articles/${a.id}/flags/${fid}/resolve`, { note: 'Cleared with the password an owner set.' }],
+    [`/admin/engine/candidates/${cand}/release`, { note: 'Released.', may_not_publish: 'Nothing.' }],
+    ['/admin/restrictions', { court: 'High Court', terms: 'Somebody', order_text: 'An order.', confirm: '1' }],
+    [`/admin/articles/${a.id}/takedown`, { note: 'Down.' }],
+  ]) {
+    const got = await temp.post(p, data);
+    assert.equal(got.status, 303, p);
+    assert.equal(got.location, '/admin/password', p);
+  }
+  const upload = await fetch(`${base}/admin/articles/${a.id}/image`, {
+    method: 'POST', body: Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 0, 0, 0]), headers: { 'user-agent': UA, origin: base, cookie: temp.cookie, 'x-csrf': temp.csrf },
+  });
+  assert.equal(upload.status, 403);
+  assert.equal(repo.getFlags(a.id).find((f) => f.id === fid).resolved, 0);
+  assert.equal(engine.getCandidate(cand).status, 'blocked');
+  assert.equal(q.get('SELECT COUNT(*) AS n FROM restrictions').n, registerRows);
+  assert.equal(repo.getArticle(a.id).image_path || '', '');
+  // The library refuses too, whoever calls it.
+  const direct = repo.resolveFlag(a.id, fid, 'Cleared directly.', users.getUser(fourth.id));
+  assert.equal(direct.forbidden, true);
+  assert.equal(engine.releaseCandidate(cand, { note: 'Released.', may_not_publish: 'Nothing.' }, users.getUser(fourth.id)).forbidden, true);
+
+  const page = await temp.get('/admin/password');
+  assert.equal(page.status, 200);
+  assert.match(page.text, /Choose your own password/);
+  assert.match(page.text, /Your account is recorded as a lawyer/);
+  assert.doesNotMatch(page.text, /aria-label="Workspace"/, 'no tabs while the password is temporary');
+  // Signing out still works.
+  res = await temp.post('/admin/logout');
+  assert.equal(res.status, 303);
+  assert.equal(res.location, '/admin/login');
+});
+
+test('F21: choosing a password needs the one given and a new one typed twice; then the given one stops working and other sessions end', async () => {
+  const fourthId = q.get(`SELECT id FROM users WHERE email = 'fourth@site.test'`).id;
+  const first = await signInAt('fourth@site.test', 'temporary-fourth-pass');
+  const second = await signInAt('fourth@site.test', 'temporary-fourth-pass');
+  const tries = [
+    [{ current: 'not-the-password', next: 'fourths-own-password', repeat: 'fourths-own-password' }, /Your current password is not right/],
+    [{ current: 'temporary-fourth-pass', next: 'short', repeat: 'short' }, /at least 12 characters/],
+    [{ current: 'temporary-fourth-pass', next: 'fourths-own-password', repeat: 'fourths-other-password' }, /are not the same/],
+    [{ current: 'temporary-fourth-pass', next: 'temporary-fourth-pass', repeat: 'temporary-fourth-pass' }, /different from the one you were given/],
+  ];
+  for (const [data, problem] of tries) {
+    const res = await first.post('/admin/password', data);
+    assert.equal(res.status, 422);
+    assert.match(res.text, problem);
+  }
+  assert.equal(users.isLawyer(users.getUser(fourthId)), false);
+  // Without the CSRF token nothing changes.
+  assert.equal((await first.post('/admin/password', { current: 'temporary-fourth-pass', next: 'fourths-own-password', repeat: 'fourths-own-password' }, { token: null })).status, 403);
+
+  let res = await first.post('/admin/password', { current: 'temporary-fourth-pass', next: 'fourths-own-password', repeat: 'fourths-own-password' });
+  assert.equal(res.status, 303);
+  assert.equal(res.location, '/admin?msg=password');
+  const fresh = users.getUser(fourthId);
+  assert.equal(fresh.must_change_password, 0);
+  assert.ok(fresh.password_set_at);
+  assert.equal(users.isLawyer(fresh), true, 'lawyer status counts from now');
+  assert.equal((await first.get('/admin')).status, 200, 'this session goes on');
+  assert.equal((await second.get('/admin')).location, '/admin/login', 'the other session opened with the temporary password is ended');
+  assert.equal((await signInAt('fourth@site.test', 'temporary-fourth-pass')).status, 401, 'the temporary password no longer signs in');
+  assert.equal((await signInAt('fourth@site.test', 'fourths-own-password')).status, 303);
+
+  // Now a lawyer, they clear a lawyer-level check in their own name.
+  const a = makeArticle({ title: 'A check cleared after choosing a password' });
+  const fid = repo.addFlag(a.id, 'complaint', 'A letter arrived.', owner, { severity: 'lawyer' }).flag_id;
+  res = await first.post(`/admin/articles/${a.id}/flags/${fid}/resolve`, { note: 'Read the letter; nothing to change.' });
+  assert.equal(res.status, 303);
+  assert.equal(repo.getFlags(a.id).find((f) => f.id === fid).resolved_by, 'Fourth Lawyer');
+});
+
+test('F21 near miss: the server-set owner is never sent to the password page, and someone who chose their own password changes it again and stays a lawyer', async () => {
+  // The owner named by ADMIN_EMAIL takes the password from the server, so it is never temporary.
+  const dash = await as.owner.get('/admin');
+  assert.equal(dash.status, 200);
+  assert.match(dash.text, /Change password/);
+  assert.match(dash.text, /aria-label="Workspace"/);
+  const ownerPage = await as.owner.post('/admin/password', { current: 'a-long-owner-password', next: 'owner-picks-another', repeat: 'owner-picks-another' });
+  assert.equal(ownerPage.status, 422);
+  assert.match(ownerPage.text, /ADMIN_PASSWORD/);
+  bootstrapAdmin();
+  assert.equal(users.getUser(owner.id).must_change_password, 0);
+  // The lawyer and the editor used through this file chose their own passwords, and work as before.
+  assert.equal((await as.editor.get('/admin/articles')).status, 200);
+  assert.equal((await as.lawyer.get('/admin/restrictions')).status, 200);
+  const lawyerPage = await as.lawyer.get('/admin/password');
+  assert.match(lawyerPage.text, /Change your password/);
+  assert.doesNotMatch(lawyerPage.text, /Choose your own password/);
+  // A second change keeps lawyer status: the person chose it, not an owner.
+  const fourthId = q.get(`SELECT id FROM users WHERE email = 'fourth@site.test'`).id;
+  const again = await signInAt('fourth@site.test', 'fourths-own-password');
+  const res = await again.post('/admin/password', { current: 'fourths-own-password', next: 'fourths-newer-password', repeat: 'fourths-newer-password' });
+  assert.equal(res.status, 303);
+  assert.equal(users.isLawyer(users.getUser(fourthId)), true);
+  assert.equal((await again.get('/admin')).status, 200);
+});
+
+let f23 = 0;
+const addUser = (name) => users.createUser({ email: `f23-${(f23 += 1)}@site.test`, name, password: 'temporary-name-pass' }, owner);
+
+test('F23: a name with hidden or direction characters, lookalike letters, a name the software uses, or one that looks like another account\'s is refused', async () => {
+  const { RESERVED_NAMES } = await import('../src/auth.js');
+  for (const actor of [engine.ENGINE_ACTOR, repo.GATE_ACTOR, 'scheduler']) assert.ok(RESERVED_NAMES.includes(actor), `${actor} is reserved`);
+  assert.equal(addUser('Ayesha Rahman').ok, true);
+  assert.equal(addUser('José Ramos').ok, true);
+  const refused = [
+    // Hidden, format and direction characters.
+    ['Lawyer​Person', /hidden or control character/],
+    ['Ali ‮nosrep', /hidden or control character/],
+    ['⁦Ali Tan⁩', /hidden or control character/],
+    ['Ali­ce Wong', /hidden or control character/],
+    ['Ali⁠ce Wong', /hidden or control character/],
+    ['Ali﻿ce Wong', /hidden or control character/],
+    ['Ali‍ce Wong', /hidden or control character/],
+    ['LawyerㅤPerson', /hidden or control character/],
+    ['Lawyer\tPerson', /hidden or control character/],
+    // Letters from a lookalike alphabet mixed in.
+    ['Lаwyer Person', /alphabets that can look alike/],
+    ['Αli Tan', /alphabets that can look alike/],
+    // The software's own names, in any case or spelling that looks the same.
+    ['Engine', /used by the software/],
+    ['ENGINE', /used by the software/],
+    ['The Legal Gate.', /used by the software/],
+    ['the   legal gate', /used by the software/],
+    ['Scheduler', /used by the software/],
+    ['Unknown', /used by the software/],
+    ['Ｅｎｇｉｎｅ', /used by the software/],
+    // Another account's name, or one that looks the same.
+    ['lawyer person', /already uses that name, or one that looks the same/],
+    ['Lawyer  Person.', /already uses that name, or one that looks the same/],
+    ['LAWYER PERSON', /already uses that name, or one that looks the same/],
+    ['Edit0r Person', /already uses that name, or one that looks the same/],
+    ['Lawyer Persón', /already uses that name, or one that looks the same/],
+    ['José Ramos', /already uses that name, or one that looks the same/],
+    ['Ауеѕһа Rahman', /alphabets that can look alike/],
+    ['Ауеѕһа', /already uses that name|looks the same/],
+  ];
+  assert.equal(addUser('Ayesha').ok, true, 'a different name from "Ayesha Rahman"');
+  const before = q.get('SELECT COUNT(*) AS n FROM users').n;
+  for (const [name, pattern] of refused) {
+    const res = addUser(name);
+    assert.equal(res.ok, false, JSON.stringify(name));
+    assert.ok(res.problems.some((p) => pattern.test(p)), `${JSON.stringify(name)}: ${res.problems.join(' ')}`);
+  }
+  assert.equal(q.get('SELECT COUNT(*) AS n FROM users').n, before);
+
+  // Through the page, too.
+  const res = await as.owner.post('/admin/users', { name: 'Owner​Person', email: 'hidden@site.test', password: 'a-long-hidden-password', role: 'editor' });
+  assert.equal(res.status, 422);
+  assert.match(res.text, /hidden or control character/);
+  assert.equal(q.get(`SELECT id FROM users WHERE email = 'hidden@site.test'`), undefined);
+
+  // ADMIN_NAME is held to the same rules: a name that fails them leaves the account's name as it was.
+  const saved = config.admin.name;
+  try {
+    for (const name of ['The Legal Gate', 'Owner​Person', 'Lawyer Person', 'Ownеr Person']) {
+      config.admin.name = name;
+      bootstrapAdmin();
+      assert.equal(users.getUser(owner.id).name, 'Owner Person', JSON.stringify(name));
+    }
+  } finally {
+    config.admin.name = saved;
+    bootstrapAdmin();
+  }
+});
+
+test('F23 near miss: ordinary Malay, Chinese, Tamil, Indian, Arabic, Cyrillic and accented names are accepted, and kept as typed in NFC', () => {
+  const names = [
+    'Nur Aisyah binti Ahmad',
+    'Muhammad Hafiz bin Abdullah',
+    'Ahmad bin Ali @ Ah Seng',
+    'Tan Mei Ling 陈美玲',
+    '李志明',
+    'முத்து குமார்',
+    'Ramasamy a/l Muthu',
+    'Kavitha d/o Subramaniam',
+    'عائشة',
+    'Siti Aishah عائشة',
+    'Иван Петров',
+    'Chloé Martin',
+    "Zoë O'Brien",
+    'Ngô Bảo Châu',
+    'Jean-Luc Lim',
+    'Engineer Lim',
+    'Gate Keeper',
+    'Lee',
+    'Lee Ann',
+  ];
+  for (const name of names) {
+    const res = addUser(name);
+    assert.equal(res.ok, true, `${name}: ${(res.problems || []).join(' ')}`);
+    assert.equal(res.user.name, name.normalize('NFC'));
+  }
+  // A decomposed accent is stored composed.
+  const res = addUser('René Ong');
+  assert.equal(res.ok, true);
+  assert.equal(res.user.name, 'René Ong');
 });
 
 test('engine settings: owner only, and an empty number stores the default', async () => {

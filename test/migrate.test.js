@@ -476,7 +476,11 @@ test('setLawyer needs a note; isLawyer and isOwner are separate', () => {
   assert.equal(made.user.lawyer_note, 'Advocate and solicitor, practising certificate seen 2026-12-06');
   assert.equal(made.user.lawyer_set_by, 'Site Owner');
   assert.ok(made.user.lawyer_set_at);
-  assert.equal(users.isLawyer(made.user), true);
+  // Review F21: not in effect while the account is on the temporary password the owner gave it.
+  assert.equal(users.isLawyer(made.user), false);
+  assert.equal(users.lawyerExists(), false);
+  assert.equal(users.changeOwnPassword(editor.id, { current: 'temporary-pass-1', next: 'lees-own-password', repeat: 'lees-own-password' }).ok, true);
+  assert.equal(users.isLawyer(users.getUser(editor.id)), true);
   assert.equal(users.lawyerExists(), true);
 
   // The owner becomes a lawyer only the same way, and stays an owner.
@@ -537,7 +541,7 @@ test('a deactivated user cannot sign in, and their sessions go at once', () => {
   const signedIn = login('mei@site.test', 'temporary-pass-3');
   assert.ok(signedIn);
   const session = sessionFromToken(signedIn.token);
-  assert.deepEqual({ ...session.user }, { id: editor.id, email: 'mei@site.test', name: 'Mei', role: 'editor', is_lawyer: 0, active: 1 });
+  assert.deepEqual({ ...session.user }, { id: editor.id, email: 'mei@site.test', name: 'Mei', role: 'editor', is_lawyer: 0, active: 1, must_change_password: 1 });
 
   // A change of lawyer status shows on the next request.
   users.setLawyer(editor.id, true, 'Practising certificate seen 2026-12-06', owner);

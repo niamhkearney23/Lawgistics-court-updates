@@ -5,7 +5,7 @@
  * The gate reads the whole text it was given, before the 400,000 character storage cap (DECISIONS 2).
  */
 import { q, tx, now as nowIso } from '../db.js';
-import { getSetting, listActiveRestrictions } from '../repo.js';
+import { getSetting, listActiveRestrictionsEveryEdition } from '../repo.js';
 import { runGate } from '../gate/index.js';
 import { asList, clip, hashKey, normalise, sha256 } from '../gate/normalise.js';
 import { enteredLinkProblem, getSource } from './sources.js';
@@ -178,7 +178,8 @@ export function gateCandidate(id, { now, fullText, candidate: row, setStatus = t
       text,
       candidate,
       source: sourceForGate,
-      restrictions: listActiveRestrictions(c.edition, when),
+      // Every edition's entries: a court order holds the judgment whatever edition it is entered under (review F13).
+      restrictions: listActiveRestrictionsEveryEdition(when),
       now: when,
       known_bodies: getSetting('known_bodies', ''),
     });

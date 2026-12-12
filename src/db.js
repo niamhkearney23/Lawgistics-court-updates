@@ -15,7 +15,9 @@ CREATE TABLE IF NOT EXISTS users (
   active INTEGER NOT NULL DEFAULT 1 CHECK (active IN (0, 1)),
   lawyer_note TEXT NOT NULL DEFAULT '',
   lawyer_set_by TEXT,
-  lawyer_set_at TEXT
+  lawyer_set_at TEXT,
+  must_change_password INTEGER NOT NULL DEFAULT 1 CHECK (must_change_password IN (0, 1)),
+  password_set_at TEXT
 );
 CREATE TABLE IF NOT EXISTS sessions (
   token_hash TEXT PRIMARY KEY,
@@ -399,6 +401,11 @@ const ADDED_COLUMNS = [
   ['users', 'lawyer_note', "TEXT NOT NULL DEFAULT ''"],
   ['users', 'lawyer_set_by', 'TEXT'],
   ['users', 'lawyer_set_at', 'TEXT'],
+  // A password an owner set is temporary: the person chooses their own at the next sign-in before anything else,
+  // and lawyer status counts only after that (review F21). Accounts that existed before this column were all
+  // given their password by an owner, so they start at 1; the ADMIN_EMAIL account is set to 0 at boot.
+  ['users', 'must_change_password', 'INTEGER NOT NULL DEFAULT 1 CHECK (must_change_password IN (0, 1))'],
+  ['users', 'password_set_at', 'TEXT'],
   // Editions and the daily engine. published_at already records the first publication: it is set once and kept on unpublish.
   ['articles', 'edition', "TEXT NOT NULL DEFAULT 'MY'"],
   ['articles', 'ai_assisted', 'INTEGER NOT NULL DEFAULT 0 CHECK (ai_assisted IN (0, 1))'],

@@ -47,6 +47,7 @@ before(async () => {
   bootstrapAdmin();
   owner = users.getUser(q.get('SELECT id FROM users WHERE email = ?', 'owner@site.test').id);
   lawyer = users.createUser({ email: 'lawyer@site.test', name: 'Test Lawyer', password: 'a-long-test-password', role: 'editor' }, owner).user;
+  assert.equal(users.changeOwnPassword(lawyer.id, { current: 'a-long-test-password', next: 'the-lawyers-own-password', repeat: 'the-lawyers-own-password' }).ok, true); // review F21: lawyer status counts once they choose their own password
   lawyer = users.setLawyer(lawyer.id, true, 'Test account: practising certificate seen.', owner).user;
   editor = users.createUser({ email: 'editor@site.test', name: 'Test Editor', password: 'a-long-test-password', role: 'editor' }, owner).user;
   await library.refreshLibrary({ now: T });
@@ -604,4 +605,84 @@ test('F1, F9, F14: AI social copy sends nothing while a check is open, against a
   assert.equal(engine.recordPermission('manual', { permission: 'not_recorded', note: 'Back to the default.' }, owner).ok, true);
   lift(added.restriction.id);
   lift(added2.restriction.id);
+});
+
+/* ---------- review finding F13: a register entry holds a judgment whatever edition it is entered under ---------- */
+
+const F13_PARA =
+  'The plaintiff, a supplier of building materials, sued the defendant for the unpaid price of goods delivered to a site. ' +
+  'The defendant said the goods were defective and that it had paid what was owed. The court heard evidence from both sides. ';
+const nswJudgment = (title, fileNo) =>
+  `SUPREME COURT OF NEW SOUTH WALES\n${title}\nFile number: ${fileNo}\nJudgment of: JUSTICE EXAMPLE\nDate of judgment: 1 December 2026\n\nREASONS FOR JUDGMENT\n${F13_PARA.repeat(12)}\nThe Court finds for the plaintiff.\n\nORDERS\n1. The defendant pay the plaintiff the price of the goods.\n2. The defendant pay the plaintiff's costs.`;
+function fakeAiClient() {
+  const calls = [];
+  return {
+    calls,
+    ai: {
+      enabled: true,
+      create: async (params) => {
+        calls.push(params);
+        return { stop_reason: 'end_turn', content: [{ type: 'text', text: JSON.stringify({ hook: 'h', title: 'A supplier wins its price', dek: 'd', what_happened: 'w', decision: 'dc', why_it_matters: 'y', limits: 'l', record: 'Finding: x', topic: 'business', procedural_stage: 'decided_first', court_place: 'Sydney' }) }] };
+      },
+    },
+  };
+}
+
+test('F13: an Australian order holds the same judgment entered under the MY edition, before any AI call', async () => {
+  assert.equal(engine.recordPermission('manual', { permission: 'auto_allowed', ai_allowed: 1, note: 'AI use agreed for the tests.' }, owner).ok, true);
+  const added = registers.addRestriction(
+    { edition: 'AU', court: 'Supreme Court of NSW', case_ref: '[2026] NSWSC 77', terms: 'Peter Example', order_text: 'Non-publication order: the name of the second defendant.', source: 'Court media list', received_at: '2026-12-01' },
+    editor, { confirmed: true, now: T },
+  );
+  assert.equal(added.ok, true, (added.problems || []).join(' '));
+  for (const edition of ['AU', 'MY']) {
+    const f = fakeAiClient();
+    const text = nswJudgment(`Alpha Pty Ltd v Peter Example [2026] NSWSC 77 (${edition})`, `2026/000${edition === 'AU' ? '77' : '78'}`);
+    const res = engine.intakeManual(
+      { edition, source_key: 'manual', text, restriction_notice: 'None shown', file_numbers: '2026/00077', parties: 'Alpha Pty Ltd and Peter Example', citation: '[2026] NSWSC 77', case_name: 'Alpha Pty Ltd v Peter Example' },
+      editor, { ai: f.ai, now: () => T },
+    );
+    assert.equal(res.ok, true, (res.problems || []).join(' '));
+    if (res.background) await res.background;
+    assert.equal(res.blocked, true, `held when entered as ${edition}`);
+    const found = JSON.parse(engine.getCandidate(res.candidate.id).gate);
+    assert.ok(found.some((x) => x.rule_id === 'REGISTER' && x.severity === 'block'), edition);
+    assert.equal(f.calls.length, 0, `nothing went to the AI for ${edition}`);
+  }
+  lift(added.restriction.id);
+  assert.equal(engine.recordPermission('manual', { permission: 'not_recorded', note: 'Back to the default.' }, owner).ok, true);
+});
+
+test('F13 near miss: a judgment that matches no entry of any edition is not held, and an article keeps to its own edition', async () => {
+  assert.equal(engine.recordPermission('manual', { permission: 'auto_allowed', ai_allowed: 1, note: 'AI use agreed for the tests.' }, owner).ok, true);
+  const added = registers.addRestriction(
+    { edition: 'AU', court: 'Supreme Court of NSW', case_ref: '[2026] NSWSC 91', terms: 'Quentin Sample', order_text: 'Non-publication order over a witness.', source: 'Court media list', received_at: '2026-12-01' },
+    editor, { confirmed: true, now: T },
+  );
+  assert.equal(added.ok, true);
+  const f = fakeAiClient();
+  const res = engine.intakeManual(
+    { edition: 'MY', source_key: 'manual', text: nswJudgment('Gamma Pty Ltd v Delta Pty Ltd [2026] NSWSC 92', '2026/00092'), restriction_notice: 'None shown', file_numbers: '2026/00092', parties: 'Gamma Pty Ltd and Delta Pty Ltd', citation: '[2026] NSWSC 92', case_name: 'Gamma Pty Ltd v Delta Pty Ltd' },
+    editor, { ai: f.ai, now: () => T },
+  );
+  assert.equal(res.ok, true, (res.problems || []).join(' '));
+  if (res.background) await res.background;
+  assert.equal(res.blocked, false);
+  assert.equal(JSON.parse(engine.getCandidate(res.candidate.id).gate).some((x) => x.rule_id === 'REGISTER'), false);
+  // An MY explainer that happens to use the AU entry's words is checked against its own edition's entries only.
+  const a = explainer({ title: 'Can a witness be named?', dek: 'Quentin Sample asked.' });
+  assert.equal(repo.getFlags(a.id).some((x) => x.rule_id === 'REGISTER'), false);
+  lift(added.restriction.id);
+  assert.equal(engine.recordPermission('manual', { permission: 'not_recorded', note: 'Back to the default.' }, owner).ok, true);
+});
+
+test('F13: the judgment intake form makes the editor choose the edition', async () => {
+  const { intakePage } = await import('../src/views/admin-engine.js');
+  const page = String(intakePage({ user: editor, csrf: 'x', sources: [{ key: 'manual', name: 'Entered by hand', edition: '*', permission: 'person_only' }], siteEdition: 'MY' }));
+  const select = page.match(/<select name="edition"[^>]*>([\s\S]*?)<\/select>/)[1];
+  assert.match(select, /^<option value="">Choose<\/option>/);
+  assert.doesNotMatch(select, /selected/);
+  // A choice made before a refused submission is kept.
+  const again = String(intakePage({ user: editor, csrf: 'x', values: { edition: 'AU' }, sources: [], siteEdition: 'MY' }));
+  assert.match(again.match(/<select name="edition"[^>]*>([\s\S]*?)<\/select>/)[1], /<option value="AU" selected>/);
 });

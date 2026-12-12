@@ -48,7 +48,8 @@ const MESSAGES = lookup({
   complaint: 'Complaint logged.',
   complaint_prefill: 'Complaint logged. If the article was live, it has been taken down. Complete the register entry below from the order or letter, and save it.',
   closed: 'Complaint closed.',
-  user_added: 'User added. Give them the temporary password in person or by a separate channel.',
+  user_added: 'User added. Give them the temporary password in person or by a separate channel. They choose their own password when they first sign in, and until then they can do nothing else.',
+  password: 'Your password is changed. Any other place where this account was signed in has been signed out.',
   user_saved: 'User updated.',
 });
 
@@ -65,6 +66,8 @@ export function adminLayout({ title, body, user, csrf, active = '', msg = '', fl
     ['/admin/settings', 'Settings', 'settings'],
     ...(user && user.role === 'owner' && Number(user.active) === 1 ? [['/admin/users', 'Users', 'users']] : []),
   ];
+  // On a temporary password nothing but the password page opens (review F21), so the tabs are not shown.
+  const temp = Boolean(user) && Number(user.must_change_password) === 1;
   return html`<!doctype html>
 <html lang="en">
 <head>
@@ -85,10 +88,11 @@ ${user
         <a class="brand" href="/admin">Lawgistics<span class="brand__dot" aria-hidden="true"></span> <span class="brand__desk">editorial</span></a>
         <div class="top__user">
           <a href="/" target="_blank" rel="noopener">View site</a>
+          <a href="/admin/password">${temp ? 'Choose your password' : 'Change password'}</a>
           <form method="post" action="/admin/logout">${csrfField(csrf)}<button class="linkbtn" type="submit">Sign out <span class="top__who">${user.name}</span></button></form>
         </div>
       </div>
-      <nav class="top__sub" aria-label="Workspace"><ul class="wrap tabs">${nav.map(([href, label, key]) => html`<li><a href="${href}"${active === key ? raw(' aria-current="page"') : ''}>${label}</a></li>`)}</ul></nav>
+      ${temp ? '' : html`<nav class="top__sub" aria-label="Workspace"><ul class="wrap tabs">${nav.map(([href, label, key]) => html`<li><a href="${href}"${active === key ? raw(' aria-current="page"') : ''}>${label}</a></li>`)}</ul></nav>`}
     </header>`
   : ''}
 <main id="main" class="main wrap${user ? '' : ' main--bare'}">
@@ -129,11 +133,36 @@ export function loginPage({ problem = '', noUsers = false }) {
   });
 }
 
+/**
+ * Choose or change your own password (review F21). mustChange: the account is on a temporary password an owner
+ * gave it. lawyerOnHold: the account is recorded as a lawyer, which counts only once the person has chosen their own.
+ */
+export function passwordPage({ user, csrf, mustChange = false, lawyerOnHold = false, problems = [] }) {
+  return adminLayout({
+    title: mustChange ? 'Choose your own password' : 'Change your password',
+    user, csrf, problems,
+    body: html`<section>
+      <h1>${mustChange ? 'Choose your own password' : 'Change your password'}</h1>
+      ${mustChange
+        ? html`<p>The password you signed in with was set by an owner, so it is temporary. Choose your own before you do anything else here. Nobody else, owners included, will know it.</p>
+          ${lawyerOnHold ? html`<p><strong>Your account is recorded as a lawyer.</strong> That counts only once you have chosen your own password, so that nobody else holds a password that can clear a check as you.</p>` : ''}`
+        : html`<p>Any other place where this account is signed in is signed out when you change it.</p>`}
+      <form method="post" action="/admin/password" class="stack">
+        ${csrfField(csrf)}
+        <label>${mustChange ? 'The password you were given' : 'Your current password'} <input type="password" name="current" autocomplete="current-password" required></label>
+        <label>New password<span class="hint">At least 12 characters.</span><input type="password" name="next" autocomplete="new-password" minlength="12" maxlength="1000" required></label>
+        <label>New password again <input type="password" name="repeat" autocomplete="new-password" minlength="12" maxlength="1000" required></label>
+        <button class="btn" type="submit">Save my password</button>
+      </form>
+    </section>`,
+  });
+}
+
 /* ---------- dashboard ---------- */
 
 /** Shown wherever held stories wait for a lawyer, while no active lawyer account exists. */
 export const noLawyerBanner = () =>
-  html`<div class="errors" role="alert"><p><strong>No lawyer account. Stories held for a lawyer cannot move on.</strong> An owner records a lawyer on <a href="/admin/users">Users</a>, with a note of what shows they are a lawyer.</p></div>`;
+  html`<div class="errors" role="alert"><p><strong>No lawyer account. Stories held for a lawyer cannot move on.</strong> An owner records a lawyer on <a href="/admin/users">Users</a>, with a note of what shows they are a lawyer. It counts once that person has signed in and chosen their own password.</p></div>`;
 
 function stat(label, value, note = '') {
   return html`<div class="stat"><dt>${label}</dt><dd class="stat__n">${value}</dd>${note ? html`<dd class="stat__note">${note}</dd>` : ''}</div>`;
@@ -878,7 +907,7 @@ export function settingsPage({ user, csrf, settings: s, msg, problems = [], canO
       <h2>The daily engine</h2>
       <p class="small muted">ENGINE_ENABLED is ${engine.enabled ? 'on' : 'off'} on the server. Editions: ${(engine.editions || []).join(', ') || 'none'}. Runs at ${engine.runAt || 'no time set'}, in each edition's own time zone. These are set on the server, not here.</p>
       <label>Known names <span class="hint">One per line. A case whose name includes one scores higher in triage. Empty by default.</span><textarea name="known_brands" rows="4">${s.known_brands || ''}</textarea></label>
-      <label>Known bodies <span class="hint">One per line, for example an acronym such as LHDN or ASIC. The legal gate counts a party with one of these names as an organisation, not a private person. Add only public bodies and companies. Empty by default.</span><textarea name="known_bodies" rows="4">${s.known_bodies || ''}</textarea></label>
+      <label>Known bodies <span class="hint">One per line, for example an acronym such as LHDN or ASIC. The legal gate counts a party with one of these names as an organisation, not a private person. Add only public bodies and companies. Empty by default. A change here never closes an open check that needs a lawyer.</span><textarea name="known_bodies" rows="4">${s.known_bodies || ''}</textarea></label>
       <div class="grid2">
         <label>Articles drafted per run <span class="hint">0 to 20. Default 3.</span><input type="number" name="engine_daily_limit" min="0" max="20" step="1" value="${s.engine_daily_limit ?? ''}" placeholder="3"></label>
         <label>Minimum triage score <span class="hint">0 to 40. Default 16. Lower scores are rejected.</span><input type="number" name="engine_min_score" min="0" max="40" step="1" value="${s.engine_min_score ?? ''}" placeholder="16"></label>

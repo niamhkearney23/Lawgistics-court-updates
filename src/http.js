@@ -130,7 +130,7 @@ export function redirect(res, location, headers = {}, status = 303) {
   res.end();
 }
 
-export function serveFile(req, res, root, relPath, { immutable = false } = {}) {
+export function serveFile(req, res, root, relPath, { immutable = false, cacheControl = '' } = {}) {
   const file = path.normalize(path.join(root, relPath));
   if (!file.startsWith(root + path.sep)) return false;
   let stat;
@@ -145,7 +145,7 @@ export function serveFile(req, res, root, relPath, { immutable = false } = {}) {
   const etag = `"${stat.size}-${Math.round(stat.mtimeMs)}"`;
   const headers = {
     'Content-Type': type,
-    'Cache-Control': immutable ? 'public, max-age=31536000, immutable' : 'public, max-age=300',
+    'Cache-Control': cacheControl || (immutable ? 'public, max-age=31536000, immutable' : 'public, max-age=300'),
     ETag: etag,
     'X-Content-Type-Options': 'nosniff',
   };

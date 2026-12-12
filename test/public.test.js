@@ -42,6 +42,7 @@ before(async () => {
   bootstrapAdmin();
   owner = users.getUser(q.get('SELECT id FROM users WHERE email = ?', 'owner@site.test').id);
   lawyer = users.createUser({ email: 'lawyer@site.test', name: 'Test Lawyer', password: 'a-long-test-password', role: 'editor' }, owner).user;
+  assert.equal(users.changeOwnPassword(lawyer.id, { current: 'a-long-test-password', next: 'the-lawyers-own-password', repeat: 'the-lawyers-own-password' }).ok, true); // review F21: lawyer status counts once they choose their own password
   lawyer = users.setLawyer(lawyer.id, true, 'Test account for the public site tests.', owner).user;
   editor = users.createUser({ email: 'editor@site.test', name: 'Test Editor', password: 'a-long-test-password', role: 'editor' }, owner).user;
   await refreshLibrary();

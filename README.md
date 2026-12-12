@@ -26,7 +26,7 @@ Lawgistics also runs a practice platform for lawyers at lawgistics.my, which ref
 | Daily engine (`/admin/engine`) | Once a day per edition: collects new judgments from feeds whose permission is recorded, runs the legal gate, scores them, and drafts the best few as articles that stop at Draft. People can also paste a judgment. See `docs/ENGINE.md`. |
 | Legal gate | 31 rules that look for signs a story may be restricted: suppression orders, children, family, sexual offences, criminal cases, protected people, pending appeals, private names, personal details and more. It runs on judgments, articles, social drafts and library entries, and holds what it finds for a person, or for a lawyer. It finds signals; it never makes a legal conclusion. See `docs/LEGAL_GATE.md`. |
 | Restrictions register and complaints | A register of suppression and non-publication orders, entered from court media lists, that the gate checks everything against. A complaints log: a court order, a suppression order or a lawyer's letter takes the article down at once. |
-| Users and roles | Owners and editors, and separately lawyers, marked by an owner with a note. Only a lawyer can clear a legal check or release a held judgment. |
+| Users and roles | Owners and editors, and separately lawyers, marked by an owner with a note. Only a lawyer can clear a legal check or release a held judgment. A password an owner sets is temporary: the person chooses their own at first sign-in, and lawyer status counts only from then. |
 | Social drafts | For each reviewed article: Instagram carousel, Reel script, caption, newsletter paragraph. English and Bahasa Malaysia, reviewed separately. Carousel layout preview. Nothing is posted automatically. |
 | For lawyers | A page for practitioners: The Court Edit, the case library, newsletter signup as a lawyer, and the practice platform in a block marked "Also from Lawgistics". Each story's case file links to its full library summary. |
 | Newsletter | Signup with consent, topic preferences and an optional reader type (public, lawyer, law student, business), unsubscribe, CSV export by reader type, an edition composer that can add The Court Edit for lawyers. |
@@ -62,7 +62,7 @@ node --env-file=.env --disable-warning=ExperimentalWarning server.js
 npm run seed:example   # optional: adds the explainers drafted from the case library, as drafts for you to check
 ```
 
-Data lives in `DATA_DIR` (default `./data`): one SQLite database and an `uploads` folder. Host it on a server with a persistent disk and back that folder up. A serverless host with no disk will lose data.
+Data lives in `DATA_DIR` (default `./data`): one SQLite database and an `uploads` folder. An uploaded photograph is served to readers at `/media/` only while it is the photograph of an article they can see; otherwise only signed-in users can open it. Removed photographs stay in the folder. Host it on a server with a persistent disk and back that folder up. A serverless host with no disk will lose data.
 
 ## Rules the system enforces
 

@@ -8,7 +8,7 @@
  * the procedural stage comes from the court (A34). Everything after the AI call happens in one transaction.
  */
 import { tx, q, now as nowIso } from '../db.js';
-import { createArticle, addSource, addFlag, syncAutoFlags, logHistory, getArticle, listActiveRestrictions } from '../repo.js';
+import { createArticle, addSource, addFlag, syncAutoFlags, logHistory, getArticle, listActiveRestrictionsEveryEdition } from '../repo.js';
 import { EDITIONS, SEVERITIES, STAGES, TOPIC_BY_SLUG, isLawyerSeverity } from '../constants.js';
 import { aiInstructions, hideCaseName, stageFromCourt } from '../gate/index.js';
 import { asList } from '../gate/normalise.js';
@@ -99,14 +99,15 @@ const escapeRx = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /**
  * The legal instructions for the drafting prompt. REGISTER findings carry REGISTER_AI_INSTRUCTION instead of their
- * own wording, and any term or order text of an active register entry of the edition (or '*') that still appears,
+ * own wording, and any term or order text of an active register entry of any edition that still appears,
  * for example in a lawyer's typed instruction, is replaced. Throws when the register cannot be read (fail closed).
  */
 export function promptInstructions(findings, releaseInstruction, edition, { now } = {}) {
   const list = (Array.isArray(findings) ? findings : []).filter(Boolean).map((f) => (isRegisterFinding(f) ? { ...f, ai_instruction: REGISTER_AI_INSTRUCTION } : f));
   let text = aiInstructions(list, releaseInstruction);
   const hidden = new Set();
-  for (const r of listActiveRestrictions(edition, now)) {
+  // Every edition's entries, as the candidate is checked against them all (review F13).
+  for (const r of listActiveRestrictionsEveryEdition(now)) {
     for (const t of asList(r.terms)) if (t.length >= 3) hidden.add(t);
     const order = String(r.order_text ?? '').trim();
     if (order.length >= 3) hidden.add(order);

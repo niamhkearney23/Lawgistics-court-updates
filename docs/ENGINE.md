@@ -124,7 +124,7 @@ The release covers only the block findings that existed at that moment. A dismis
 
 ## The restrictions register and court media lists
 
-The register (`/admin/restrictions`) holds suppression and non-publication orders and notices. An entry in force that matches a judgment, article, social draft or library entry is a REGISTER finding.
+The register (`/admin/restrictions`) holds suppression and non-publication orders and notices. An entry in force that matches a judgment, article, social draft or library entry is a REGISTER finding. A judgment is checked against the entries of both editions, because the edition an editor picks does not change which court made an order. The intake form has no edition chosen in advance: the editor picks the one for the court that gave the judgment.
 
 The register is only as good as what goes into it. Join the court media lists below and enter every notice the day it arrives.
 

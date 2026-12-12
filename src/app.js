@@ -28,7 +28,20 @@ export function createApp() {
         if (serveFile(req, res, PUBLIC_DIR, rel, { immutable: rel.startsWith('fonts/') })) return;
       }
       if (pathname.startsWith('/media/')) {
-        if (serveFile(req, res, UPLOAD_DIR(), pathname.slice('/media/'.length))) return;
+        // An uploaded photograph is public only while it is the photograph of an article readers can see here.
+        // Anything else (a draft's, one waiting for a note, one removed, or one on an article taken down) is for
+        // signed-in users only, and a reader's copy is checked again on every use (review F20). An account still on
+        // a temporary password does not count as signed in here either (review F21).
+        let shown = false;
+        let signedIn = false;
+        try {
+          shown = repo.mediaIsPublic(pathname);
+          const viewer = shown ? null : sessionFromToken(parseCookies(req.headers.cookie)[SESSION_COOKIE]);
+          signedIn = Boolean(viewer) && Number(viewer.user.must_change_password) === 0;
+        } catch {
+          shown = false;
+        }
+        if ((shown || signedIn) && serveFile(req, res, UPLOAD_DIR(), pathname.slice('/media/'.length), { cacheControl: shown ? 'public, no-cache' : 'private, no-store' })) return;
       }
       if (pathname === '/favicon.ico') {
         res.writeHead(204);

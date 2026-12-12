@@ -22,8 +22,11 @@ export const SURFACE_FIELDS = Object.freeze([
   ['seo_description', 'Search description'],
   ['image_alt', 'Image description'],
   ['image_credit', 'Image credit'],
+  ['image_licence', 'Image licence'],
   ['image_source', 'Image source'],
   ['image_path', 'Image file name'],
+  // The byline is printed on the page and in the structured data (review F7).
+  ['author', 'Byline'],
   ['slug', 'Web address'],
 ]);
 

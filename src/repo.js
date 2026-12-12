@@ -369,8 +369,21 @@ export function deleteSource(articleId, sourceId, actor, { now: at } = {}) {
  * expiry that cannot be read keeps the entry in force (fail closed).
  */
 export function listActiveRestrictions(edition, at) {
+  return inForce(q.all(`SELECT * FROM restrictions WHERE edition IN (?, '*') AND removed_at IS NULL ORDER BY id`, String(edition ?? '')), at);
+}
+
+/**
+ * The register entries in force for every edition, oldest first. A judgment is checked against all of them
+ * before anything is written from it: its edition is a label an editor picks, not where the court sits, so a
+ * court order holds the judgment whatever edition it is entered under (review F13).
+ */
+export function listActiveRestrictionsEveryEdition(at) {
+  return inForce(q.all(`SELECT * FROM restrictions WHERE removed_at IS NULL ORDER BY id`), at);
+}
+
+function inForce(rows, at) {
   const t = clock(at).getTime();
-  return q.all(`SELECT * FROM restrictions WHERE edition IN (?, '*') AND removed_at IS NULL ORDER BY id`, String(edition ?? '')).filter((r) => {
+  return rows.filter((r) => {
     const v = String(r.expires_at ?? '').trim();
     if (!v) return true;
     const end = /^\d{4}-\d{2}-\d{2}$/.test(v) ? Date.parse(`${v}T00:00:00Z`) + 24 * 3600 * 1000 : Date.parse(v);
@@ -486,7 +499,7 @@ function safeGate(input) {
 }
 
 /** Run the gate on an article with a public surface of our choosing: the stored one, or one test field. */
-function gateArticle(a, { surface, findingsSoFar = [], at, gateApplied, restrictions }) {
+function gateArticle(a, { surface, findingsSoFar = [], at, gateApplied, restrictions, known }) {
   const candidate = linkedCandidate(a);
   return safeGate({
     edition: a.edition,
@@ -500,7 +513,7 @@ function gateArticle(a, { surface, findingsSoFar = [], at, gateApplied, restrict
     surface,
     restrictions: Array.isArray(restrictions) ? restrictions : listActiveRestrictions(a.edition, at),
     findingsSoFar,
-    known_bodies: knownBodies(),
+    known_bodies: known === undefined ? knownBodies() : known,
     gate_applied_at: gateApplied === undefined ? gateAppliedAt() : gateApplied,
     now: clock(at),
   });
@@ -538,6 +551,7 @@ function slugFindings(a, slug, at) {
 }
 
 const CLEARED_NOTE = 'No longer detected in the text; a lawyer confirms.';
+const KNOWN_BODIES_NOTE = 'No longer detected because of the known bodies setting, not the text; a lawyer confirms.';
 const baseKey = (k) => String(k ?? '').split('~')[0];
 const flagKey = (flagType, ruleId, condKey) => `${flagType}\u001f${ruleId}\u001f${condKey}`;
 const isCand = (f) => String(f.rule_id ?? '').startsWith('cand:');
@@ -602,6 +616,30 @@ function planSync(a, flags, { at, gateApplied }) {
     plan.inserts.push({ w, cond_key: w.cond_key, message: w.message });
   }
 
+  // A24 for the findings from the judgment (review F16). A cand: check stands for as long as the judgment it came
+  // from, which a sync does not read again, so its condition still holds. A lawyer's clearance of one stands only
+  // while the public surface is the one they saw; after a change it is asked again, with the same rule and severity.
+  const candGroups = new Map();
+  for (const f of auto) {
+    if (!isCand(f) || !needsLawyer(f.severity)) continue;
+    const k = flagKey(f.flag_type, f.rule_id, baseKey(f.cond_key));
+    if (!candGroups.has(k)) candGroups.set(k, []);
+    candGroups.get(k).push(f);
+  }
+  for (const rows of candGroups.values()) {
+    if (rows.some((r) => !r.resolved)) continue;
+    if (rows.some((r) => storedSurfaceHash(r.resolved_surface_hash).h === state.h)) continue;
+    const latest = rows.reduce((x, y) => (String(y.resolved_at ?? '') > String(x.resolved_at ?? '') || (y.resolved_at === x.resolved_at && y.id > x.id) ? y : x));
+    const first = rows.find((r) => !String(r.cond_key ?? '').includes('~')) || latest;
+    const base = baseKey(first.cond_key);
+    let key = `${base}~${state.h}`;
+    for (let n = 2; taken.has(flagKey(first.flag_type, first.rule_id, key)); n++) key = `${base}~${state.h}~${n}`;
+    taken.add(flagKey(first.flag_type, first.rule_id, key));
+    const fields = changedFields(storedSurfaceHash(latest.resolved_surface_hash), state);
+    const w = { flag_type: first.flag_type, rule_id: first.rule_id, severity: SEVERITIES[latest.severity] ? latest.severity : 'block', evidence: first.evidence, message: first.note };
+    plan.inserts.push({ w, cond_key: key, message: `Changed since a lawyer cleared it on ${longDate(latest.resolved_at)}: ${fields}. ${String(first.note ?? '').trim()}`.trim() });
+  }
+
   for (const f of auto) {
     if (matched.has(f.id) || isCand(f) || f.resolved) continue;
     if (keptWhenGone(f)) {
@@ -609,6 +647,20 @@ function planSync(a, flags, { at, gateApplied }) {
       continue;
     }
     plan.remove.push(f);
+  }
+
+  // Review F19: a check that needs a lawyer goes, unresolved, only when the text stops tripping it (DECISIONS 1).
+  // The known bodies setting is not the text: a check that the gate still finds without it stays open for a lawyer.
+  const lawyerRemovals = plan.remove.filter((f) => needsLawyer(f.severity));
+  if (lawyerRemovals.length && String(knownBodies()).trim()) {
+    const without = gateArticle(a, { surface, findingsSoFar: prior, at, gateApplied, known: '' });
+    const failed = without.findings.some((f) => f.rule_id === 'GATE_ERROR');
+    const still = new Set(without.findings.map((f) => flagKey(f.flag_type, f.rule_id, f.cond_key)));
+    for (const f of lawyerRemovals) {
+      if (!failed && !still.has(flagKey(f.flag_type, f.rule_id, baseKey(f.cond_key)))) continue;
+      plan.remove = plan.remove.filter((x) => x !== f);
+      if (!f.cleared_at) plan.clear.push({ ...f, clearNote: KNOWN_BODIES_NOTE });
+    }
   }
   return plan;
 }
@@ -628,14 +680,15 @@ function applyPlan(a, plan, { at, actor }) {
   }
   for (const { row, w } of plan.refresh) {
     const reRaised = String(row.cond_key).includes('~');
-    const note = reRaised ? String(row.note).replace(` ${CLEARED_NOTE}`, '') : w.message;
+    const note = reRaised ? String(row.note).replace(` ${CLEARED_NOTE}`, '').replace(` ${KNOWN_BODIES_NOTE}`, '') : w.message;
     const evidence = String(w.evidence ?? '').slice(0, 200);
     if (note !== row.note || evidence !== row.evidence || row.cleared_at) {
       q.run('UPDATE flags SET note = ?, evidence = ?, cleared_at = NULL WHERE id = ? AND resolved = 0', note, evidence, row.id);
     }
   }
   for (const f of plan.clear) {
-    const note = String(f.note).includes(CLEARED_NOTE) ? f.note : `${f.note} ${CLEARED_NOTE}`.trim();
+    const why = f.clearNote || CLEARED_NOTE;
+    const note = String(f.note).includes(why) ? f.note : `${f.note} ${why}`.trim();
     q.run('UPDATE flags SET cleared_at = ?, note = ? WHERE id = ? AND resolved = 0', t, note, f.id);
   }
   for (const f of plan.remove) q.run('DELETE FROM flags WHERE id = ? AND auto = 1 AND resolved = 0', f.id);
@@ -659,9 +712,11 @@ function applyPlan(a, plan, { at, actor }) {
  *  - Runs the gate on the public surface, with the case facts from the linked candidate when there is one,
  *    the active register entries for the article's edition, and the candidate's judgment source.
  *  - Inserts missing flags with INSERT OR IGNORE on the partial unique index.
- *  - Never touches cand: flags. Keeps register_match flags and unresolved sticky block, lawyer and redact
- *    flags whose condition has gone (cleared_at and a note: a lawyer confirms). Deletes the rest.
- *  - Re-raises a flag a lawyer resolved when the public surface has changed since.
+ *  - Never deletes or rewords cand: flags. Keeps register_match flags and unresolved sticky block, lawyer and redact
+ *    flags whose condition has gone (cleared_at and a note: a lawyer confirms). Also keeps an unresolved block,
+ *    lawyer or redact flag that the gate still finds with the known bodies setting left out (review F19). Deletes
+ *    the rest.
+ *  - Re-raises a flag a lawyer resolved when the public surface has changed since, cand: flags included (review F16).
  *  - Takes a published or scheduled article down when it inserts a block, lawyer or redact flag.
  * Runs in one transaction (re-entrant). Returns { inserted: [{ id, flag_type, rule_id, severity, message }], takenDown }.
  */
@@ -953,20 +1008,39 @@ export function applyGateToExisting(actor, { now: at } = {}) {
  * when it is still a draft-xxxxxx placeholder, or when the current address itself is held. An address the
  * editor chose that is not held is kept.
  */
-function settleSlug(a, actor, at) {
-  if (!String(a.title ?? '').trim()) return { ok: true }; // no headline yet: checkTransition refuses the move
+function planSlug(a, at) {
+  if (!String(a.title ?? '').trim()) return { ok: true, slug: null }; // no headline yet: checkTransition refuses the move
   const placeholder = isPlaceholderSlug(a.slug);
   const held = placeholder ? [] : slugFindings(a, a.slug, at);
-  if (!placeholder && !held.length) return { ok: true };
+  if (!placeholder && !held.length) return { ok: true, slug: null };
   const want = uniqueSlug(slugify(a.title), a.id);
   const wantHeld = want === a.slug ? held : slugFindings(a, want, at);
-  if (want !== a.slug && !wantHeld.length) {
-    q.run('UPDATE articles SET slug = ? WHERE id = ?', want, a.id);
-    logHistory(a.id, actor, 'address set', `The web address was set from the headline: /${want}`);
-    return { ok: true };
-  }
+  if (want !== a.slug && !wantHeld.length) return { ok: true, slug: want };
   const why = wantHeld.length ? wantHeld.join(' ') : held.join(' ');
   return { ok: false, problems: [`The web address made from the headline cannot be used. ${why} Change the headline first.`] };
+}
+
+/**
+ * Write the address planSlug chose (review F18). The new address is the headline the lawyer read, made into an
+ * address, and the legal gate has passed it, so a lawyer's clearance given on exactly the public text as it
+ * stood is carried over to the new address instead of being asked again. Returns an undo for a move that then
+ * fails, so a refused move leaves the address and the clearances as they were.
+ */
+function writeSlug(a, slug) {
+  const before = surfaceState(articleSurface(a));
+  q.run('UPDATE articles SET slug = ? WHERE id = ?', slug, a.id);
+  const after = surfaceState(articleSurface(getArticle(a.id)));
+  const carried = [];
+  for (const f of getFlags(a.id)) {
+    if (!f.resolved || !needsLawyer(f.severity)) continue;
+    if (storedSurfaceHash(f.resolved_surface_hash).h !== before.h) continue;
+    carried.push([f.id, f.resolved_surface_hash]);
+    q.run('UPDATE flags SET resolved_surface_hash = ? WHERE id = ?', JSON.stringify({ h: after.h, f: after.f }), f.id);
+  }
+  return () => {
+    q.run('UPDATE articles SET slug = ? WHERE id = ?', a.slug, a.id);
+    for (const [id, stored] of carried) q.run('UPDATE flags SET resolved_surface_hash = ? WHERE id = ?', stored, id);
+  };
 }
 
 export function transitionArticle(id, to, input = {}, actor, { now: at } = {}) {
@@ -974,22 +1048,40 @@ export function transitionArticle(id, to, input = {}, actor, { now: at } = {}) {
     let a = getArticle(id);
     if (!a) return { ok: false, problems: ['Article not found.'] };
     const forward = to === 'scheduled' || to === 'published';
+    let slug = null;
     if (forward) {
       const ed = editionProblem(a, config.siteEdition);
       if (ed) return { ok: false, problems: [ed] };
       if (!a.published_at) {
-        const s = settleSlug(a, actor, at);
+        const s = planSlug(a, at);
         if (!s.ok) return s;
+        slug = s.slug;
       }
     }
+    const takenDownBy = (sync) => {
+      const why = [...new Set(sync.inserted.filter((f) => needsLawyer(f.severity)).map((f) => f.message))].join(' ');
+      return { ok: false, takenDown: true, article: getArticle(id), problems: [`Taken down by the legal gate: ${why || 'a check that needs a lawyer is open.'}`] };
+    };
+    const check = (row) => checkTransition(row, getSources(id), getFlags(id), to, { ...input, siteEdition: config.siteEdition, now: input.now ?? (at ? clock(at) : undefined) });
+    // The gate and the move are checked on the address as it is; the new address is written only when they pass.
     const sync = syncAutoFlags(id, { now: at, actor });
     a = getArticle(id);
-    if (sync.takenDown) {
-      const why = [...new Set(sync.inserted.filter((f) => needsLawyer(f.severity)).map((f) => f.message))].join(' ');
-      return { ok: false, takenDown: true, article: a, problems: [`Taken down by the legal gate: ${why || 'a check that needs a lawyer is open.'}`] };
-    }
-    const res = checkTransition(a, getSources(id), getFlags(id), to, { ...input, siteEdition: config.siteEdition, now: input.now ?? (at ? clock(at) : undefined) });
+    if (sync.takenDown) return takenDownBy(sync);
+    let res = check(a);
     if (!res.ok) return res;
+    if (slug) {
+      const undo = writeSlug(a, slug);
+      // The gate reads the whole public text again with the new address; if anything is raised, the move fails
+      // and the address goes back to what it was (a takedown stays).
+      const again = syncAutoFlags(id, { now: at, actor });
+      a = getArticle(id);
+      res = again.takenDown ? takenDownBy(again) : check(a);
+      if (!res.ok) {
+        undo();
+        return { ...res, article: getArticle(id) };
+      }
+      logHistory(id, actor, 'address set', `The web address was set from the headline: /${slug}`);
+    }
     const t = now();
     const name = actorName(actor);
     const note = String(input.note || '').trim();
@@ -1118,6 +1210,13 @@ export function publicArticles({ kind, topic, limit = 20, offset = 0, exceptId =
     SITE(), SITE(), ...p, limit, offset,
   );
 }
+/** True when a /media/ path is the photograph of an article readers can see on this site now (review F20). */
+export function mediaIsPublic(mediaPath) {
+  const p = String(mediaPath ?? '');
+  if (!p.startsWith('/media/')) return false;
+  return Boolean(q.get(`SELECT 1 AS x FROM articles WHERE ${visible()} AND image_path = ? LIMIT 1`, SITE(), p));
+}
+
 export function publicArticleBySlug(kind, slug) {
   return q.get(`SELECT a.*, ${SERIES_NO()} FROM articles a WHERE ${visible('a.')} AND a.kind = ? AND a.slug = ?`, SITE(), SITE(), kind, slug);
 }

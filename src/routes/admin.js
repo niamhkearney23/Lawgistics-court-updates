@@ -28,13 +28,19 @@ const uploadDir = () => path.join(config.dataDir, 'uploads');
 /** Form bodies that carry a pasted judgment may be large (the intake accepts up to 10 MB of text). */
 const JUDGMENT_FORM_LIMIT = 16 * 1024 * 1024;
 
+/** True while the account is on a temporary password an owner gave it (review F21). Missing counts as true. */
+const mustChangePassword = (session) => Number(session?.user?.must_change_password) !== 0;
+
 /**
  * Require a signed-in editor. For POSTs also require a same-origin request and a valid CSRF token.
  * limit: a larger body limit, for the forms that carry a pasted judgment.
+ * An account on a temporary password reaches nothing but the password page and sign out (review F21): every other
+ * page, GET or POST, sends it to /admin/password before the handler runs. temp: true marks those two routes.
  */
-function guard(handler, { post = false, limit = 0 } = {}) {
+function guard(handler, { post = false, limit = 0, temp = false } = {}) {
   return async (ctx) => {
     if (!ctx.session) return { redirect: '/admin/login' };
+    if (!temp && mustChangePassword(ctx.session)) return { redirect: '/admin/password' };
     ctx.user = ctx.session.user;
     ctx.csrf = ctx.session.csrf;
     if (post) {
@@ -135,7 +141,7 @@ function readiness() {
     console.error('source registry could not be read:', errText(err));
   }
   return [
-    { ok: users.lawyerExists(), label: 'A lawyer account exists', how: 'An owner records a lawyer on Users, with a note of what shows they are a lawyer. Until then, stories held for a lawyer cannot move on.' },
+    { ok: users.lawyerExists(), label: 'A lawyer account exists', how: 'An owner records a lawyer on Users, with a note of what shows they are a lawyer. It counts once that person has signed in and chosen their own password. Until then, stories held for a lawyer cannot move on.' },
     { ok: gateApplied(), label: 'The legal gate applied to existing articles', how: 'An owner reads the dry run on Engine, then applies it. Until then the engine does not run and the register takes nothing down.' },
     {
       ok: Array.isArray(notRecorded) && notRecorded.length === 0,
@@ -365,7 +371,24 @@ export function registerAdmin(router) {
   router.post('/admin/logout', guard((ctx) => {
     logout(ctx.cookies[SESSION_COOKIE]);
     return { redirect: '/admin/login', headers: { 'Set-Cookie': cookie(SESSION_COOKIE, '', { maxAge: 0 }) } };
-  }, { post: true }));
+  }, { post: true, temp: true }));
+
+  /*
+   * Choose your own password (review F21). An account an owner made, or one that has not chosen its own password
+   * since this check was added, is sent here first and reaches nothing else until it has. Anyone signed in may use
+   * it later to change their password; every other session of the account is then signed out.
+   */
+  const passwordView = (ctx, extra = {}) =>
+    view.passwordPage({ user: ctx.user, csrf: ctx.csrf, mustChange: mustChangePassword(ctx.session), lawyerOnHold: Number(freshUser(ctx)?.is_lawyer) === 1, ...extra });
+
+  router.get('/admin/password', guard((ctx) => ({ status: 200, body: passwordView(ctx) }), { temp: true }));
+
+  router.post('/admin/password', guard((ctx) => {
+    if (!rateLimit(`password:${ctx.user.id}`, 6, 10 * 60 * 1000)) return { status: 429, body: passwordView(ctx, { problems: ['Too many attempts. Wait ten minutes and try again.'] }) };
+    const res = users.changeOwnPassword(ctx.user.id, { current: one(ctx.body.current), next: one(ctx.body.next), repeat: one(ctx.body.repeat) }, { keepToken: ctx.cookies[SESSION_COOKIE] });
+    if (!res.ok) return { status: 422, body: passwordView(ctx, { problems: res.problems }) };
+    return { redirect: '/admin?msg=password' };
+  }, { post: true, temp: true }));
 
   /* dashboard */
 
@@ -491,6 +514,7 @@ export function registerAdmin(router) {
   router.post('/admin/articles/:id/image', async (ctx) => {
     if (!ctx.session) throw new HttpError(401, 'Sign in again.');
     if (!sameOrigin(ctx.req) || !csrfOk(ctx.session, ctx.req.headers['x-csrf'])) throw new HttpError(403, 'Your session has expired. Reload the page.');
+    if (mustChangePassword(ctx.session)) throw new HttpError(403, 'Choose your own password first, at /admin/password.');
     ctx.user = ctx.session.user;
     const a = loadArticle(ctx);
     const buf = await ctx.raw(5 * 1024 * 1024);

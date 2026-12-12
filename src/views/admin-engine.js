@@ -252,7 +252,8 @@ export function candidatePage({ user, csrf, msg, problems = [], c, source, findi
 
 export function intakePage({ user, csrf, msg, problems = [], values = {}, sources, siteEdition }) {
   const v = values || {};
-  const ed = v.edition || siteEdition;
+  // No edition is chosen for the editor: the one a judgment belongs to depends on the court (review F13).
+  const ed = v.edition || '';
   return adminLayout({
     title: 'Enter a judgment', user, csrf, active: 'engine', msg, problems,
     body: html`<div class="head"><div><p class="crumb"><a href="/admin/engine">Engine</a></p><h1>Enter a judgment</h1></div></div>
@@ -260,7 +261,7 @@ export function intakePage({ user, csrf, msg, problems = [], values = {}, source
     ${sources.length ? '' : html`<div class="errors"><p>No judgment source has a recorded permission yet, so nothing can be entered. An owner records permissions on <a href="/admin/engine/sources">Sources</a>.</p></div>`}
     <form method="post" action="/admin/engine/intake" class="stack narrow">${csrfField(csrf)}
       <div class="grid2">
-        <label>Edition<select name="edition" required>${Object.entries(EDITIONS).map(([k, e]) => html`<option value="${k}"${sel(ed === k)}>${e.name}</option>`)}</select></label>
+        <label>Edition <span class="hint">The country of the court that gave the judgment.</span><select name="edition" required><option value="">Choose</option>${Object.entries(EDITIONS).map(([k, e]) => html`<option value="${k}"${sel(ed === k)}>${e.name}</option>`)}</select></label>
         <label>Where the judgment came from<select name="source_key" required><option value="">Choose</option>${sources.map((s) => html`<option value="${s.key}"${sel(v.source_key === s.key)}>${s.name} (${editionName(s.edition)}, ${permissionLabel(s.permission)})</option>`)}</select></label>
       </div>
       <label>Link to the judgment <span class="hint">Optional. Starts with https://. It is not fetched: paste the text below.</span><input type="url" name="url" value="${v.url || ''}" inputmode="url"></label>
@@ -470,13 +471,13 @@ export function usersPage({ user, csrf, msg, problems = [], list, values = {}, m
   return adminLayout({
     title: 'Users', user, csrf, active: 'users', msg, problems,
     body: html`<h1>Users</h1>
-    <p class="muted lede">Owners manage users, record source permissions and apply the legal gate. Being a lawyer is separate from the role: only an account recorded as a lawyer resolves checks held for a lawyer, releases held judgments and changes the register. Record someone as a lawyer only with a note of what you saw.</p>
+    <p class="muted lede">Owners manage users, record source permissions and apply the legal gate. Being a lawyer is separate from the role: only an account recorded as a lawyer resolves checks held for a lawyer, releases held judgments and changes the register. Record someone as a lawyer only with a note of what you saw. A password you set here is temporary: the person chooses their own when they first sign in, and lawyer status counts only from then, so no owner ever knows a lawyer's password.</p>
     <div class="scroll scroll--wide"><table><thead><tr><th>Name</th><th>Role</th><th>Lawyer</th><th>Active</th><th>Change</th></tr></thead><tbody>
       ${list.map((u) => html`<tr id="user-${u.id}">
         <td class="cell-title">${u.name}<br><span class="small muted">${u.email}</span></td>
         <td>${USER_ROLES[u.role] || u.role}</td>
-        <td>${Number(u.is_lawyer) === 1 ? html`Yes<br><span class="small muted">${u.lawyer_note}${u.lawyer_set_by ? ` Recorded by ${u.lawyer_set_by}, ${fmtDateTime(u.lawyer_set_at)}.` : ''}</span>` : 'No'}</td>
-        <td>${Number(u.active) === 1 ? 'Active' : 'Deactivated'}</td>
+        <td>${Number(u.is_lawyer) === 1 ? html`Yes${Number(u.must_change_password) !== 0 ? html`, <strong>not in effect yet</strong>` : ''}<br><span class="small muted">${u.lawyer_note}${u.lawyer_set_by ? ` Recorded by ${u.lawyer_set_by}, ${fmtDateTime(u.lawyer_set_at)}.` : ''}</span>` : 'No'}</td>
+        <td>${Number(u.active) === 1 ? 'Active' : 'Deactivated'}${Number(u.must_change_password) !== 0 ? html`<br><span class="small muted">Has not chosen their own password yet.</span>` : ''}</td>
         <td class="cell-form"><div class="stack">
           <form method="post" action="/admin/users/${u.id}/role" class="inline">${csrfField(csrf)}<select name="role" aria-label="Role for ${u.name}">${Object.entries(USER_ROLES).map(([k, l]) => html`<option value="${k}"${sel(u.role === k)}>${l}</option>`)}</select><button class="btn btn--quiet" type="submit">Save role</button></form>
           <details><summary>${Number(u.is_lawyer) === 1 ? 'Change lawyer status' : 'Record as a lawyer'}</summary><form method="post" action="/admin/users/${u.id}/lawyer" class="stack">${csrfField(csrf)}
@@ -494,7 +495,7 @@ export function usersPage({ user, csrf, msg, problems = [], list, values = {}, m
         <div class="grid2">
           <label>Name <span class="hint">Shown in the history. Must differ from every other name.</span><input type="text" name="name" value="${v.name || ''}" maxlength="80" required></label>
           <label>Email<input type="email" name="email" value="${v.email || ''}" required></label>
-          <label>Temporary password <span class="hint">At least ${minPassword} characters. Give it to them in person or by another channel.</span><input type="password" name="password" minlength="${minPassword}" autocomplete="new-password" required></label>
+          <label>Temporary password <span class="hint">At least ${minPassword} characters. Give it to them in person or by another channel. They must replace it with their own when they first sign in.</span><input type="password" name="password" minlength="${minPassword}" autocomplete="new-password" required></label>
           <label>Role<select name="role">${Object.entries(USER_ROLES).map(([k, l]) => html`<option value="${k}"${sel((v.role || 'editor') === k)}>${l}</option>`)}</select></label>
         </div>
         <p class="savebar"><button class="btn" type="submit">Add user</button></p>
